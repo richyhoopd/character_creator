@@ -1,15 +1,16 @@
 import { Check, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Ability, Content, Grant } from '../../../../shared/content';
 import { ABILITIES, type CharacterData, type Lookup, type PendingChoice } from '../../../../shared/engine/build';
 import { evalFormula, parseDice } from '../../../../shared/engine/formula';
-import { describe } from '../../library/describe';
+import { describe, gist } from '../../library/describe';
 import { useLibrary } from '../../library/store';
 import { ABILITY, either, kindName, plain, shortNote } from '../../library/words';
 import { Button } from '../../ui/Button';
 import { ContentPicker } from '../../ui/ContentPicker';
 import { DiceInput } from '../../ui/DiceInput';
 import { Notice } from '../../ui/feedback';
+import { Readable } from '../../ui/Readable';
 import { Row } from '../../ui/Row';
 import { Sheet } from '../../ui/Sheet';
 
@@ -78,7 +79,7 @@ export function pickedNote({ kind, table }: PendingChoice, picked: string[], loo
 
 /** What dice gave, to say after the question is gone. Nothing for an answer that was not rolled. */
 export const rolledNote = (choice: PendingChoice, picked: string[], lookup: Lookup): string | null =>
-  (choice.kind === 'hp' ? `Hit points: rolled ${either(picked, 'and')}.`
+  (choice.kind === 'hp' ? `Hit points: rolled ${either(picked, 'and')}.${picked.every((p) => p === '1') ? ' That is fine: you gain more with each level.' : ''}`
     : choice.kind === 'roll' ? `${choiceTitle(choice, lookup)}: ${pickedNote(choice, picked, lookup).replace(/^R/, 'r')}` : null);
 
 type Asked = { choice: PendingChoice; start: string[]; onPick: (picked: string[]) => void };
@@ -112,23 +113,22 @@ function Spread({ choice, start, onPick }: Asked) {
 }
 
 /** The options as a list: with a picture and what it does when they are entries of the library. */
-function Options({ options, picked, several, onTap }: { options: string[]; picked: string[]; several?: boolean; onTap: (option: string) => void }) {
+function Options({ options, picked, several, full, onTap }: { options: string[]; picked: string[]; several?: boolean; full?: boolean; onTap: (option: string) => void }) {
   const { lookup } = useLibrary();
   const sameKind = new Set(options.map((o) => lookup.get(o)?.kind)).size === 1;
   return (
     <ul className="rows">
       {options.map((o) => {
         const entry = lookup.get(o);
-        const short = entry && (entry.spell || entry.kind === 'language' ? shortNote(entry, sameKind) : describe(entry, lookup, true))
+        const short = entry && (entry.spell ? gist(entry, lookup) : entry.kind === 'language' ? shortNote(entry, sameKind) : describe(entry, lookup, true))
           // Every patron starts with what a patron is. What tells them apart is what they give.
           ?.replace(/^.*(?=Its gifts include)/s, '');
         const on = picked.includes(o);
-        return (
-          <li key={o}>
-            <Row title={optionName(o, lookup)} note={short || undefined} picture={entryOf(o, lookup)} onClick={() => onTap(o)}
-              {...(several ? { pressed: on, end: on ? <Check size={20} aria-hidden /> : <Plus size={20} aria-hidden /> } : on ? { pressed: on, end: <Check size={20} aria-hidden /> } : {})} />
-          </li>
+        const row = (
+          <Row title={optionName(o, lookup)} note={short || undefined} picture={entryOf(o, lookup)} onClick={() => onTap(o)}
+            {...(several ? { pressed: on, end: on ? <Check size={20} aria-hidden /> : <Plus size={20} aria-hidden /> } : on ? { pressed: on, end: <Check size={20} aria-hidden /> } : {})} />
         );
+        return <li key={o}>{entry?.spell ? <Readable entry={entry} picked={on} full={full} onPick={() => onTap(o)}>{row}</Readable> : row}</li>;
       })}
     </ul>
   );
@@ -137,11 +137,15 @@ function Options({ options, picked, several, onTap }: { options: string[]; picke
 /** More than one option, ticked and then handed over. */
 function Several({ choice: { options, count }, start, onPick }: Asked) {
   const [picked, setPicked] = useState(start);
-  const toggle = (o: string) => setPicked((all) => (all.includes(o) ? all.filter((p) => p !== o) : all.length < count ? [...all, o] : all));
+  const box = useRef<HTMLDivElement>(null);
+  const last = useRef(-1);
+  // The first pick brings the button up from below: what was tapped stays above it.
+  useEffect(() => { box.current?.querySelectorAll('.rows > li')[last.current]?.scrollIntoView?.({ block: 'nearest' }); }, [picked]);
+  const toggle = (o: string) => { last.current = options.indexOf(o); setPicked((all) => (all.includes(o) ? all.filter((p) => p !== o) : all.length < count ? [...all, o] : all)); };
   return (
-    <div className="stack">
+    <div className="stack" ref={box}>
       <p>{`Pick ${count}.`}</p>
-      <Options options={options} picked={picked} several onTap={toggle} />
+      <Options options={options} picked={picked} several full={picked.length >= count} onTap={toggle} />
       {picked.length > 0 && (
         <div className="several-use"><Button look="main" grow disabled={picked.length !== count} onClick={() => onPick(picked)}>{`Use ${picked.length} of ${count}`}</Button></div>
       )}

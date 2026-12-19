@@ -1,4 +1,4 @@
-import { CirclePlus, X } from 'lucide-react';
+import { CirclePlus, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Content } from '../../../../shared/content';
 import type { OwnedItem } from '../../../../shared/engine/build';
@@ -6,7 +6,7 @@ import { CannotHold, equip } from '../../../../shared/engine/derive';
 import type { CharacterView } from '../../../../shared/protocol';
 import { describe } from '../../library/describe';
 import { useLibrary } from '../../library/store';
-import { KINDS } from '../../library/words';
+import { isGear, KINDS } from '../../library/words';
 import { Button, IconButton } from '../../ui/Button';
 import { ContentPicker } from '../../ui/ContentPicker';
 import { Row } from '../../ui/Row';
@@ -25,14 +25,17 @@ const modifies = (c: Content) => c.kind === 'property'
   || (!c.item && !!c.effects?.some((e) => e.scope === 'this' || e.key.endsWith('.this')));
 
 /** An item of the hero: what it is, where it is, what was done to it. */
-export function ItemSheet({ item, hero, onWork, onClose }: {
+export function ItemSheet({ item, hero, onWork, onChange, onClose }: {
   item: OwnedItem; hero: CharacterView; onClose: () => void;
+  /** Opens the thing itself, when this player made it. */
+  onChange?: () => void;
   /** `stay` leaves the item open, to see what changed. */
   onWork: (work: Work, stay?: boolean) => void;
 }) {
-  const { lookup } = useLibrary();
+  const { lookup, get } = useLibrary();
   const [asking, setAsking] = useState<{ what: 'drop' } | { what: 'mod' } | { what: 'hold'; grip: Grip; off: string[] } | null>(null);
   const entry = lookup.get(item.contentId);
+  const own = get(item.contentId);
   const name = entry?.name ?? 'Item';
   const back = () => setAsking(null);
 
@@ -105,6 +108,7 @@ export function ItemSheet({ item, hero, onWork, onClose }: {
         </ul>
       )}
       <div className="actions actions-wrap">
+        {onChange && own?.mine && !own.archived && <Button icon={<Pencil size={20} aria-hidden />} onClick={onChange}>Rename or change</Button>}
         {entry && item.mods.length < 20 && <Button icon={<CirclePlus size={20} aria-hidden />} onClick={() => setAsking({ what: 'mod' })}>Add a power</Button>}
         <Button onClick={() => onWork(changeItem(item.id, { stashed: !item.stashed }))}>{item.stashed ? 'Take it along' : 'Leave behind'}</Button>
         <Button onClick={() => onWork(changeItem(item.id, item.broken ? { broken: false } : { broken: true, grip: null }))}>{item.broken ? 'Mend' : 'Broken'}</Button>
@@ -115,11 +119,11 @@ export function ItemSheet({ item, hero, onWork, onClose }: {
 }
 
 /** Something found, bought or given. */
-export function AddItem({ onWork, onClose }: { onWork: (work: Work, contentId: string) => void; onClose: () => void }) {
+export function AddItem({ onWork, onMake, onClose }: { onWork: (work: Work, contentId: string) => void; onMake: () => void; onClose: () => void }) {
   const { lookup, entries } = useLibrary();
   const kinds = KINDS.filter((k) => entries.some((e) => e.content.kind === k && e.content.item));
   return (
-    <ContentPicker title="Add to gear" kinds={kinds} filter={(e) => !!e.content.item} onClose={onClose}
+    <ContentPicker title="Add to gear" kinds={kinds} filter={(e) => isGear(e.content)} onMake={onMake} onClose={onClose}
       onPick={([id]) => id && onWork(addItem(id, bundleOf(lookup.get(id)!)), id)} />
   );
 }

@@ -33,6 +33,13 @@ svg { flex: none; display: block; }
 .btn-danger { color: var(--red); }
 .btn-grow { flex: 1 1 0; min-width: 0; }
 .btn-icon { width: var(--control); padding: 0; }
+/* A picture that not everyone reads, with its word under it. */
+.worded {
+  display: grid; justify-items: center; align-content: center; gap: 2px; flex: none; min-width: var(--control); min-height: var(--control); padding: 0 var(--space-4);
+  border: 0; border-radius: var(--radius); background: var(--ledge); color: var(--bone); font-size: var(--text-14); line-height: 1.2; text-decoration: none; cursor: pointer;
+}
+.worded:active { background: var(--ledge-lit); }
+@media (hover: hover) { .worded:hover { background: var(--ledge-lit); } }
 .btn[aria-disabled='true'] { opacity: 0.55; cursor: default; }
 /* Not yet possible: the light is off, and the words say what is missing. */
 .btn:disabled, .btn:disabled:hover { background: var(--stone); color: var(--ash); cursor: default; transform: none; }
@@ -59,6 +66,10 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 .select { position: relative; }
 .select select { appearance: none; padding-right: var(--space-48); text-overflow: ellipsis; }
 .select svg { position: absolute; right: var(--space-12); top: 50%; translate: 0 -50%; pointer-events: none; color: var(--ash); }
+/* A name grows with what is in it instead of hiding the end. */
+.name-field { position: relative; }
+.name-field .input { min-height: var(--control); max-height: none; padding-block: calc((var(--control) - 1lh) / 2); padding-right: 3.25rem; }
+.name-field .btn { position: absolute; right: 0; top: 0; background: var(--ledge-lit); }
 .search { position: relative; }
 .search .input { padding-left: 2.75rem; padding-right: 3.25rem; }
 .search .input::-webkit-search-cancel-button { display: none; }
@@ -113,6 +124,10 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 .row-end { color: var(--ash); flex: none; }
 .row-link[aria-current], .row-link[aria-pressed='true'] { background: var(--ledge); }
 @media (hover: hover) { :is(a, button).row-link:hover { background: var(--ledge); } }
+/* Choose it with the row, or read it first. */
+.readable { display: flex; align-items: stretch; gap: var(--space-4); }
+.readable > .row-link { flex: 1; min-width: 0; width: auto; }
+.readable > .worded { min-width: 3.5rem; background: var(--stone); }
 .tick { color: var(--ochre); }
 .tick-box { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 6px; background: var(--line); color: var(--cave); transition: background-color var(--fast) var(--ease); }
 .tick-on { background: var(--ochre); }

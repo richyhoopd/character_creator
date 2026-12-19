@@ -5,7 +5,7 @@ import { useAccount } from '../../account';
 import { unsaved } from '../../editor/draft';
 import { search } from '../../library/search';
 import { useLibrary } from '../../library/store';
-import { kindName, shortNote } from '../../library/words';
+import { isGear, kindName, shortNote } from '../../library/words';
 import { Button } from '../../ui/Button';
 import { SearchField } from '../../ui/fields';
 import { Picture } from '../../ui/Picture';
@@ -13,7 +13,7 @@ import { Row } from '../../ui/Row';
 import { Screen } from '../../ui/Screen';
 
 const MANY = 24;
-const noteOf = (c: Content) => { const die = c.item?.weapon?.oneHanded ?? c.item?.weapon?.twoHanded; return die ? `${die} damage` : shortNote(c, true); };
+const noteOf = (c: Content) => { const die = c.item?.weapon?.oneHanded ?? c.item?.weapon?.twoHanded; return die ? `${die} damage${c.item?.magic ? ', magic' : ''}` : shortNote(c, true); };
 
 /** Most new things are an old one with a twist, so those come first. */
 export function StartStep({ kind, onPick, onGoOn, onEmpty, back, onBack }: {
@@ -28,11 +28,12 @@ export function StartStep({ kind, onPick, onGoOn, onEmpty, back, onBack }: {
   const [all, setAll] = useState(false);
   const text = useDeferredValue(typed);
   const [kept] = useState(() => unsaved(account.id, kind));
-  const found = useMemo(() => search(entries.filter((e) => e.content.kind === kind), text), [entries, kind, text]);
+  const found = useMemo(() => search(entries.filter((e) => e.content.kind === kind && (!e.content.item || isGear(e.content))), text), [entries, kind, text]);
   const shown = all || text ? found.slice(0, 200) : found.slice(0, MANY);
   const name = kindName(kind).toLowerCase();
   return (
-    <Screen title={`New ${name}`} back={back} onBack={onBack} top={!!onBack}>
+    <Screen title={`New ${name}`} back={back} onBack={onBack} top={!!onBack}
+      foot={<div className="actions"><Button grow icon={<FilePlus size={20} aria-hidden />} onClick={onEmpty}>Start empty</Button></div>}>
       {kept.length > 0 && (
         <ul className="rows" aria-label="Not saved yet">
           {kept.map(({ of, draft }) => (
@@ -55,7 +56,6 @@ export function StartStep({ kind, onPick, onGoOn, onEmpty, back, onBack }: {
         {!found.length && <p className="quiet">{text ? `Nothing here is called “${text.trim()}”.` : `There is no ${name} yet.`}</p>}
         {shown.length < found.length && !text && <div><Button onClick={() => setAll(true)}>Show all {found.length}</Button></div>}
       </section>
-      <Row title="Start empty" note="Fill in everything yourself" icon={<FilePlus size={24} aria-hidden />} onClick={onEmpty} />
     </Screen>
   );
 }

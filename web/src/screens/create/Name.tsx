@@ -1,11 +1,11 @@
-import { Check, Dices } from 'lucide-react';
+import { Check, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { NewCharacter } from '../../../../shared/protocol';
 import { api } from '../../api';
 import { useLibrary } from '../../library/store';
 import { Button } from '../../ui/Button';
 import { fair } from '../../ui/DiceInput';
-import { FieldError, TextField } from '../../ui/fields';
+import { FieldError, NameField } from '../../ui/fields';
 import { Row } from '../../ui/Row';
 import { ALIGNMENTS } from './alignments';
 import type { StepProps } from './Create';
@@ -30,6 +30,7 @@ export function Name({ hero: { id, character: c }, busy, only, act, frame }: Ste
   const [tried, setTried] = useState(false);
   const write = (next: Written) => { keep(slot, next); setWritten(next); };
   const { name, alignment } = written;
+  const [suggested, setSuggested] = useState(c.name === NEW_NAME ? name : undefined);
 
   const finish = () => {
     setTried(true);
@@ -40,19 +41,23 @@ export function Name({ hero: { id, character: c }, busy, only, act, frame }: Ste
 
   return frame(
     <div className="actions">
-      <Button icon={<Dices size={20} aria-hidden />} disabled={busy}
-        onClick={() => write({ name: suggest() || name, alignment: ALIGNMENTS[fair(ALIGNMENTS.length) - 1]!.value })}>Surprise me</Button>
+      <Button icon={<WandSparkles size={20} aria-hidden />} disabled={busy}
+        onClick={() => {
+          const next = suggest() || name;
+          setSuggested(next);
+          write({ name: next, alignment: ALIGNMENTS[fair(ALIGNMENTS.length) - 1]!.value });
+        }}>Surprise me</Button>
       <Button look="main" grow busy={busy} onClick={finish}>{only ? 'Done' : 'Finish'}</Button>
     </div>,
     <>
-      <TextField label="Name" value={name} maxLength={60} autoComplete="off" onChange={(v) => write({ ...written, name: v })}
+      <NameField value={name} suggested={suggested} maxLength={60} onChange={(v) => write({ ...written, name: v })}
         error={tried && !name.trim() ? 'Give your hero a name' : undefined} />
       <section className="stack" aria-label="Alignment">
-        <h2>Alignment</h2>
+        <h2>Alignment: pick one</h2>
         {tried && !alignment && <FieldError>Pick an alignment</FieldError>}
         <ul className="rows">
           {ALIGNMENTS.map((a) => (
-            <li key={a.value}><Row title={a.label} picture={a.picture} pressed={alignment === a.value} end={alignment === a.value ? <Check size={20} aria-hidden /> : null} onClick={() => write({ ...written, alignment: a.value })} /></li>
+            <li key={a.value}><Row title={a.label} note={a.note} picture={a.picture} pressed={alignment === a.value} end={alignment === a.value ? <Check size={20} aria-hidden /> : null} onClick={() => write({ ...written, alignment: a.value })} /></li>
           ))}
         </ul>
       </section>

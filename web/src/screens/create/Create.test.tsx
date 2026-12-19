@@ -95,6 +95,19 @@ it('asks for three spells and a language, and moves on after the last answer', a
   expect(Object.values(now().choices)).toContainEqual(['c:low']);
 });
 
+it('keeps what is picked while another spell is read', async () => {
+  begin('class', { sources: ['c:reed'], choices: { 'c:reed/0': ['c:keen'] } });
+  await tap(/^Wick mage/);
+  await tap('Be a Wick mage');
+  await tap(/^Ember/);
+  await tap('Read Frost');
+  expect(sheet().getByText('Frost happens.')).toBeVisible();
+  await tap('Pick it');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(await button('Use 2 of 3')).toBeDisabled();
+  expect(await button(/^Ember/)).toHaveAttribute('aria-pressed', 'true');
+});
+
 it('asks for the ancestry’s class talent once the class is known', async () => {
   const { now } = begin('class', { sources: ['c:plain'] });
   await tap(/^Gate guard/);

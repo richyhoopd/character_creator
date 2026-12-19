@@ -171,7 +171,7 @@ it('keeps a part that is not finished, drops one left as it was and takes one aw
   await tap(/^Spellcasting/);
   fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Casts with'), { target: { value: 'cha' } });
   await pick(/^Done$/);
-  await tap('Keep for later');
+  await tap('Finish later');
   await waitFor(() => expect(last(server)).toMatchObject({ draft: true, content: { name: 'Warden', spellcasting: { ability: 'cha', list: '' } } }));
   expect(last(server).content).not.toHaveProperty('languages');
   expect(await screen.findByRole('link', { name: /Warden/ })).toBeInTheDocument();
@@ -537,14 +537,32 @@ it('makes a weapon from a similar one, with a bonus for this item only', async (
   await tap('Weapon');
   await tap(/^Longsword/);
   await type('Name', 'Moonblade');
-  await tap('Add a power');
-  await tap(/^Make a new one/);
+  await tap('Pick a power');
+  await tap(/^Make a new power/);
   await pick(/^Done|^Add/);
   await tap('Save');
   await screen.findByRole('heading', { name: 'Moonblade' });
   const { content: made, draft } = last(server);
   expect(draft).toBe(false);
   expect(made).toMatchObject({ kind: 'weapon', item: sword.item, effects: [{ op: 'add', value: 1, scope: 'this' }] });
+});
+
+it('a copy of an item leaves the words of the original behind, and can take them back', async () => {
+  const server = fakeServer({ content: [...content, { ...sword, text: 'An old blade.' }] });
+  location.hash = '#/new';
+  render(<App />);
+  await tap('Weapon');
+  await tap(/^Longsword/);
+  expect(await screen.findByLabelText('What it says')).toHaveValue('');
+  await tap('Use the words of Longsword');
+  expect(screen.getByLabelText('What it says')).toHaveValue('An old blade.');
+  await type('What it says', '');
+  await tap('Empty the name');
+  expect(screen.getByLabelText('Name')).toHaveValue('');
+  await type('Name', 'Moonblade');
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Moonblade' });
+  expect(last(server).content.text).toBe('');
 });
 
 it('uses none of the words of the system on any card', async () => {
@@ -593,7 +611,7 @@ it('keeps something unfinished through a reload, out of the list, and finishes i
   location.hash = '#/new?kind=class&empty=1';
   const first = render(<App />);
   await type('Name', 'Half a class');
-  await tap('Keep for later');
+  await tap('Finish later');
   await waitFor(() => expect(last(server)).toMatchObject({ draft: true, content: { name: 'Half a class' } }));
   first.unmount();
   location.hash = '#/library';

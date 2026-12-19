@@ -93,6 +93,9 @@ export function DiceInput({ dice, onDone, rng = fair, action = 'Next', atOnce, b
 
   return (
     <div className="dice" onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); done(); } }}>
+      {/* Where one tap answers, it comes first: on a phone the keys push it out of sight. */}
+      {atOnce && <div className="actions">{rollForMe}</div>}
+      {atOnce && <p>{`Or roll your own and ${face ? 'tap' : 'type'} what ${sides.length > 1 ? 'they show' : 'it shows'}.`}</p>}
       <div className="dice-slots">
         {sides.map((s, i) => {
           const bad = !!problem(texts[i]!, s) || (asked && texts[i] === '');
@@ -113,8 +116,6 @@ export function DiceInput({ dice, onDone, rng = fair, action = 'Next', atOnce, b
             <p role="status">{keep === 'high' ? 'Highest' : keep === 'low' ? 'Lowest' : 'Total'} <strong key={total}>{total}</strong></p>
           )}
       </div>
-      {/* Where one tap answers, it stands right under the dice: on a phone the keys push it out of sight. */}
-      {atOnce && <div className="actions">{rollForMe}</div>}
       {face ? (
         <div className="faces" role="group" aria-label={`Faces of the d${sides[0]}`} style={{ gridTemplateColumns: `repeat(${{ 6: 3, 10: 5 }[sides[0]!] ?? 4}, 1fr)` }}>
           {Array.from({ length: sides[0]! }, (_, i) => String(i + 1)).map((f) => (

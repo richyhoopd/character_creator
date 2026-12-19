@@ -46,7 +46,7 @@ export function Invent({ id, from, kind, empty, draft, onDone, onClose }: {
         </Screen>
       );
     }
-    return <Card id={id} entry={entry} slot={id} back={entry.draft ? to(['library']) : to(['library', id])} />;
+    return <Card id={id} entry={entry} slot={id} onDone={onDone} onBack={over ? onClose : undefined} back={over ? undefined : entry.draft ? to(['library']) : to(['library', id])} />;
   }
 
   const open = (slot: string) => (over ? setAt(slot) : go(to(['new'], { kind, draft: slot })));

@@ -1,4 +1,4 @@
-import { Dices, Plus } from 'lucide-react';
+import { Plus, WandSparkles } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Content } from '../../../../shared/content';
 import { randomPicks } from '../../../../shared/engine/level';
@@ -80,7 +80,7 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
 
   if (making) return <Invent kind={origin} onDone={(c) => choose(c.id)} onClose={() => setMaking(false)} />;
 
-  const draw = <Button icon={<Dices size={20} aria-hidden />} busy={busy} onClick={surprise}>Surprise me</Button>;
+  const draw = <Button icon={<WandSparkles size={20} aria-hidden />} busy={busy} onClick={surprise}>Surprise me</Button>;
 
   if (chosen && !picking) {
     const under = (path: string) => path.startsWith(`${chosen.id}/`);
