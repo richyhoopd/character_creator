@@ -32,6 +32,8 @@ const imported = [
   spell('Halo', { duration: { type: 'focus' }, target: 'many', applies: armor }),
   spell('Glow', { duration: { type: 'minutes', value: 10 }, applies: armor }),
   entry('torch', { kind: 'gear', name: 'Torch', item: { ...item, light: { minutes: 60, near: 1 } } }),
+  entry('lantern', { kind: 'gear', name: 'Lantern', item }),
+  entry('oil', { kind: 'gear', name: 'Oil', item: { ...item, light: { minutes: 60, near: 1, needs: 'lantern' } } }),
   entry('buckler', { kind: 'gear', name: 'Buckler', item }),
   entry('rope', { kind: 'gear', name: 'Rope', item }),
 ].map((c) => JSON.parse(JSON.stringify(c)));
@@ -734,6 +736,19 @@ describe('my own numbers', () => {
     await ana.ok('light:toggle', { actionId: newId(), itemId });
     await ana.until((x) => x.view.me.state.lights.length === 0);
   });
+});
+
+it('lights oil only with a lantern in the pack, and keeps the oil otherwise', async () => {
+  const ana = await phone('Ana');
+  const items = `/api/characters/${ana.characterId}/items`;
+  const itemId = (await ana.who!.post(items, { contentId: 'oil', quantity: 2 })).body.character.inventory[0].id;
+  await join(ana, (await ana.ok('session:create', {})).code);
+  await ana.ok('session:start', {});
+  expect(await ana.refused('light:toggle', { actionId: newId(), itemId })).toBe('NOT_USABLE');
+  const bought = await ana.who!.post(items, { contentId: 'lantern', quantity: 1 });
+  expect(bought.body.character.inventory).toContainEqual(expect.objectContaining({ id: itemId, quantity: 2 }));
+  await ana.ok('light:toggle', { actionId: newId(), itemId });
+  await ana.until((x) => x.view.me.state.lights.length === 1 && x.view.me.character.inventory.find((i) => i.id === itemId)?.quantity === 1);
 });
 
 describe('who may do what', () => {

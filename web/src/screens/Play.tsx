@@ -279,11 +279,13 @@ function Main({ hero, view, me, table, act, open, hpMax, keepFocus, children }: 
           {acts.lights.length + loose.length > 0 && (
             <Group title="Light">
               {loose.map((l) => <li key={l.id}><Row title={l.label} note={remaining(l.endsAt)} picture={{ id: '', kind: 'effect' }} /></li>)}
-              {acts.lights.map(({ id, content, quantity }) => {
+              {acts.lights.map(({ id, content, quantity, gone }) => {
                 const lit = state.lights.find((l) => l.itemId === id);
                 return (
-                  <li key={id}><Row title={content.name} note={lit ? remaining(lit.endsAt) : `You have ${quantity}`} picture={content} pressed={!!lit}
-                    end={<span>{lit ? 'Put out' : 'Light'}</span>} onClick={online ? () => light(id) : undefined} /></li>
+                  <li key={id} className={gone ? 'row-gone' : undefined}>
+                    <Row title={content.name} note={gone ?? (lit ? remaining(lit.endsAt) : `You have ${quantity}`)} picture={content} pressed={gone ? undefined : !!lit}
+                      end={gone ? undefined : <span>{lit ? 'Put out' : 'Light'}</span>} onClick={online && !gone ? () => light(id) : undefined} />
+                  </li>
                 );
               })}
             </Group>

@@ -3,7 +3,7 @@ import type { Content } from '../../../../shared/content';
 import { ABILITY_NAMES } from '../../../../shared/engine/actions/check';
 import type { ActionRequest } from '../../../../shared/engine/actions/types';
 import type { Lookup } from '../../../../shared/engine/build';
-import type { Situation } from '../../../../shared/engine/derive';
+import { lightLacks, type Situation } from '../../../../shared/engine/derive';
 import type { SessionView } from '../../../../shared/protocol';
 import { many, rangeName } from '../../library/words';
 import type { PictureOf } from '../../pictures/pictures';
@@ -112,7 +112,9 @@ export function actsOf({ character: c, sheet, state, casting }: Me, lookup: Look
   const lights = c.inventory.flatMap((i) => {
     const content = lookup.get(i.contentId);
     const lit = state.lights.find((l) => l.itemId === i.id);
-    return content?.item?.light && !i.stashed && !i.broken && (i.quantity > 0 || lit) ? [{ id: i.id, content, quantity: i.quantity }] : [];
+    if (!content?.item?.light || i.stashed || i.broken || (i.quantity < 1 && !lit)) return [];
+    const lacks = lit ? undefined : lightLacks(c, content, lookup);
+    return [{ id: i.id, content, quantity: i.quantity, ...(lacks && { gone: `You need this in your pack: ${lacks}` }) }];
   });
 
   return { attacks, spells: [...focus, ...spells], checks, others: [...abilities, ...items], lights };

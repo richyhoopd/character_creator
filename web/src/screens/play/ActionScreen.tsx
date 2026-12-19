@@ -62,6 +62,8 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
   /** Only the answer to the last thing sent counts. */
   const turn = useRef(0);
   const step = current?.step;
+  /** The action the server holds, also when its dice are no longer shown. */
+  const held = useRef(doing.pending?.actionId);
 
   const me = view.me!.participantId;
   const people: Whom[] = view.participants
@@ -69,11 +71,16 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
     .map((p) => ({ key: p.id, name: p.id === me ? 'You' : p.name, picture: personPicture(p), ref: { participantId: p.id } }));
   const choices = [...(act?.mustAim ? people : [ENEMY]), ...names.map((name): Whom => ({ key: `name:${name}`, name, picture: ENEMY.picture, ref: { other: name } })), ...(act?.mustAim ? [ENEMY] : people)];
 
-  const answered = (mine: number, sent: Promise<{ step: Step }>, actionId: string) => {
+  const answered = (mine: number, sent: Promise<{ step: Step }>, actionId: string, starting = false) => {
     setBusy(true);
     setProblem(null);
-    sent.then((a) => { if (mine === turn.current) setCurrent({ actionId, step: a.step }); }, (e: unknown) => {
+    sent.then((a) => {
       if (mine !== turn.current) return;
+      held.current = actionId;
+      setCurrent({ actionId, step: a.step });
+    }, (e: unknown) => {
+      if (mine !== turn.current) return;
+      if (starting) setCurrent(undefined); // the dice on screen were for the choice before this one
       if (e instanceof ApiError && e.code === 'STALE_STEP') onClose(undefined, true);
       else setProblem(messageOf(e));
     }).finally(() => { if (mine === turn.current) setBusy(false); });
@@ -84,7 +91,7 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
       ...act!.request, targets: keys.flatMap((k) => known.find((c) => c.key === k)?.ref ?? []),
       options: { advantage: Number(adv) as -1 | 0 | 1, enabled: on },
     };
-    answered(++turn.current, say('action:start', { actionId, request }), actionId);
+    answered(++turn.current, say('action:start', { actionId, request }), actionId, true);
   }, [act, say]);
 
   const begun = useRef(false);
@@ -115,14 +122,14 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
     if (!whom.includes(key)) aim(key, [...choices, { key, name, picture: ENEMY.picture, ref: { other: name } }]);
   };
   const advance = (input: ActionInput) => {
-    if (!step || step.type === 'done') return;
+    if (!step || busy || step.type === 'done') return;
     setRolled(true);
     answered(++turn.current, say('action:advance', { actionId: current!.actionId, stepId: step.id, input }), current!.actionId);
   };
 
   const done = step?.type === 'done';
   const focus = current?.actionId.startsWith('focus-');
-  const close = () => onClose(done ? undefined : current?.actionId);
+  const close = () => onClose(done ? undefined : held.current);
   const chosen = whom.flatMap((k) => (k === ENEMY.key ? [] : choices.find((c) => c.key === k)?.name.replace(/^You$/, 'you') ?? []));
   const title = act?.name ?? (focus ? 'Keep your focus' : 'Your roll');
   const setting = act && !rolled && !done;
