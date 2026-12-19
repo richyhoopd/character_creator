@@ -3,7 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Duration } from '../../shared/content';
 import { announce } from '../../shared/engine/announce';
-import { NotUsable, type ActionRequest, type Mutation, type SessionState, type TargetRef } from '../../shared/engine/actions/types';
+import { UNNAMED } from '../../shared/engine/actions/plan';
+import { NotUsable, type ActionRequest, type ActionState, type Mutation, type SessionState, type TargetRef } from '../../shared/engine/actions/types';
 import type { CharacterData } from '../../shared/engine/build';
 import type { Notice } from '../../shared/protocol';
 import { ApiError } from '../errors';
@@ -15,6 +16,10 @@ export type Delivery = Notice & { to: string };
 const plain = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 /** Names are told apart the way people hear them, so "Ana" and "ana " are one name. */
 export const sameName = (a: string, b: string) => plain(a) === plain(b);
+
+const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+/** 'a', 'a and b', 'a, b and c'. */
+export const listed = (words: string[]) => (words.length < 2 ? words.join() : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 
 /** The spell of '<spellId>' or '<itemId>:<spellId>'. */
 export const spellIn = (ref: string) => ref.replace(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:/i, '');
@@ -35,7 +40,7 @@ function lasting({ type, value }: Duration, now: number): Pick<Running, 'roundsL
 
 export class Changes {
   readonly notices: Delivery[] = [];
-  /** The same things, for the log. */
+  /** The same things, for the log. Damage and healing are in `story`. */
   readonly lines: string[] = [];
 
   /** `actorId`: who set this off. Nobody when it was the clock. */
@@ -78,12 +83,11 @@ export class Changes {
   private tell(m: Mutation, source: string, target: { id: string | null; name: string }, casterId: string) {
     const caster = this.person(casterId)!;
     const sentence = announce(m, { caster: caster.name, target: target.name, source });
+    this.log(m, source, target.name, caster.name);
     if (target.id === casterId) {
-      this.lines.push(sentence);
       return this.notify(casterId, 'applied', sentence);
     }
     const what = sentence.slice(`Tell ${target.name}: `.length);
-    this.lines.push(`${target.name}: ${what}`);
     const teller = this.teller(casterId);
     const person = this.person(target.id);
     if (!person?.accountId) return this.notify(teller, 'say', sentence);
@@ -91,6 +95,36 @@ export class Changes {
     if (teller === person.id) return undefined;
     this.notify(teller, 'applied', `Applied to ${person.name}: ${what}`);
     if (!this.isConnected(person.id)) this.notify(teller, 'say', sentence);
+  }
+
+  /** The log is for everybody, so it says "you" to nobody. */
+  private log(m: Mutation, source: string, target: string, caster: string) {
+    if (m.type === 'damage' || m.type === 'heal') return;
+    const what = announce(m, { caster, target: '', source }).slice('Tell : '.length);
+    const line = m.type === 'end-effect' ? `${source} ends${target === UNNAMED ? '' : ` for ${target}`}.`
+      : what.startsWith(source) ? what : `${capital(target)}: ${what}`;
+    if (!this.lines.includes(line)) this.lines.push(line);
+  }
+
+  /** An attack or a spell in one sentence for the log. Ask before its changes are made: they can use up the item. */
+  story({ request, outcome: { success, critical, fumble }, amount }: ActionState, mutations: Mutation[], casterId: string): string | undefined {
+    const { type } = request;
+    if (type !== 'attack' && type !== 'spell' && type !== 'focus') return undefined;
+    const me = this.player(casterId);
+    const source = this.sourceOf(request, me);
+    const changes = mutations.flatMap((m) => (m.type === 'damage' || m.type === 'heal' || m.type === 'apply-effect' ? [m] : []));
+    const targets = changes.length ? changes.map((m) => m.target) : request.targets;
+    const names = [...new Set(targets.map((t) => this.targeted(t)).map(({ id, name }) => (id === casterId ? 'themself' : name)))].filter((name) => name !== UNNAMED);
+    const whom = listed(names);
+    const hurt = changes.find((m) => m.type !== 'apply-effect');
+    const each = names.length > 1 ? ' each' : '';
+    const result = !success || amount === undefined ? '' : !hurt ? `: rolled ${amount}` : `: ${amount} ${hurt.type === 'damage' ? 'damage' : 'HP healed'}${each}`;
+    if (type === 'attack') {
+      const start = critical ? 'Critical hit! ' : fumble ? 'Critical miss! ' : '';
+      return `${start}${me.name} ${success ? 'hits' : 'misses'}${whom && ` ${whom}`} with ${source}${result}.`;
+    }
+    if (type === 'focus') return success ? `${me.name} keeps focus on ${source}${result}${result && whom && ` to ${whom}`}.` : `${me.name} loses focus.`;
+    return success ? `${me.name} casts ${source}${whom && ` on ${whom}`}${result}.` : `${me.name} fails to cast ${source}.`;
   }
 
   private nameOf = (contentId: string) => this.table.lookup.get(contentId)?.name ?? contentId;
@@ -203,8 +237,8 @@ export class Changes {
   private applyOne(m: Mutation, casterId: string, source: string) {
     const me = this.player(casterId);
     const { state, character } = me;
-    const mine = (text: string) => { this.lines.push(text); this.notify(casterId, 'applied', text); };
-    const say = (name: string) => mine(announce(m, { caster: me.name, target: me.name, source: name }));
+    const mine = (text: string, logged = text) => { this.lines.push(logged); this.notify(casterId, 'applied', text); };
+    const say = (name: string, logged?: string) => mine(announce(m, { caster: me.name, target: me.name, source: name }), logged);
     switch (m.type) {
       case 'damage': case 'heal': case 'apply-effect': {
         const target = this.targeted(m.target);
@@ -220,10 +254,10 @@ export class Changes {
         return this.end((row) => row.casterId === casterId && row.sourceContentId === m.sourceId);
       case 'lose-spell':
         this.setState(casterId, { lostSpells: [...new Set([...state.lostSpells, m.ref])] });
-        return say(this.nameOf(spellIn(m.ref)));
+        return say(this.nameOf(spellIn(m.ref)), `${me.name} loses ${this.nameOf(spellIn(m.ref))} for now.`);
       case 'restore-spell':
         this.setState(casterId, { lostSpells: state.lostSpells.filter((ref) => ref !== m.ref) });
-        return say(this.nameOf(spellIn(m.ref)));
+        return say(this.nameOf(spellIn(m.ref)), `${me.name} gets ${this.nameOf(spellIn(m.ref))} back.`);
       case 'spend-use':
         return this.setState(casterId, { uses: { ...state.uses, [m.ref]: (state.uses[m.ref] ?? 0) + 1 } });
       case 'spend-luck':

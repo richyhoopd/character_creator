@@ -47,8 +47,10 @@ describe('announce', () => {
   });
 
   it('names the spell when there is no number to give', () => {
-    expect(say(effect([]))).toBe('Tell Bram: Warding Word for 5 rounds.');
-    expect(one('something.new', 'add', 1)).toBe('Tell Bram: Warding Word.');
+    expect(say(effect([]))).toBe('Tell Bram: Warding Word lasts for 5 rounds.');
+    expect(say(effect([], { type: 'focus' }))).toBe('Tell Bram: Warding Word lasts while Ana keeps focus.');
+    expect(say(effect([], { type: 'focus' }), { target: 'Ana' })).toBe('Warding Word lasts while you keep focus.');
+    expect(one('something.new', 'add', 1)).toBe('Tell Bram: Warding Word works.');
   });
 
   it('tells the player what happens to their own things', () => {

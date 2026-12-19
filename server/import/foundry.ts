@@ -97,11 +97,14 @@ class Library {
 }
 
 const CHECK = /\[\[\s*(?:check|request)\s+(\d+)\s+(\w+)\s*\]\](?:\{[^}]*\})?/gi;
+/** A button that puts an effect on a token in Foundry. It is not part of the text. */
+const EFFECT_LINK = /@UUID\[[^\]]+\]\{(?:Spell )?Effect: [^}]*\}/g;
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', '#39': "'" };
 
 /** Source HTML to plain text: paragraphs stay, links become names, roll commands become dice. */
 function cleanText(html: string, library: Library): string {
   return html
+    .replace(EFFECT_LINK, '')
     .replace(/@UUID\[([^\]]+)\](?:\{([^}]*)\})?/g, (_, uuid: string, label?: string) => label || library.find(uuid)?.doc.name || '')
     .replace(CHECK, (_, dc: string, ability: string) => `DC ${dc} ${ability.toUpperCase()}`)
     .replace(/\[\[(?:\/\w+\s+)?([^\]]+)\]\](?:\{([^}]*)\})?/g, (_, dice: string, label?: string) => label || dice.trim())

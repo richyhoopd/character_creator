@@ -224,7 +224,7 @@ export type SessionView = {
   summary?: SessionSummary;
 };
 /** received: somebody did this to you. applied: it is on the other phone. say: read this aloud. */
-export type Notice = { kind: 'received' | 'applied' | 'say'; text: string };
+export type Notice = { kind: 'received' | 'applied' | 'say'; text: string; /** The same for everything one action told. */ from?: string };
 
 /** The types of a `socket.io-client` socket for this server. */
 export type ClientEvents = { [M in SessionMessage]: (input: SessionInput<M>, ack: (answer: Ack<SessionAnswers[M]>) => void) => void };

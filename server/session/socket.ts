@@ -1,4 +1,5 @@
 // The live connection: who is there, what they ask for, and what each phone is shown after it.
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { Server, type Socket } from 'socket.io';
 import type { z } from 'zod';
@@ -44,7 +45,8 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number, c
   // ---- Out ----
 
   const deliver = (notices: Delivery[]) => {
-    for (const { to, ...notice } of notices) io.to(personRoom(to)).emit('notice', notice);
+    const from = randomUUID();
+    for (const { to, ...notice } of notices) io.to(personRoom(to)).emit('notice', { ...notice, from });
   };
 
   const showing = new Map<string, { again: boolean }>();

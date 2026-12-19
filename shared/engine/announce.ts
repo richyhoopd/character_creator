@@ -76,7 +76,10 @@ export function announce(m: Mutation, names: Names): string {
     case 'apply-effect': {
       const list = [...new Set(m.effects.map((e) => words(e) ?? source))];
       const what = (list.length ? list : [source]).join(', ');
-      const text = `${what}${howLong(m.duration, self ? 'you' : caster)}.`;
+      const long = howLong(m.duration, self ? 'you' : caster);
+      // Only a name is not a sentence yet.
+      if (what === source) return tell(`${source} ${long ? `lasts${long}` : 'works'}.`);
+      const text = `${what}${long}.`;
       if (!self) return tell(text);
       return /^([+-]|(dis)?advantage)/.test(what) ? `You get ${text}` : `For you: ${text}`;
     }

@@ -73,6 +73,8 @@ describe('all contents', () => {
   it('have clean text: no HTML, links, roll commands or entities', () => {
     const texts = everything.flatMap((c) => [c.text, ...(c.table?.rows.map((r) => r.text) ?? [])]);
     expect(texts.filter((t) => /<\/?[a-z]|@UUID|\[\[|&\w+;/i.test(t))).toEqual([]);
+    // The buttons that start an effect in Foundry.
+    expect(texts.filter((t) => /\bEffect: /.test(t))).toEqual([]);
   });
 
   it('have no key left in the source form', () => {

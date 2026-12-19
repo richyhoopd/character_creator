@@ -23,10 +23,13 @@ export type Plan = {
 export const targetName = (t: TargetRef, ctx: ActionContext): string =>
   'other' in t ? t.other : t.participantId === ctx.participantId ? 'you' : 'the target';
 
+/** What somebody is called whom the player did not name. */
+export const UNNAMED = 'the target';
+
 /** The target of something that takes one. Nobody chosen is fine: it is then said out loud. */
 export function oneTarget(req: ActionRequest): TargetRef {
   if (req.targets.length > 1) throw new InvalidInput('Choose only one target.');
-  return req.targets[0] ?? { other: 'the target' };
+  return req.targets[0] ?? { other: UNNAMED };
 }
 
 export const sentences = (...parts: (string | false | undefined)[]): string => parts.filter(Boolean).join(' ');

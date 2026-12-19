@@ -3,7 +3,7 @@ import { IconButton } from '../../ui/Button';
 import { Notice } from '../../ui/feedback';
 import type { Table } from './useTable';
 
-/** What others did to me, and what I have to read aloud. Each stays until it is dismissed. */
+/** What others did to me, and what I have to read aloud. It stays until it is dismissed; see useTable for what replaces it. */
 export function Notices({ table: { notices, dismiss, online }, quiet }: { table: Table; /** In the middle of a roll only the connection matters. */ quiet?: boolean }) {
   return (
     <>

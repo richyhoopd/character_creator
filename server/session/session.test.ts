@@ -706,6 +706,46 @@ describe('my own numbers', () => {
     expect(hp(ana)).toBe(10);
   });
 
+  it('writes numbers of my own in words', async () => {
+    const { all: [ana] } = await table('Ana');
+    const last = async (change: object) => {
+      const before = ana.view.log.length;
+      await ana.ok('self:adjust', { actionId: newId(), ...change });
+      await ana.until((x) => x.view.log.length > before);
+      return ana.view.log.at(-1)!.text;
+    };
+    expect(await last({ gp: 5, sp: 2, cp: 1 })).toBe('Ana gets 5 gold, 2 silver and 1 copper.');
+    expect(await last({ gp: -3, sp: -2, xp: 10 })).toBe('Ana gets 10 XP and spends 3 gold and 2 silver.');
+    expect(await last({ xp: -4, hp: -2 })).toBe('Ana loses 4 XP and 2 HP.');
+    expect(await last({ luck: 1, hp: 1 })).toBe('Ana gets 1 luck token and heals 1 HP.');
+  });
+
+  it('writes a spell in one sentence, with each name and number once', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const last = async (text: string) => {
+      await ana.until((x) => x.view.log.some((l) => l.text === text));
+      expect(ana.view.log.at(-1)!.text).toBe(text);
+    };
+    const nobody = { other: 'the target' };
+    await ana.cast('spark', [on(ben)], [15], [4]);
+    await last('Ana casts Spark on Ben: 4 damage.');
+    await ana.cast('spark', [nobody], [15], [4]);
+    await last('Ana casts Spark: 4 damage.');
+    await ana.cast('mend', [on(ana)], [15], [4]);
+    await last('Ana casts Mend on themself: 4 HP healed.');
+    await ana.cast('warding-word', [on(ana), on(ben)]);
+    await last('Ana casts Warding Word on themself and Ben. Ana: +2 AC for 5 rounds. Ben: +2 AC for 5 rounds.');
+    await ben.ok('effect:dismiss', { actionId: newId(), effectId: (await ben.until((x) => x.view.me.effects.length === 1), ben.view.me.effects[0]!.id) });
+    await last('Warding Word ends for Ben.');
+    await ana.cast('hush', [nobody]);
+    await last('Ana casts Hush. Hush lasts while Ana keeps focus.');
+    await ben.cast('spark', [on(ana)], [15], [6]);
+    await ben.cast('spark', [on(ana)], [15], [6]);
+    await last('Ben casts Spark on Ana: 6 damage. Ana is down. Hush ends.');
+    await ben.cast('spark', [on(ana)], [3]);
+    await last('Ben fails to cast Spark. Ben loses Spark for now.');
+  });
+
   it('loses a spell that fails', async () => {
     const { all: [ana] } = await table('Ana');
     await ana.cast('spark', [BRAM], [3]);

@@ -67,7 +67,12 @@ export function useTable(code: string, heroId: string | undefined) {
       // A host who also plays gets the view of the host first, without their hero. The one with the hero follows.
       if (v.session.code === code && (!heroId || v.me || v.session.status === 'ended')) setView(v);
     });
-    s.on('notice', (n) => setNotices((all) => [...all, { ...n, key: ++told }]));
+    s.on('notice', (n) => {
+      const key = ++told;
+      // Only the newest is read aloud. One action can have something for several people.
+      const old = (o: Told) => n.kind === 'say' && o.kind === 'say' && (!n.from || o.from !== n.from);
+      setNotices((all) => [...all.filter((o) => !old(o)), { ...n, key }]);
+    });
     s.connect();
     // A phone that was asleep should not wait for the next try.
     const wake = () => { if (document.visibilityState === 'visible' && !s.connected) { clearTimeout(timer); s.connect(); } };
@@ -94,7 +99,7 @@ export function useTable(code: string, heroId: string | undefined) {
   }, []);
 
   const dismiss = useCallback((key: number) => setNotices((all) => all.filter((n) => n.key !== key)), []);
-  /** The next action clears the news. What has to be read aloud stays until the player dismisses it. */
+  /** The next action clears the news. What has to be read aloud stays until it is dismissed or there is something newer to read. */
   const clearNews = useCallback(() => setNotices((all) => all.filter((n) => n.kind === 'say')), []);
   return { view, online, refused, notices, say, dismiss, clearNews };
 }

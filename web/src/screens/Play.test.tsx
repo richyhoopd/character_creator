@@ -129,6 +129,16 @@ it('keeps what must be read aloud until the player dismisses it', async () => {
   expect(screen.queryByText(/You take 5\./)).toBeNull();
 });
 
+it('shows only what the newest action gave to read aloud', async () => {
+  await sit(table());
+  const hearAll = (...all: Notice[]) => act(() => { for (const n of all) hear('notice', n); });
+  hearAll({ kind: 'say', text: 'Tell Bram: one.', from: 'a' });
+  hearAll({ kind: 'say', text: 'Tell Bram: two.', from: 'b' }, { kind: 'say', text: 'Tell Cora: two.', from: 'b' });
+  expect(screen.queryByText(/Tell Bram: one\./)).toBeNull();
+  expect(screen.getByText(/Tell Bram: two\./)).toBeVisible();
+  expect(screen.getByText(/Tell Cora: two\./)).toBeVisible();
+});
+
 it('a hero at 0 HP can only get up or die, and dying is asked twice', async () => {
   await sit(table({ me: me({ state: { ...me().state, hp: 0, status: 'down' } }) }));
   expect(await screen.findByRole('heading', { name: 'Down' })).toBeVisible();

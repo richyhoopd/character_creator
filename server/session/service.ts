@@ -14,7 +14,7 @@ import { contentLookup } from '../content';
 import type { Db, Queryable } from '../db/client';
 import { activeEffects, participants, pendingActions, sessionLog, sessions } from '../db/schema';
 import { ApiError, notFound } from '../errors';
-import { Changes, sameName, spellIn, type Delivery } from './changes';
+import { Changes, listed, sameName, spellIn, type Delivery } from './changes';
 import { isPlayer, openTable, saveTable, sessionRow, sheetOf, type Pending, type Player, type Running, type SessionRow, type Table } from './store';
 import { entryFor, takeStock } from './summary';
 
@@ -43,7 +43,7 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const forbidden = (message: string) => new ApiError(403, 'FORBIDDEN', message);
 const alreadyPlaying = () => new ApiError(409, 'ALREADY_PLAYING', 'This character is already in another session');
 const nameTaken = (name: string) => new ApiError(409, 'NAME_TAKEN', `Somebody here is already called ${name}`);
-const signed = (n: number) => (n < 0 ? String(n) : `+${n}`);
+const COUNTED = { xp: 'XP', gp: 'gold', sp: 'silver', cp: 'copper' } as const;
 const shorten = (text: string) => (text.length > SUMMARY_SHOWN ? `${text.slice(0, SUMMARY_SHOWN)}…` : text);
 
 const fresh = (hp: number): SessionState => ({ hp, status: 'up', lostSpells: [], uses: {}, luck: 0, lights: [] });
@@ -231,8 +231,9 @@ export function createSessions({ db, now, isConnected }: Deps) {
     const row: Pending = { ...pending, state: { ...pending.state, action: next.state } };
     c.table.pending = [...c.table.pending.filter((p) => p.id !== row.id), row];
     if (step.type !== 'done') return { answer: { step } };
+    const text = c.story(next.state, step.mutations, me.id) ?? `${me.name}: ${shorten(step.summary)}`;
     await applyMutations(tx, c.table.session.id, me.id, row.state.actionId, step.mutations, c);
-    return { answer: { step }, text: `${me.name}: ${shorten(step.summary)}` };
+    return { answer: { step }, text };
   }
 
   const startStep = (seat: Seat, { actionId, request }: Input<'action:start'>) => playing(seat, actionId, 'start', async (c, me, tx) => {
@@ -316,22 +317,24 @@ export function createSessions({ db, now, isConnected }: Deps) {
   // ---- My own numbers ----
 
   const adjust = (seat: Seat, { actionId, hp, luck, ...kept }: Input<'self:adjust'>) => playing(seat, actionId, 'only', (c, me) => {
-    const said: string[] = [];
-    const add = (label: string, value: number, change: number) => {
+    const said = new Map<string, string[]>();
+    const tell = (verb: string, what: string) => said.set(verb, [...(said.get(verb) ?? []), what]);
+    const add = (label: string, value: number, change: number, less = 'spends') => {
       if (value + change < 0) throw new ApiError(409, 'NOT_ENOUGH', `There is not enough ${label}`);
-      said.push(`${label} ${signed(change)}`);
+      const many = Math.abs(change);
+      tell(change < 0 ? less : 'gets', `${many} ${label !== 'luck' ? label : many === 1 ? 'luck token' : 'luck tokens'}`);
       return value + change;
     };
     if (luck) c.setState(me.id, { luck: add('luck', me.state.luck, luck) });
     const changes: Partial<CharacterData> = {};
-    for (const key of ['xp', 'gp', 'sp', 'cp'] as const) if (kept[key]) changes[key] = add(key, me.character[key], kept[key]);
+    for (const key of ['xp', 'gp', 'sp', 'cp'] as const) if (kept[key]) changes[key] = add(COUNTED[key], me.character[key], kept[key], key === 'xp' ? 'loses' : 'spends');
     if (Object.keys(changes).length) c.setCharacter(me.id, changes);
     if (hp) {
       if (me.state.status === 'died') throw new ApiError(409, 'DIED', 'This character has died');
-      said.push(`HP ${signed(hp)}`);
+      tell(hp < 0 ? 'loses' : 'heals', `${Math.abs(hp)} HP`);
       c.setHp(me.id, me.state.hp + hp);
     }
-    return { answer: {}, ...(said.length && { text: `${me.name}: ${said.join(', ')}.` }) };
+    return { answer: {}, ...(said.size && { text: `${me.name} ${listed([...said].map(([verb, what]) => `${verb} ${listed(what)}`))}.` }) };
   });
 
   const setStatus = (seat: Seat, { actionId, status, hp = 1 }: Input<'self:status'>) => playing(seat, actionId, 'only', (c, me) => {
