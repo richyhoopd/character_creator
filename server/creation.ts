@@ -1,14 +1,13 @@
 // What follows from a change to a character that is still being made: its level and its first hit points.
 import { randomInt } from 'node:crypto';
 import { ABILITIES, resolveCharacter, type CharacterData, type Lookup } from '../shared/engine/build';
-import { deriveSheet } from '../shared/engine/derive';
 import { randomCharacter, withFixedHp, type Rng } from '../shared/engine/level';
 import { ApiError } from './errors';
 
 const rng: Rng = (sides) => randomInt(1, sides + 1);
 
 const hitDice = (c: CharacterData, lookup: Lookup): string =>
-  resolveCharacter(c, lookup).contents.filter((e) => e.hitDie).map((e) => e.id).sort().join();
+  resolveCharacter(c, lookup).contents.filter((e) => e.hitDie).map((e) => e.hitDie).sort().join();
 
 /** The level is never sent: a level 0 source makes the character level 0. */
 function withLevel(c: CharacterData, lookup: Lookup): CharacterData {
@@ -20,14 +19,13 @@ function withLevel(c: CharacterData, lookup: Lookup): CharacterData {
 
 /**
  * Brings the first hit points up to date after a change. At level 1 they are rolled again when the hit die is another
- * one, and with `conCounts` also when the CON modifier is. Later levels keep what was rolled.
+ * one. A change of CON keeps them: the screen sends the roll again itself. Later levels keep what was rolled.
  */
-export function settle(before: CharacterData, changed: CharacterData, lookup: Lookup, conCounts: boolean): CharacterData {
+export function settle(before: CharacterData, changed: CharacterData, lookup: Lookup): CharacterData {
   const after = withLevel(changed, lookup);
   if (after.level !== 1) return after.level === 0 ? withFixedHp(after, lookup) : after;
-  const con = (c: CharacterData) => deriveSheet(c, lookup).abilities.con.mod;
   const dice = hitDice(after, lookup);
-  const stale = !dice || dice !== hitDice(before, lookup) || (conCounts && con(before) !== con(after));
+  const stale = !dice || dice !== hitDice(before, lookup);
   return withFixedHp(stale ? { ...after, hpGains: [] } : after, lookup);
 }
 
@@ -48,5 +46,5 @@ export function blank(over: Partial<CharacterData>, lookup: Lookup): CharacterDa
     name: '', level: 1, xp: 0, gp: 0, sp: 0, cp: 0, alignment: '', sources: [], choices: {}, extraSpells: [], hpGains: [],
     inventory: [], abilities: Object.fromEntries(ABILITIES.map((a) => [a, 10])) as CharacterData['abilities'], ...over,
   };
-  return settle(c, c, lookup, false);
+  return settle(c, c, lookup);
 }

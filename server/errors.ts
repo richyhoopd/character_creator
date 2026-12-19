@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import type { ErrorBody } from '../shared/protocol';
+import { CannotHold } from '../shared/engine/derive';
 import { ClassRequired, InvalidChoice, NotEnoughXp } from '../shared/engine/level';
 
 /** A refusal the player can read. */
@@ -33,6 +34,7 @@ export function toApiError(error: unknown): ApiError | undefined {
   }
   if (error instanceof ClassRequired) return new ApiError(409, 'CLASS_REQUIRED', error.message);
   if (error instanceof NotEnoughXp) return new ApiError(409, 'NOT_ENOUGH_XP', error.message);
+  if (error instanceof CannotHold) return new ApiError(409, 'CANNOT_HOLD', error.message);
   if (error instanceof InvalidChoice) return new ApiError(422, 'INVALID_CHOICE', error.message);
   if (isBadValue(error)) return new ApiError(400, 'BAD_REQUEST', 'A value is too large or has characters that cannot be stored');
   const status = (error as { statusCode?: unknown } | undefined)?.statusCode;

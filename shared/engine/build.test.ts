@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Content } from '../content';
-import { resolveCharacter, type CharacterData, type Lookup } from './build';
+import type { Content, Grant } from '../content';
+import { resolveCharacter, tooMuch, type CharacterData, type Lookup } from './build';
 import { deriveSheet } from './derive';
 import { character, entry, loadVendorContent, lookupOf, owned } from './test-content';
 
@@ -265,6 +265,52 @@ describe('bad content', () => {
     const chain = Array.from({ length: 18 }, (_, i) => entry(`t:${i}`, { grants: [{ ref: `t:${i + 1}` }, { ref: `t:${i + 1}` }] }));
     const { problems } = resolveCharacter(character({ sources: ['t:0'] }), lookupOf([...chain, entry('t:18')]));
     expect(problems).toEqual([expect.stringContaining('too many')]);
+  });
+
+  describe('that multiplies', () => {
+    const rows = Array.from({ length: 500 }, (_, i) => ({ from: 2 * i + 1, to: 2 * i + 2, text: '' }));
+    const times = (n: number, g: Grant) => Array<Grant>(n).fill(g);
+    const size = (contents: Content[], sources = ['t:y']) => {
+      const from = lookupOf(contents);
+      let reads = 0;
+      const counted: Lookup = { get: (id) => { reads++; return from.get(id); }, query: from.query };
+      const r = resolveCharacter(character({ sources }), counted);
+      return { ...r, reads, options: r.pending.reduce((n, p) => n + p.options.length, 0) };
+    };
+
+    it.each([1, 4, 16, 100])('%i times 500 rolls on a long table stops early', (n) => {
+      const r = size([entry('t:long', { table: { formula: '1d1000', rows } }),
+        entry('t:x', { grants: times(500, { rollOn: 't:long' }) }), entry('t:y', { grants: times(n, { ref: 't:x' }) })]);
+      expect(r.problems).toEqual([expect.stringContaining('too many')]);
+      expect(r.pending.length).toBeLessThanOrEqual(300);
+      expect(r.options).toBeLessThanOrEqual(10_000);
+      expect(r.reads).toBeLessThan(1000); // the work stops, not only the list
+    });
+
+    it.each<[string, Partial<Content>]>([
+      ['choices from a list', { grants: times(500, { choose: 1, from: ['t:a', 't:b'] }) }],
+      ['choices from a search', { grants: times(500, { choose: 1, from: { tags: ['x'] } }) }],
+      ['branches', { grants: times(500, { oneOf: [{ ref: 't:a' }, { ref: 't:b' }] }) }],
+      ['points to give out', { grants: times(500, { distribute: 2, max: 1 }) }],
+      ['tables with no matching row', { grants: times(500, { rollOn: 't:empty' }) }],
+      ['effects', { effects: Array(500).fill({ key: 'attributes.ac.value', op: 'add', value: 1 }) }],
+      ['effects that ask', { effects: Array(500).fill({ key: 'roll.melee.bonus.{choice}', op: 'add', value: 1, chooseFor: 'weapon' }) }],
+      ['languages', { languages: { fixed: Array(500).fill('t:a'), common: 0, rare: 0, choose: { count: 1, from: ['t:a', 't:b'] } } }],
+      ['spells', { spellcasting: { ability: 'int', list: 'l', known: { 1: Object.fromEntries(Array.from({ length: 500 }, (_, i) => [i, 1])) } } }],
+    ])('%s stop early', (_, blocks) => {
+      const r = size([entry('t:a', { tags: ['x'] }), entry('t:b', { tags: ['x'] }), entry('t:x', blocks), entry('t:y', { grants: times(500, { ref: 't:x' }) }),
+        entry('t:empty', { table: { formula: '1d1000', rows: rows.map((row) => ({ ...row, from: row.from + 5000, to: row.to + 5000 })) } })]);
+      expect(r.problems.filter((p) => p.includes('too many'))).toHaveLength(1);
+      expect(r.pending.length).toBeLessThanOrEqual(300);
+      expect(r.effects.length).toBeLessThanOrEqual(10_000);
+      expect(r.reads).toBeLessThan(12_000); // one for each effect at most, and a few more
+    });
+
+    it('nothing imported is too much, not even to copy', () => {
+      expect(vendor.filter((c) => tooMuch(c, lookup)).map((c) => c.name)).toEqual([]);
+      const everything = character({ level: 10, sources: [WIZARD, HUMAN], inventory: vendor.filter((c) => c.item).map((c) => owned(c.id, { grip: 'worn' })) });
+      expect(resolveCharacter(everything, lookup).problems.filter((p) => p.includes('too many'))).toEqual([]);
+    });
   });
 
   it('a roll on the class talents without a class table, or on a missing table, is a problem', () => {

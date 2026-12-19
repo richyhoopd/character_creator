@@ -3,6 +3,7 @@ import { and, arrayContains, asc, eq, ilike, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { validateContent, type Content } from '../../shared/content';
+import { tooMuch } from '../../shared/engine/build';
 import type { ContentEntry } from '../../shared/protocol';
 import { accountOf } from '../auth';
 import { contentLookup } from '../content';
@@ -38,9 +39,11 @@ export function contentRoutes(app: FastifyInstance, db: Db) {
   /** The columns to store. ID and source are the server's, whatever was sent: that lets a copy be sent as it is. */
   const check = async (body: unknown, id: string) => {
     const isObject = typeof body === 'object' && body !== null && !Array.isArray(body);
-    const { get } = await contentLookup(db);
-    const result = validateContent(isObject ? { ...body, id, source: 'custom' } : body, get);
-    if (!result.ok) throw new ApiError(422, 'INVALID_CONTENT', 'This content has mistakes', { errors: result.errors });
+    const lookup = await contentLookup(db);
+    const result = validateContent(isObject ? { ...body, id, source: 'custom' } : body, lookup.get);
+    const errors = !result.ok ? result.errors : tooMuch(result.content, lookup)
+      ? [{ path: 'grants', message: 'Gives too many things, choices or effects for one character. Use fewer, or smaller tables' }] : [];
+    if (!result.ok || errors.length) throw new ApiError(422, 'INVALID_CONTENT', 'This content has mistakes', { errors });
     const { kind, name, source, tags } = result.content;
     return { kind, name, source, tags, data: result.content };
   };

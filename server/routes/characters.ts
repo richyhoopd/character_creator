@@ -28,13 +28,7 @@ function mustBeOffered(ids: string[] | undefined, lookup: ContentLookup) {
 }
 
 function hold(c: CharacterData, itemId: string, grip: 'worn' | 'one' | 'two', lookup: ContentLookup): OwnedItem[] {
-  let result: ReturnType<typeof equip>;
-  try {
-    result = equip(c, itemId, grip, lookup);
-  } catch (error) {
-    // Its messages are written for players.
-    throw new ApiError(409, 'CANNOT_HOLD', (error as Error).message);
-  }
+  const result = equip(c, itemId, grip, lookup);
   if (!result.ok) throw new ApiError(409, 'HANDS_FULL', 'You only have two hands', { mustRemove: result.mustRemove });
   return result.inventory;
 }
@@ -67,7 +61,7 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
       mustBeOffered(input.extraSpells, lookup);
       const notSpell = input.extraSpells?.find((id) => !lookup.get(id)?.spell);
       if (notSpell) throw new ApiError(422, 'NOT_A_SPELL', `"${notSpell}" is not a spell`);
-      const changed = settle(c, { ...c, ...sent(input) }, lookup, true);
+      const changed = settle(c, { ...c, ...sent(input) }, lookup);
       return random ? completeExisting(changed, lookup) : changed;
     });
   });
@@ -89,7 +83,7 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
   app.post<ById>('/api/characters/:id/choices', async (req) => {
     const { path, picked } = choiceInput.parse(req.body);
     return changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) =>
-      settle(c, applyChoice(c, path, picked, lookup), lookup, false));
+      settle(c, applyChoice(c, path, picked, lookup), lookup));
   });
 
   app.get<ById>('/api/characters/:id/level-up', async (req) => {
@@ -99,8 +93,11 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
   });
 
   app.post<ById>('/api/characters/:id/level-up', async (req) => {
-    const input = levelUpInput.parse(req.body);
-    return changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) => levelUp(c, lookup, input).character);
+    const { fromLevel, ...input } = levelUpInput.parse(req.body);
+    return changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) => {
+      if (c.level !== fromLevel) throw new ApiError(409, 'LEVEL_CHANGED', `This character is now level ${c.level}`);
+      return levelUp(c, lookup, input).character;
+    });
   });
 
   /** Adds in the database, so requests sent together all count, and changes nothing if any balance would go below 0. */

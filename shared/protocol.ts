@@ -67,7 +67,8 @@ export type CharacterPatch = z.input<typeof characterPatch>;
 export const choiceInput = z.strictObject({ path: z.string().min(1).max(5000), picked: z.array(contentId).max(200) });
 export type ChoiceInput = z.input<typeof choiceInput>;
 
-export const levelUpInput = z.strictObject({ hpDice: z.array(z.int()).max(100), newClass: contentId.optional() });
+/** `fromLevel` is the level the player saw: a request sent again then finds another one and changes nothing. */
+export const levelUpInput = z.strictObject({ fromLevel: z.int().min(0), hpDice: z.array(z.int()).max(100), newClass: contentId.optional() });
 export type LevelUpInput = z.input<typeof levelUpInput>;
 
 const delta = z.int().min(-1_000_000).max(1_000_000);

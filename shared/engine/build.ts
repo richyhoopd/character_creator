@@ -64,8 +64,9 @@ export const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0
 
 // Players write content, so grants can loop or multiply without end.
 const MAX_DEPTH = 40;
-const MAX_VISITS = 2000;
 const MAX_TOTALS = 1000;
+/** What one character can hold. The most imported content needs is 29 grants, 35 choices, 358 options and 110 effects. */
+const LIMITS = { contents: 2000, grants: 2000, choices: 300, options: 10_000, effects: 10_000 };
 
 /** Where the walk is. `chain` holds the contents that led here without a roll in between: meeting one again is a loop. */
 type At = { path: string; label: string; chain: string[]; depth: number; itemId?: string };
@@ -98,7 +99,9 @@ class Resolver {
   private readonly languageSlots: Slot[] = [];
   private readonly toFill: { at: At; content: Content; effect: Effect }[] = [];
   private readonly talentTable?: string;
-  private visits = 0;
+  private readonly spent = { contents: 0, grants: 0, choices: 0, options: 0, effects: 0 };
+  /** A limit was hit: nothing more is followed, asked or listed. */
+  stopped = false;
 
   constructor(private readonly c: CharacterData, private readonly lookup: Lookup) {
     const sources = [...new Set(c.sources)];
@@ -112,18 +115,25 @@ class Resolver {
     this.hitPoints();
   }
 
+  /** Call it before the work it pays for. False when there is no room for it. */
+  private spend(what: keyof typeof LIMITS, n: number, label: string): boolean {
+    if (this.stopped) return false;
+    this.spent[what] += n;
+    if (this.spent[what] <= LIMITS[what]) return true;
+    this.stopped = true;
+    this.problems.add(`${label}: too many ${what}, the rest is left out`);
+    return false;
+  }
+
   private visitId(id: string, at: At): void {
+    if (this.stopped) return;
     const content = this.lookup.get(id);
     if (content) this.visit(content, at);
     else this.problems.add(`${at.label}: "${id}" does not exist`);
   }
 
   private visit(content: Content, from: At): void {
-    if (this.visits > MAX_VISITS) return;
-    if (++this.visits > MAX_VISITS) {
-      this.problems.add(`${content.name}: too many things granted, the rest is left out`);
-      return;
-    }
+    if (!this.spend('contents', 1, content.name)) return;
     if (from.chain.includes(content.id)) {
       this.problems.add(`${content.name}: its grants loop back to itself`);
       return;
@@ -131,6 +141,7 @@ class Resolver {
     if (this.tooDeep(from)) return;
     const at: At = { ...from, label: content.name, chain: [...from.chain, content.id], depth: from.depth + 1 };
     this.contents.push(content);
+    if (!this.spend('effects', content.effects?.length ?? 0, content.name)) return;
     for (const effect of content.effects ?? []) {
       if (effect.key.includes('{choice}')) this.toFill.push({ at, content, effect });
       else this.apply(effect, content, at);
@@ -155,6 +166,7 @@ class Resolver {
   }
 
   private grant(g: Grant, at: At): void {
+    if (!this.spend('grants', 1, at.label)) return;
     if (g.atLevel !== undefined && g.atLevel > this.c.level) return;
     if ('ref' in g) this.visitId(g.ref, { ...at, path: `${at.path}=${g.ref}` });
     else if ('choose' in g) this.choose(g.choose, g.from, at);
@@ -164,7 +176,9 @@ class Resolver {
   }
 
   private choose(count: number, from: string[] | Query, at: At): void {
+    if (!this.spend('choices', 1, at.label)) return;
     const ids = Array.isArray(from) ? [...new Set(from)] : this.lookup.query(from).map((c) => c.id);
+    if (!this.spend('options', ids.length, at.label)) return;
     const options = ids.filter((id) => {
       if (this.lookup.get(id)) return !at.chain.includes(id);
       this.problems.add(`${at.label}: "${id}" does not exist`);
@@ -177,6 +191,7 @@ class Resolver {
   }
 
   private branch(branches: Grant[], at: At): void {
+    if (!this.spend('choices', 1, at.label) || !this.spend('options', branches.length, at.label)) return;
     const open = new Map<string, Grant>();
     branches.forEach((g, i) => {
       if (g.atLevel !== undefined && g.atLevel > this.c.level) return;
@@ -217,6 +232,7 @@ class Resolver {
       this.problems.add(`${content.name}: a table can have at most ${MAX_TOTALS} results`);
       return;
     }
+    if (!this.spend('choices', 1, at.label) || !this.spend('options', high - low + 1, at.label)) return;
     const rowOf = (total: number) => rows.find((r) => r.from <= total && total <= r.to);
     const options: string[] = [];
     for (let total = low; total <= high; total++) if (rowOf(total)) options.push(String(total));
@@ -232,6 +248,7 @@ class Resolver {
   }
 
   private distribute(points: number, max: number, at: At): void {
+    if (!this.spend('choices', 1, at.label)) return;
     const count = Math.min(points, max * ABILITIES.length);
     if (count < points) this.problems.add(`${at.label}: ${points} points do not fit with at most ${max} per ability`);
     const picks = this.settle({ path: at.path, kind: 'distribute', count, max, options: [...ABILITIES] }, at.label);
@@ -282,11 +299,15 @@ class Resolver {
   private spellsKnown({ list, known }: NonNullable<Content['spellcasting']>, at: At): void {
     const most: Record<string, number> = {};
     for (let level = 0; level <= this.c.level; level++) {
-      for (const [tier, total] of Object.entries(known[level] ?? {})) {
+      const tiers = Object.entries(known[level] ?? {});
+      if (!this.spend('grants', tiers.length, at.label)) return;
+      for (const [tier, total] of tiers) {
         const count = total - (most[tier] ?? 0);
         if (count <= 0) continue;
         most[tier] = total;
+        if (!this.spend('choices', 1, at.label)) return;
         const options = this.lookup.query({ tier: Number(tier), list }).filter((s) => s.spell).map((s) => s.id);
+        if (!this.spend('options', options.length, at.label)) return;
         this.spellSlots.push({ path: `${at.path}/spells/${level}/${tier}`, label: at.label, count, options });
       }
     }
@@ -304,9 +325,13 @@ class Resolver {
       this.problems.add(`${content.name}: "${id}" does not exist`);
       return false;
     };
+    if (!this.spend('effects', block.fixed.length, content.name)) return;
     block.fixed.filter(exists).forEach(speak);
     const add = (name: string, count: number, options: () => string[]) => {
-      if (count > 0) this.languageSlots.push({ path: `${at.path}/languages/${name}`, label: content.name, count, options: options() });
+      if (count <= 0 || !this.spend('choices', 1, content.name)) return;
+      const ids = options();
+      if (!this.spend('options', ids.length, content.name)) return;
+      this.languageSlots.push({ path: `${at.path}/languages/${name}`, label: content.name, count, options: ids });
     };
     // There is no language block: a language is an entry tagged common or rare that does nothing else.
     const tagged = (tag: string) => () => this.lookup.query({ tags: [tag] })
@@ -353,9 +378,12 @@ class Resolver {
       groups.set(path, [...(groups.get(path) ?? []), entry]);
     }
     for (const [path, entries] of groups) {
+      const { name } = entries[0]!.content;
+      if (!this.spend('choices', 1, name)) return;
       const options = this.choiceOptions(entries[0]!.effect.chooseFor!);
+      if (!this.spend('options', options.length, name)) return;
       const count = Math.min(1, options.length); // no spell known yet: nothing to ask
-      const [pick] = this.settle({ path, kind: 'choose', count, options }, entries[0]!.content.name);
+      const [pick] = this.settle({ path, kind: 'choose', count, options }, name);
       if (pick === undefined) continue;
       for (const { at, content, effect } of entries) this.apply({ ...effect, key: effect.key.replace('{choice}', pick) }, content, at);
     }
@@ -405,4 +433,19 @@ class Resolver {
 export function resolveCharacter(c: CharacterData, lookup: Lookup): Resolved {
   const r = new Resolver(c, lookup);
   return { contents: r.contents, pending: r.pending, effects: r.effects, problems: [...r.problems] };
+}
+
+/**
+ * Whether this content alone, at the highest level a grant can ask for, gives more than a character can hold. What only
+ * a later pick brings is not seen here; `resolveCharacter` still cuts that short.
+ */
+export function tooMuch(content: Content, lookup: Lookup): boolean {
+  const { id } = content;
+  const probe: CharacterData = {
+    name: '', level: 100, xp: 0, gp: 0, sp: 0, cp: 0, alignment: '', choices: {}, extraSpells: [], hpGains: [],
+    abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    sources: content.item ? [] : [id],
+    inventory: content.item ? [{ id, contentId: id, mods: [], grip: 'worn', stashed: false, quantity: 1, broken: false }] : [],
+  };
+  return new Resolver(probe, { get: (other) => (other === id ? content : lookup.get(other)), query: lookup.query }).stopped;
 }

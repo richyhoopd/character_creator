@@ -384,22 +384,27 @@ export function deriveSheet(c: CharacterData, lookup: Lookup, active: AppliedEff
   };
 }
 
+/** The item can never be held that way. The message is written for players. */
+export class CannotHold extends Error {
+  override name = 'CannotHold';
+}
+
 /**
  * The inventory with this item held or worn, or the owned items that must come off first for want of hands.
- * Throws when the item is not there or can never be held that way: the screen should not offer it.
+ * Throws CannotHold when the item is not there or can never be held that way: the screen should not offer it.
  */
 export function equip(
   c: CharacterData, itemId: string, grip: 'worn' | 'one' | 'two', lookup: Lookup,
 ): { ok: true; inventory: OwnedItem[] } | { ok: false; mustRemove: string[] } {
   const item = c.inventory.find((i) => i.id === itemId);
   const content = item && lookup.get(item.contentId);
-  if (!item || !content) throw new Error(`Item "${itemId}" is not in the inventory`);
+  if (!item || !content) throw new CannotHold(`Item "${itemId}" is not in the inventory`);
   const next: OwnedItem = { ...item, grip, stashed: false };
   const { weapon, armor } = content.item ?? {};
-  if (armor && !weapon && grip !== 'worn') throw new Error(`${content.name} is worn, not held`);
-  if (weapon && !armor && grip === 'worn') throw new Error(`${content.name} is held, not worn`);
+  if (armor && !weapon && grip !== 'worn') throw new CannotHold(`${content.name} is worn, not held`);
+  if (weapon && !armor && grip === 'worn') throw new CannotHold(`${content.name} is held, not worn`);
   const twoHanded = itemSelectors({ item, content }, lookup).includes('two-handed') || (weapon?.twoHanded && !weapon.oneHanded);
-  if (weapon && grip === 'one' && twoHanded) throw new Error(`${content.name} needs two hands`);
+  if (weapon && grip === 'one' && twoHanded) throw new CannotHold(`${content.name} needs two hands`);
 
   let over = hands({ item: next, content }) - 2;
   const others = carried(c, lookup).filter((o) => o.item.id !== itemId && hands(o) > 0);

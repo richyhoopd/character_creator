@@ -103,6 +103,39 @@ describe('custom content', () => {
     expect((await ana.get(`/api/content/${a.id}`)).body.content).toEqual(a);
   });
 
+  // A long table, and a content that rolls on it many times over.
+  const rows = Array.from({ length: 500 }, (_, i) => ({ from: 2 * i + 1, to: 2 * i + 2, text: `Row ${i}` }));
+  const long = { kind: 'table', name: 'Long', text: '', tags: [], table: { formula: '1d1000', rows } };
+  const times = (n: number, grant: object) => ({ kind: 'talent', name: `Times ${n}`, text: '', tags: [], grants: Array(n).fill(grant) });
+
+  it('refuses content that gives more than a character can hold', async () => {
+    const save = async (body: object) => ana.post('/api/content', body);
+    const table = (await save(long)).body.content.id;
+    const refused = await save(times(500, { rollOn: table }));
+    expect(refused.status).toBe(422);
+    expect(refused.body).toMatchObject({ error: { code: 'INVALID_CONTENT' }, errors: [{ path: 'grants', message: expect.stringContaining('too many') }] });
+
+    const some = await save(times(5, { rollOn: table }));
+    expect(some.status).toBe(201);
+    const { id } = some.body.content;
+    expect((await save(times(1, { ref: id }))).status).toBe(201);
+    expect((await save(times(100, { ref: id }))).status).toBe(422);
+    expect((await ana.put(`/api/content/${id}`, times(100, { rollOn: table }))).status).toBe(422);
+    expect((await save({ ...times(100, { ref: id, atLevel: 90 }) })).status).toBe(422);
+    const item = { costCp: 0, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: Array(1).fill(id) };
+    expect((await save({ kind: 'weapon', name: 'Wand', text: '', tags: [], grants: times(100, { ref: id }).grants, item })).status).toBe(422);
+  });
+
+  it('still shows a character whose content became too much', async () => {
+    await storeImported(db, [
+      entry('t:long', long as object), entry('t:x', times(500, { rollOn: 't:long' }) as object), entry('t:y', times(100, { ref: 't:x' }) as object),
+    ]);
+    const res = await ana.post('/api/characters', { name: 'Heavy', sources: ['t:y'] });
+    expect(res.status).toBe(201);
+    expect(res.body.sheet.problems).toEqual([expect.stringContaining('too many')]);
+    expect(res.body.pending.length).toBeLessThan(500);
+  });
+
   it('refuses text the database cannot hold', async () => {
     const res = await ana.post('/api/content', { ...silvered, text: 'a\u0000b' });
     expect(res.status).toBe(400);

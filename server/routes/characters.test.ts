@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterView } from '../../shared/protocol';
 import { entry } from '../../shared/engine/test-content';
 import { buildApp } from '../app';
@@ -20,6 +20,7 @@ const sword = { melee: true, ranged: false, range: 'close' as const, oneHanded: 
 const imported = [
   entry('fighter', { kind: 'class', name: 'Fighter', hitDie: 'd8', grants: [{ choose: 1, from: { tags: ['perk'] } }] }),
   entry('mage', { kind: 'class', name: 'Mage', hitDie: 'd4' }),
+  entry('guard', { kind: 'class', name: 'Guard', hitDie: 'd8' }),
   entry('commoner', { kind: 'class', name: 'Commoner', tags: ['level-0'] }),
   entry('elf', { kind: 'ancestry', name: 'Elf' }),
   entry('farmer', { kind: 'background', name: 'Farmer' }),
@@ -65,15 +66,25 @@ describe('creating a character', () => {
     ]);
   });
 
-  it('opens the hit points again when the hit die or CON changes while creating', async () => {
+  it('opens the hit points again for another hit die only, never for CON', async () => {
     const c = await create({ sources: ['fighter'] });
     const roll = () => ana.post(at(c, '/choices'), { path: 'hp/1', picked: ['4'] });
     const open = (res: { body: CharacterView }) => res.body.pending.some((p) => p.path === 'hp/1');
     expect(open(await roll())).toBe(false);
     expect(open(await ana.patch(at(c), { name: 'Other' }))).toBe(false);
     expect(open(await ana.patch(at(c), { sources: ['mage'] }))).toBe(true);
-    expect(open(await roll())).toBe(false);
-    expect(open(await ana.patch(at(c), { abilities: { ...abilities, con: 8 } }))).toBe(true);
+    const { hpGains } = (await roll()).body.character;
+    const weaker = await ana.patch(at(c), { abilities: { ...abilities, con: 8 } });
+    expect(open(weaker)).toBe(false);
+    expect(weaker.body.character.hpGains).toEqual(hpGains);
+    // The screen sends the roll again itself.
+    expect((await roll()).body.character.hpGains).toEqual([hpGains[0] - 3]); // CON +2 → -1
+  });
+
+  it('keeps the hit points for another class with the same hit die', async () => {
+    const c = await create({ sources: ['fighter'] });
+    await ana.post(at(c, '/choices'), { path: 'hp/1', picked: ['4'] });
+    expect((await ana.patch(at(c), { sources: ['guard'] })).body.character.hpGains).toEqual([6]);
   });
 
   it('starts at level 0 when the sources say so, and levels up into a class', async () => {
@@ -86,7 +97,7 @@ describe('creating a character', () => {
     expect(noClass.body.error.code).toBe('CLASS_REQUIRED');
     const roll = await ana.get(at(c, '/level-up?newClass=fighter'));
     expect(roll.body).toMatchObject({ path: 'hp/1', kind: 'hp', dice: [{ count: 1, sides: 8 }] });
-    const up = await ana.post(at(c, '/level-up'), { hpDice: [3], newClass: 'fighter' });
+    const up = await ana.post(at(c, '/level-up'), { fromLevel: 0, hpDice: [3], newClass: 'fighter' });
     expect(up.status).toBe(200);
     expect(up.body.character).toMatchObject({ level: 1, sources: ['fighter', 'elf'], hpGains: [7] });
     expect(up.body.pending.map((p: { path: string }) => p.path)).toEqual(['fighter/0']);
@@ -157,7 +168,7 @@ describe('who can see a character', () => {
     const tries = [
       bram.get(at(c)), bram.patch(at(c), { name: 'Stolen' }), bram.del(at(c)),
       bram.post(at(c, '/choices'), { path: 'fighter/0', picked: ['quick'] }),
-      bram.get(at(c, '/level-up')), bram.post(at(c, '/level-up'), { hpDice: [1] }),
+      bram.get(at(c, '/level-up')), bram.post(at(c, '/level-up'), { fromLevel: 1, hpDice: [1] }),
       bram.post(at(c, '/xp'), { delta: 1 }), bram.post(at(c, '/coins'), { gp: 1 }),
       bram.post(at(c, '/items'), { contentId: 'sword' }), bram.patch(itemUrl, { quantity: 9 }), bram.del(itemUrl),
     ];
@@ -209,14 +220,30 @@ describe('XP, coins and levels', () => {
     const c = await create();
     await ana.post(at(c, '/choices'), { path: 'fighter/0', picked: ['quick'] });
     await ana.post(at(c, '/choices'), { path: 'hp/1', picked: ['5'] });
-    const early = await ana.post(at(c, '/level-up'), { hpDice: [5] });
+    const early = await ana.post(at(c, '/level-up'), { fromLevel: 1, hpDice: [5] });
     expect(early.status).toBe(409);
     expect(early.body.error.code).toBe('NOT_ENOUGH_XP');
     await ana.post(at(c, '/xp'), { delta: 12 });
-    expect((await ana.post(at(c, '/level-up'), { hpDice: [9] })).status).toBe(422);
-    const both = await Promise.all([1, 2].map(() => ana.post(at(c, '/level-up'), { hpDice: [6] })));
+    expect((await ana.post(at(c, '/level-up'), { fromLevel: 1, hpDice: [9] })).status).toBe(422);
+    const both = await Promise.all([1, 2].map(() => ana.post(at(c, '/level-up'), { fromLevel: 1, hpDice: [6] })));
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
     expect((await ana.get(at(c))).body.character).toMatchObject({ level: 2, xp: 2, hpGains: [7, 6] });
+  });
+
+  it('does not level up twice for a request sent again, with XP for both', async () => {
+    const c = await create();
+    await ana.post(at(c, '/choices'), { path: 'fighter/0', picked: ['quick'] });
+    await ana.post(at(c, '/choices'), { path: 'hp/1', picked: ['5'] });
+    await ana.post(at(c, '/xp'), { delta: 30 });
+    const up = (fromLevel: number) => ana.post(at(c, '/level-up'), { fromLevel, hpDice: [4] });
+    const both = await Promise.all([up(1), up(1)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    const again = await up(1);
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('LEVEL_CHANGED');
+    expect((await ana.get(at(c))).body.character).toMatchObject({ level: 2, xp: 20 });
+    expect((await ana.post(at(c, '/level-up'), { hpDice: [4] })).status).toBe(400);
+    expect((await up(2)).body.character).toMatchObject({ level: 3, hpGains: [7, 4, 4] });
   });
 });
 
@@ -252,6 +279,22 @@ describe('items', () => {
     const wrong = await ana.patch(at(c, `/items/${shield.id}`), { grip: 'one' });
     expect(wrong.status).toBe(409);
     expect(wrong.body.error.message).toContain('worn');
+  });
+
+  it('a bug while holding an item is a logged 500 that says nothing about it', async () => {
+    const c = await create();
+    const { id } = await add(c, 'sword');
+    // Stored content is validated, so only a bug gives the engine this.
+    await db.update(content).set({ data: { ...entry('sword'), item: { ...item, weapon: sword, properties: null } } }).where(eq(content.id, 'sword'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await ana.patch(at(c, `/items/${id}`), { grip: 'one' });
+      expect(res.status).toBe(500);
+      expect(res.body).toEqual({ error: { code: 'INTERNAL', message: 'Something went wrong on the server' } });
+      expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(TypeError));
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('refuses what is not an item, and mods that do not exist', async () => {
