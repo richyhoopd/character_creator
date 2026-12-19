@@ -18,7 +18,8 @@ export type ActionRequest = {
   options?: { advantage?: -1 | 0 | 1; enabled?: string[]; hands?: 1 | 2 };
 };
 
-export type RollStep = { type: 'roll'; id: string; title: string; dice: Dice[]; bonus: number; parts: Part[]; dc?: number };
+/** Total: the kept dice × `multiplier` (1 if absent, only damage and healing have one) + `bonus`, which is already multiplied. */
+export type RollStep = { type: 'roll'; id: string; title: string; dice: Dice[]; bonus: number; parts: Part[]; multiplier?: number; dc?: number };
 export type ConfirmStep = { type: 'confirm'; id: string; say: string; options: { id: string; label: string }[] };
 export type DoneStep = { type: 'done'; summary: string; mutations: Mutation[] };
 export type Step = RollStep | ConfirmStep | DoneStep;

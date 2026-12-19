@@ -36,8 +36,8 @@ class Walk {
     return { state, step };
   }
 
-  private roll(phase: Phase, id: string, title: string, { dice, bonus, parts }: Roll, dc?: number): Result {
-    return this.show(phase, { type: 'roll', id, title, dice, bonus, parts, ...(dc !== undefined && { dc }) });
+  private roll(phase: Phase, id: string, title: string, roll: Roll, dc?: number): Result {
+    return this.show(phase, { type: 'roll', id, title, ...roll, ...(dc !== undefined && { dc }) });
   }
 
   private canRepeat = (rollId: string) => canRepeat(this.ctx, this.state, rollId);

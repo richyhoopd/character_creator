@@ -5,7 +5,7 @@ import { evaluate, type EvalContext } from '../effects';
 import { evalFormula, FormulaError, parseDice } from '../formula';
 import { InvalidInput, NotUsable, type ActionRequest, type RollStep } from './types';
 
-export type Roll = { dice: Dice[]; bonus: number; parts: Part[] };
+export type Roll = Pick<RollStep, 'dice' | 'bonus' | 'parts' | 'multiplier'>;
 
 /** Dice that an effect adds to a bonus live only in its parts. */
 const diceIn = (parts: Part[]): Dice[] =>
@@ -26,6 +26,10 @@ export const criticalFaces = (prefix: string, sheet: Sheet, ctx: EvalContext) =>
   failure: evaluate(`${prefix}.critical-failure`, 1, sheet.effects, ctx).value,
 });
 
+/** What effects multiply the damage dice by. An override replaces all that came before it, so it removes the multiplier. */
+const multiplierOf = (parts: Part[]) =>
+  parts.reduce((n, p) => (p.op === 'multiply' ? n * Number(p.value) : p.op === 'override' ? 1 : n), 1);
+
 /** Damage or healing dice: advantage on the first die, and more dice on a critical. The bonus never grows. */
 export function damageRoll(prefix: string, dice: Dice[], bonus: Num, critical: boolean, sheet: Sheet, ctx: EvalContext): Roll {
   const advantage = evaluate(`${prefix}.damage-advantage`, 0, sheet.effects, ctx).value;
@@ -34,10 +38,11 @@ export function damageRoll(prefix: string, dice: Dice[], bonus: Num, critical: b
     ? [{ count: 2, sides: lead.sides, ...keep(advantage) }, ...(lead.count > 1 ? [{ ...lead, count: lead.count - 1 }] : []), ...rest]
     : dice;
   const times = critical ? Math.max(1, Math.floor(evaluate(`${prefix}.critical-multiplier`, 2, sheet.effects, ctx).value)) : 1;
+  const multiplier = multiplierOf(bonus.parts);
   return {
     // Dice that keep one of several are repeated as a group, or the extra ones would be thrown away.
     dice: own.flatMap((d) => (d.keep ? Array<Dice>(times).fill(d) : [{ ...d, count: d.count * times }])),
-    bonus: bonus.value, parts: bonus.parts,
+    bonus: bonus.value, parts: bonus.parts, ...(multiplier !== 1 && { multiplier }),
   };
 }
 
@@ -50,9 +55,6 @@ export function formulaRoll(formula: string | number, name: string, data: RollDa
     throw new NotUsable(`${name} has a formula that does not work: ${e.message}.`);
   }
 }
-
-/** Multipliers on damage also count for the dice. The bonus has them already. */
-const timesOf = (parts: Part[]) => parts.reduce((n, p) => (p.op === 'multiply' ? n * Number(p.value) : n), 1);
 
 /** The total of a roll, and the first die after keeping the best or worst. */
 export function readDice(step: RollStep, rolled: unknown): { total: number; first: number } {
@@ -67,5 +69,5 @@ export function readDice(step: RollStep, rolled: unknown): { total: number; firs
     if (which) return which === 'high' ? Math.max(...faces) : Math.min(...faces);
     return faces.reduce((a, b) => a + b, 0);
   });
-  return { total: groups.reduce((a, b) => a + b, 0) * timesOf(step.parts) + step.bonus, first: groups[0] ?? 0 };
+  return { total: groups.reduce((a, b) => a + b, 0) * (step.multiplier ?? 1) + step.bonus, first: groups[0] ?? 0 };
 }

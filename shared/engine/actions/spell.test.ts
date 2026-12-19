@@ -46,6 +46,23 @@ describe('casting', () => {
     expect(done(play(caster({ active: [{ ...active[0]!, value: -30 }] }), cast('t:two'), dice(20))).mutations).toEqual([]);
   });
 
+  it('a multiplied casting bonus leaves the d20 alone, so a failure stays a failure', () => {
+    const effect = (op: 'add' | 'multiply', value: number) => ({ key: 'roll.spell.bonus.all', op, value, label: 'Gift', sourceId: 't:g' });
+    const steps = play(caster({ active: [effect('add', 1), effect('multiply', 2)] }), cast('t:two'), dice(9));
+    expect(steps[0]).toMatchObject({ bonus: 2, dc: 12 });
+    expect(done(steps).mutations).toEqual([{ type: 'lose-spell', ref: 't:two' }]);
+  });
+
+  it('a spell damage multiplier counts for the dice, until an override removes it', () => {
+    const effect = (op: 'add' | 'multiply' | 'override', value: number) => ({ key: 'roll.spell.damage.all', op, value, label: 'Gift', sourceId: 't:g' });
+    const twice = play(caster({ active: [effect('add', 1), effect('multiply', 2)] }), cast('t:many'), dice(15), dice(4));
+    expect(twice[1]).toMatchObject({ bonus: 2, multiplier: 2 });
+    expect(done(twice).mutations).toMatchObject([{ amount: 10 }]);
+    const fixed = play(caster({ active: [effect('multiply', 2), effect('override', 1)] }), cast('t:many'), dice(15), dice(4));
+    expect(fixed[1]).not.toHaveProperty('multiplier');
+    expect(done(fixed).mutations).toMatchObject([{ amount: 5 }]);
+  });
+
   it('Cure Wounds at level 3 heals 2d6', () => {
     const ctx = context({ character: { level: 3, sources: [PRIEST], extraSpells: [CURE] } });
     const steps = play(ctx, cast(CURE, [{ participantId: 'bram' }] as never), dice(15), dice(2, 5));

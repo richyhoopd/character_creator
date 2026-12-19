@@ -62,7 +62,24 @@ describe('attack', () => {
 
   it('a damage multiplier counts for the dice as well', () => {
     const ctx = context({ character: sword, active: [...HOLY, ...castOn(idOf('World Serpent', 'spell'))] });
-    expect(done(play(ctx, swing, dice(14), pick('hit'), dice(5))).mutations).toMatchObject([{ amount: 12 }]);
+    const steps = play(ctx, swing, dice(14), pick('hit'), dice(5));
+    expect(steps[2]).toMatchObject({ type: 'roll', bonus: 2, multiplier: 2 });
+    expect(done(steps).mutations).toMatchObject([{ amount: 12 }]);
+  });
+
+  it('an override of the damage bonus also removes the multiplier', () => {
+    const effect = (op: 'multiply' | 'override', value: number) => ({ key: 'roll.attack.damage.all', op, value, label: 'Jewel', sourceId: 't:j' });
+    const steps = play(context({ character: sword, active: [effect('override', 3), effect('multiply', 2)] }), swing, dice(14), pick('hit'), dice(5));
+    expect(steps[2]).toMatchObject({ type: 'roll', bonus: 3 });
+    expect(steps[2]).not.toHaveProperty('multiplier');
+    expect(done(steps).mutations).toMatchObject([{ amount: 8 }]);
+  });
+
+  it('a multiplied hit bonus leaves the d20 alone', () => {
+    const active = [{ key: 'roll.attack.bonus.all', op: 'multiply' as const, value: 2, label: 'Jewel', sourceId: 't:j' }];
+    const steps = play(context({ character: sword, active }), swing, dice(12));
+    expect(steps[0]).toMatchObject({ bonus: 4 });
+    expect(steps[1]).toMatchObject({ say: expect.stringContaining('16 to hit') });
   });
 
   it('dice added to the hit bonus are rolled too', () => {

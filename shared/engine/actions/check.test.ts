@@ -26,6 +26,17 @@ describe('ability check', () => {
     expect(() => play(ctx(), request('check', 'luck'))).toThrow(InvalidInput);
   });
 
+  it('a multiplied bonus leaves the d20 alone, and a later override replaces the bonus', () => {
+    const effect = (op: 'multiply' | 'override', value: number) => ({ key: 'roll.stat.bonus.all', op, value, label: 'Gift', sourceId: 't:g' });
+    const twice = play(context({ character: str, active: [effect('multiply', 2)] }), request('check', 'str'), dice(12));
+    expect(twice[0]).toMatchObject({ type: 'roll', bonus: 4 });
+    expect(twice[0]).not.toHaveProperty('multiplier');
+    expect(twice[1]).toMatchObject({ say: expect.stringContaining('16') });
+    const fixed = play(context({ character: str, active: [effect('multiply', 2), effect('override', 1)] }), request('check', 'str'), dice(12));
+    expect(fixed[0]).toMatchObject({ type: 'roll', bonus: 1 });
+    expect(fixed[1]).toMatchObject({ say: expect.stringContaining('13') });
+  });
+
   it('offers situations for the ability they are about', () => {
     const { checks } = ctx().sheet;
     expect(checks.str.map((s) => s.label)).toEqual(['lifting', 'destined']);
