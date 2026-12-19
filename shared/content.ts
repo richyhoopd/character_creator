@@ -285,7 +285,9 @@ function tablesThatFinish(all: Map<string, Content>): Set<string> {
   const grantFinishes = (g: Grant): boolean => {
     if ('ref' in g) return ready(contents, g.ref);
     if ('rollOn' in g) return ready(tables, g.rollOn) || !all.get(g.rollOn)?.table;
-    if ('choose' in g) return !Array.isArray(g.from) || g.from.some((id) => ready(contents, id));
+    if ('choose' in g) {
+      return !Array.isArray(g.from) || g.from.filter((id) => ready(contents, id)).length >= g.choose;
+    }
     if ('oneOf' in g) return g.oneOf.some(grantFinishes);
     return true;
   };

@@ -192,6 +192,18 @@ describe('validateContent: loops through a table', () => {
     expect(fails(validateContent(t, store(t, u)))[0].message).toBe('"T" grants itself through "U"');
   });
 
+  it('refuses a choice when too few options end the roll', () => {
+    const t = make('T', { table: table([{ choose: 2, from: ['A', 'B'] }]) });
+    const b = make('B', { grants: [{ rollOn: 'T' }] });
+    expect(fails(validateContent(t, store(t, make('A'), b)))[0].message).toBe('"T" grants itself through "B"');
+  });
+
+  it('accepts a choice when enough options end the roll', () => {
+    const t = make('T', { table: table([{ choose: 2, from: ['A', 'B', 'C'] }]) });
+    const b = make('B', { grants: [{ rollOn: 'T' }] });
+    expect(validateContent(t, store(t, make('A'), b, make('C'))).ok).toBe(true);
+  });
+
   it('still refuses a ref loop that sits beside a row that ends', () => {
     const t = make('T', { table: table([{ ref: 'A' }], undefined) });
     const a = make('A', { grants: [{ ref: 'A' }] });

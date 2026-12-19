@@ -4,6 +4,7 @@ import { validateContent } from '../../shared/content';
 import { evaluate } from '../../shared/engine/effects';
 import { mapDocuments, type FoundryDoc } from './foundry';
 import { readPacks, VENDOR_DIR } from './run';
+import { SPELL_TARGETS, UNCLEAR_SPELL_TARGETS } from './spell-targets';
 
 // These tests read the pinned files in vendor/. They state short facts only, never rules text.
 const coreDocs = readPacks(VENDOR_DIR, 'shadowdark');
@@ -245,6 +246,49 @@ describe('spells', () => {
     const c = named('Enfeeble', 'spell');
     expect(c.spell!.applies).toBeUndefined();
     expect(warnings.some((w) => w.id === c.id && w.reason === 'spell offers alternative effects')).toBe(true);
+  });
+});
+
+describe('spell targets', () => {
+  const NOT_REVIEWED = 'spell target not reviewed';
+
+  it.each([
+    ['Mage Armor', 'shadowdark', 'self'],
+    ['Cure Wounds', 'shadowdark', 'one'],
+    ['Fireball', 'shadowdark', 'many'],
+    // Earlier the wording decided, and got these wrong.
+    ['Anathema', 'shadowdark', 'one'],
+    ['Sleep', 'shadowdark', 'many'],
+    ['Tree Guardian', 'unnatural-selection', 'many'],
+    // The range does not always tell: one is for whoever eats it, the other only for the caster.
+    ['Toadstool', 'shadowdark', 'one'],
+    ['Detect Magic', 'shadowdark', 'self'],
+  ])('%s (%s): %s', (name, source, target) => {
+    expect(named(name, 'spell', source).spell!.target).toBe(target);
+  });
+
+  it('every spell has range self or a reviewed target', () => {
+    const spells = everything.filter((c) => c.spell);
+    expect(spells).toHaveLength(156 + 49);
+    expect(spells.filter((c) => c.spell!.range !== 'self' && !SPELL_TARGETS[c.id]).map((c) => c.name)).toEqual([]);
+    expect(warnings.filter((w) => w.reason === NOT_REVIEWED)).toEqual([]);
+  });
+
+  it('every reviewed ID is a spell, and every unclear one is reviewed and warns', () => {
+    expect(Object.keys(SPELL_TARGETS).filter((id) => !byId.get(id)?.spell)).toEqual([]);
+    const unclear = Object.keys(UNCLEAR_SPELL_TARGETS);
+    expect(unclear.filter((id) => !SPELL_TARGETS[id])).toEqual([]);
+    expect(warnings.filter((w) => w.reason === 'spell target is unclear').map((w) => w.id).sort()).toEqual(unclear.sort());
+  });
+
+  it('an unknown spell maps to one and warns, unless its range is self', () => {
+    const unknown = (id: string, range: string): FoundryDoc => ({
+      _id: id, _key: `!items!${id}`, pack: 'spells', name: id, type: 'Spell',
+      system: { description: 'All creatures sneeze.', tier: 1, class: [], range, duration: { type: 'instant', value: -1 } },
+    });
+    const { contents, warnings: found } = mapDocuments('shadowdark', [unknown('sneeze', 'near'), unknown('hiccup', 'self')]);
+    expect(contents.map((c) => c.spell!.target)).toEqual(['one', 'self']);
+    expect(found.filter((w) => w.reason === NOT_REVIEWED).map((w) => w.id)).toEqual(['shadowdark:sneeze']);
   });
 });
 

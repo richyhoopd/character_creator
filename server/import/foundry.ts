@@ -1,6 +1,7 @@
 import type {
   Ability, Content, Duration, Effect, Grant, ItemBlock, SpellBlock, Spellcasting, Title,
 } from '../../shared/content';
+import { SPELL_TARGETS, UNCLEAR_SPELL_TARGETS } from './spell-targets';
 
 export type Source = 'shadowdark' | 'unnatural-selection';
 
@@ -15,7 +16,7 @@ export type FoundryDoc = {
 /** Something the content model cannot express. The text of the entry still says it. */
 export type Warning = { id: string; name: string; reason: string; detail?: string };
 
-/** The only place in the app where one specific entry may be named, always by ID. */
+/** With `spell-targets.ts`, the only place in the app where one specific entry may be named, always by ID. */
 const OVERRIDES: {
   grants: Record<string, Grant[]>; shieldProperty: string; thrownProperty: string;
 } = {
@@ -393,19 +394,28 @@ export function mapDocuments(
     return { ...optional('applies', normal[0]?.rules), ...optional('criticalApplies', critical[0]?.rules) };
   }
 
+  /** The source does not state who a spell affects, so every spell was read. */
+  function targetOf(entry: Entry): SpellBlock['target'] {
+    const unclear = UNCLEAR_SPELL_TARGETS[entry.id];
+    if (unclear) warn(entry, 'spell target is unclear', unclear);
+    const reviewed = SPELL_TARGETS[entry.id];
+    if (reviewed) return reviewed;
+    if (entry.doc.system.range === 'self') return 'self';
+    warn(entry, 'spell target not reviewed', 'mapped to one');
+    return 'one';
+  }
+
   function mapSpell(entry: Entry): Partial<Content> {
     const s = entry.doc.system;
     const plain = text(s.description);
     const outcome = s.formula && (s.damageType === 'damage' || s.damageType === 'healing') ? s.damageType : 'none';
     if (s.damageType === 'healing' && !s.formula) warn(entry, 'healing without a formula');
     else if (outcome === 'none' && /\d*d\d+/.test(plain)) warn(entry, 'dice only in the text', plain.match(/\d*d\d+/)![0]);
-    // The source does not state who a spell affects; the wording does.
-    const many = /\b(all|each|every|any number of|up to \w+)\b[^.]{0,40}\b(creatures|creature|targets?|allies|enemies|undead|beings?)\b/i;
     return {
       spell: {
         tier: s.tier, lists: follow(entry, s.class).map((e) => slug(e.doc.name)), range: s.range,
         duration: durationOf(entry),
-        target: s.range === 'self' ? 'self' : many.test(plain) ? 'many' : 'one',
+        target: targetOf(entry),
         ...optional('formula', s.formula), outcome, ...appliedBy(entry),
       },
     };
