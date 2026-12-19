@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppliedEffect, Effect } from '../content';
-import { collect, evaluate } from './effects';
+import { collect, evaluate, situations } from './effects';
 
 const eff = (e: Partial<AppliedEffect> & Pick<Effect, 'key' | 'op' | 'value'>): AppliedEffect => ({
   label: 'Test',
@@ -201,5 +201,21 @@ describe('collect', () => {
   it('skips numbers and returns nothing when no effect matches', () => {
     expect(collect('languages', [eff({ key: 'languages', op: 'add', value: 2 })])).toEqual([]);
     expect(collect('nothing', [])).toEqual([]);
+  });
+});
+
+describe('situations', () => {
+  const vs = (key: string, over: Partial<AppliedEffect> = {}) => eff({ key, op: 'add', value: 1, when: 'vs giants', ...over });
+  const ask = (effects: AppliedEffect[]) =>
+    situations(['roll.melee.bonus', 'roll.melee.damage'], effects, { selectors: ['longsword'], itemId: 'a', data });
+
+  it('lists each switch that could change these rolls once', () => {
+    expect(ask([vs('roll.attack.bonus.all', { situationId: 's1' }), vs('roll.melee.damage.longsword', { situationId: 's1' }), vs('roll.melee.bonus')]))
+      .toEqual([{ id: 's1', label: 'vs giants' }, { id: 'vs giants', label: 'vs giants' }]);
+  });
+
+  it('leaves out other rolls, other items and effects that always apply', () => {
+    expect(ask([vs('roll.ranged.bonus.all'), vs('roll.melee.bonus.dagger'), vs('roll.melee.bonus.all', { scope: 'this', itemId: 'b' }),
+      eff({ key: 'roll.melee.bonus', op: 'add', value: 1 })])).toEqual([]);
   });
 });

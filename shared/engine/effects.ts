@@ -34,6 +34,13 @@ function matchingKeys(key: string, selectors: string[]): { keys: Set<string>; th
   return { keys, thisKeys };
 }
 
+/** Test for effects whose key is collected by `key`, whatever their scope or situation. */
+function hits(key: string, ctx: EvalContext): (e: AppliedEffect) => boolean {
+  const { keys, thisKeys } = matchingKeys(key, ctx.selectors ?? []);
+  // `<base>.this` belongs to one owned item: it counts only while rolling with that item.
+  return (e) => keys.has(e.key) || (thisKeys.has(e.key) && e.itemId !== undefined && e.itemId === ctx.itemId);
+}
+
 function applies(e: AppliedEffect, ctx: EvalContext): boolean {
   if (e.scope === 'this' && (e.itemId === undefined || e.itemId !== ctx.itemId)) return false;
   if (e.when !== undefined && !(ctx.enabled ?? []).includes(e.situationId ?? e.when)) return false;
@@ -65,10 +72,7 @@ export function evaluate(
   effects: AppliedEffect[],
   ctx: EvalContext,
 ): { value: number; dice: Dice[]; parts: Part[] } {
-  const { keys, thisKeys } = matchingKeys(key, ctx.selectors ?? []);
-  // `<base>.this` belongs to one owned item: it counts only while rolling with that item.
-  const mine = (e: AppliedEffect) => e.itemId !== undefined && e.itemId === ctx.itemId;
-  const live = effects.filter((e) => (keys.has(e.key) || (thisKeys.has(e.key) && mine(e))) && applies(e, ctx));
+  const live = effects.filter(hits(key, ctx)).filter((e) => applies(e, ctx));
   const parts: Part[] = [];
   const dice: Dice[] = [];
   let value = base;
@@ -98,4 +102,16 @@ export function collect(key: string, effects: AppliedEffect[]): (string | boolea
     if (!out.includes(e.value)) out.push(e.value);
   }
   return out;
+}
+
+/** Switches to offer for a roll made of these keys: the situations that would change it, each once. */
+export function situations(keys: string[], effects: AppliedEffect[], ctx: EvalContext): { id: string; label: string }[] {
+  const tests = keys.map((key) => hits(key, ctx));
+  const out = new Map<string, string>();
+  for (const e of effects) {
+    if (e.when === undefined || !tests.some((t) => t(e))) continue;
+    const id = e.situationId ?? e.when;
+    if (applies(e, { ...ctx, enabled: [id] }) && !out.has(id)) out.set(id, e.when);
+  }
+  return [...out].map(([id, label]) => ({ id, label }));
 }
