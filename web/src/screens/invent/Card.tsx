@@ -1,6 +1,6 @@
 import { ChevronDown, ImagePlus, Plus, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { validateContent, type Content, type Effect, type Grant, type ItemBlock } from '../../../../shared/content';
+import { SEE_BOOK, validateContent, type Content, type Effect, type Grant, type ItemBlock } from '../../../../shared/content';
 import { slug } from '../../../../shared/engine/build';
 import type { ContentEntry } from '../../../../shared/protocol';
 import { useAccount } from '../../account';
@@ -321,7 +321,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
             <div id="block-name"><TextField label="Name" value={draft.name} maxLength={200} onChange={(v) => update({ name: v }, 'name')} error={problems.find((p) => p.path === 'name')?.message} autoComplete="off" /></div>
           </div>
           {rule && slug(draft.name) !== rule && <Notice>The {rule} rule only works on a property called exactly “{(saved ?? origin)!.name}”.</Notice>}
-          <TextArea label="What it says" value={draft.text} onChange={(v) => update({ text: v }, 'text')} />
+          <TextArea label="What it says" placeholder={origin?.text === SEE_BOOK ? 'Your book has the rest of the rule.' : undefined} value={draft.text} onChange={(v) => update({ text: v }, 'text')} />
         </div>
         <div className="stack">
           {!advanced && plainCard}
