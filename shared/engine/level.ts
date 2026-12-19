@@ -99,7 +99,8 @@ function raise(c: CharacterData, lookup: Lookup, newClass?: string): CharacterDa
   if (c.level === 0) {
     if (newClass === undefined) throw new ClassRequired();
     const isLevel0 = (id: string) => !!lookup.get(id)?.tags.includes(LEVEL_0);
-    if (!lookup.get(newClass) || isLevel0(newClass)) throw new InvalidChoice(`"${newClass}" is not a class to level up with`);
+    const isClass = lookup.query({ kind: 'class' }).some((e) => e.id === newClass);
+    if (!isClass || isLevel0(newClass)) throw new InvalidChoice(`"${newClass}" is not a class to level up with`);
     const kept = c.sources.map((id) => (isLevel0(id) ? newClass : id));
     return { ...c, level: 1, xp: 0, sources: [...new Set([...kept, newClass])], hpGains: [] };
   }

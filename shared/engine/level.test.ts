@@ -83,8 +83,10 @@ describe('level 0', () => {
     expect(() => levelUp(zero(16), lookup, { hpDice: [4] })).toThrow(ClassRequired);
   });
 
-  it('refuses a class that is not there, or level 0 again', () => {
-    for (const newClass of ['t:nothing', LEVEL_0]) expect(() => startLevelUp(zero(16), lookup, newClass)).toThrow(InvalidChoice);
+  const spell = vendor.find((c) => c.spell)!.id;
+  it.each([['an unknown ID', 't:nothing'], ['level 0 again', LEVEL_0], ['a spell', spell], ['an ancestry', DWARF]])('refuses %s as the class', (_, newClass) => {
+    expect(() => startLevelUp(zero(16), lookup, newClass)).toThrow(InvalidChoice);
+    expect(() => levelUp(zero(16), lookup, { hpDice: [], newClass })).toThrow(InvalidChoice);
   });
 
   it('replaces the class and the hit points, and starts XP again', () => {
