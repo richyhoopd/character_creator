@@ -1,0 +1,74 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Account } from '../../shared/protocol';
+import { AccountContext } from './account';
+import { api, ApiError, messageOf, onSignedOut } from './api';
+import { LibraryProvider, useLibraryState } from './library/store';
+import { go, to, useRoute } from './route';
+import { ContentEditor } from './screens/ContentEditor';
+import { Library } from './screens/Library';
+import { SignIn } from './screens/SignIn';
+import { Button } from './ui/Button';
+import { Empty, Loading } from './ui/feedback';
+import { Screen } from './ui/Screen';
+
+const Trouble = ({ message, retry }: { message: string; retry: () => void }) => (
+  <Empty title="No answer from the table" action={<Button look="main" onClick={retry}>Try again</Button>}>{message}</Empty>
+);
+
+function Screens() {
+  const { parts, query } = useRoute();
+  const { library, error, reload } = useLibraryState();
+  const [area, id] = parts;
+  const editing = area === 'new' || (area === 'edit' && id);
+  if (!library) {
+    return (
+      <Screen title={editing ? 'Create' : 'Library'}>
+        {error ? <Trouble message={error} retry={reload} /> : <Loading what="the library" />}
+      </Screen>
+    );
+  }
+  if (editing) {
+    const from = query.get('from') ?? undefined;
+    return <ContentEditor key={`${area}|${id ?? ''}|${from ?? ''}`} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} />;
+  }
+  return <Library id={area === 'library' ? id : undefined} query={query} />;
+}
+
+export function App() {
+  // undefined: not known yet; null: nobody is signed in.
+  const [account, setAccount] = useState<Account | null>();
+  const [expired, setExpired] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setProblem(null);
+    try {
+      setAccount(await api.me());
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setAccount(null);
+      else setProblem(messageOf(e));
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  // The address stays as it was, so signing in again comes back to the same place.
+  useEffect(() => onSignedOut(() => setAccount((old) => { if (old) setExpired(true); return null; })), []);
+
+  const session = useMemo(() => account && {
+    account,
+    signOut: async () => {
+      await api.signOut();
+      go(to(['library']), { replace: true });
+      setExpired(false);
+      setAccount(null);
+    },
+  }, [account]);
+
+  if (problem) return <Screen title="Table Companion" narrow><Trouble message={problem} retry={() => void load()} /></Screen>;
+  if (account === undefined) return <Screen title="Table Companion" narrow><Loading what="your table" /></Screen>;
+  if (!session) return <SignIn expired={expired} onDone={(who) => { setExpired(false); setAccount(who); }} />;
+  return (
+    <AccountContext value={session}>
+      <LibraryProvider key={session.account.id}><Screens /></LibraryProvider>
+    </AccountContext>
+  );
+}

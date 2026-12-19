@@ -1,0 +1,62 @@
+/* Every colour, size and duration the app uses. Direction: docs/design/visual-direction.md */
+:root {
+  color-scheme: dark;
+
+  --cave: #17120f;
+  --stone: #231b16;
+  --ledge: #32271f;
+  --bone: #f2e6d3;
+  --ash: #bda98f;
+  --line: #8a745c;
+  /* Between rows only. Never the only edge of a control. */
+  --divider: #3d3027;
+
+  /* One meaning each, always with an icon or a word beside it. */
+  --ochre: #e9a83b;
+  --ochre-lit: #f4bb5c;
+  --red: #f0785a;
+  --green: #9cc47a;
+  --violet: #c3a2e6;
+  --red-deep: #8c2f1c;
+  --green-deep: #3f5c2b;
+  --violet-deep: #553a78;
+
+  --title: 'Grenze', Georgia, serif;
+  --body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  --text-21: 1.3125rem;
+  --text-25: 1.5625rem;
+  --text-30: 1.875rem;
+  --text-36: 2.25rem;
+  --text-56: 3.5rem;
+  --text-88: 5.5rem;
+
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+
+  --control: 3rem;
+  --action: 3.5rem;
+  --radius: 10px;
+  --radius-tag: 999px;
+  --shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.5);
+
+  --fast: 150ms;
+  --light: 220ms;
+  --tumble: 700ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0ms; --light: 0ms; --tumble: 0ms; }
+}

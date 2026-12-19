@@ -1,0 +1,90 @@
+import type { Content, Grant } from '../../../shared/content';
+import type { FieldProblem } from './problems';
+import type { Block, Draft } from '../library/merge';
+
+// ---- Kept on this device until it is saved ----
+
+const slot = (account: string, of: string) => `table-companion:draft:${account}:${of}`;
+
+export function readDraft(account: string, of: string): Draft | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(slot(account, of)) ?? 'null') as Draft | null;
+    return stored && typeof stored.name === 'string' && Array.isArray(stored.tags) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Storage may be full or switched off: the form still works, only without this safety net. */
+export function keepDraft(account: string, of: string, draft: Draft | null): void {
+  try {
+    if (draft) localStorage.setItem(slot(account, of), JSON.stringify(draft));
+    else localStorage.removeItem(slot(account, of));
+  } catch { /* nothing to do about it */ }
+}
+
+// ---- Starting values ----
+
+/** What an entry of each type usually has, the most usual first. */
+export const USUAL: Record<string, Block[]> = {
+  class: ['hitDie', 'proficiency', 'grants', 'spellcasting', 'languages', 'titles'],
+  ancestry: ['grants', 'languages', 'effects'],
+  background: ['grants'], talent: ['effects', 'grants'], 'class-ability': ['action', 'effects', 'grants'],
+  spell: ['spell'], weapon: ['item', 'effects'], armor: ['item', 'effects'], gear: ['item', 'effects'],
+  patron: ['grants', 'table'], condition: ['effects'], 'spell-effect': ['effects'], effect: ['effects'], table: ['table'],
+};
+/** Without these the type makes no sense, so they are open from the start. */
+const ALWAYS: Record<string, Block> = { spell: 'spell', weapon: 'item', armor: 'item', gear: 'item', table: 'table' };
+
+export function startBlock(block: Block, kind: string, spellList = ''): NonNullable<Content[Block]> {
+  switch (block) {
+    case 'grants': case 'effects': case 'titles': return [];
+    case 'hitDie': return '';
+    case 'proficiency': return { armor: [], weapons: [], shields: false };
+    case 'languages': return { fixed: [], common: 0, rare: 0 };
+    case 'spellcasting': return { ability: 'int', list: spellList, known: { 1: { 1: 1 } } };
+    case 'item': return {
+      costCp: 0, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [],
+      ...(kind === 'weapon' && { weapon: startWeapon }), ...(kind === 'armor' && { armor: startArmor }),
+    };
+    case 'spell': return { tier: 1, lists: spellList ? [spellList] : [], range: 'near', duration: { type: 'instant' }, target: 'one', outcome: 'none' };
+    case 'action': return { loseOnFailure: false };
+    case 'table': return { formula: '', rows: [] };
+  }
+}
+export const startWeapon = { melee: true, ranged: false, range: 'close' as const, oneHanded: 'd6' };
+export const startArmor = { base: 11, ability: 'dex' as const, modifier: 0, shield: false };
+
+export function startDraft(kind = 'talent'): Draft {
+  const always = ALWAYS[kind];
+  return { name: '', kind, text: '', tags: [], ...(always && { [always]: startBlock(always, kind) }) };
+}
+
+export const draftOf = ({ id: _, source: __, ...draft }: Content): Draft => draft;
+
+// ---- Before it is sent ----
+
+/** Empty lists say nothing: an entry without them is the same one, and can still be a language. */
+export function tidy(draft: Draft): Draft {
+  const out: Draft = { ...draft, name: draft.name.trim(), text: draft.text.trim() };
+  for (const list of ['grants', 'effects', 'titles'] as const) if (!out[list]?.length) delete out[list];
+  return out;
+}
+
+/** What can be seen to be missing without asking the server. */
+export function missing(draft: Draft): FieldProblem[] {
+  const out: FieldProblem[] = [];
+  const need = (bad: boolean, path: string, message: string) => { if (bad) out.push({ path, message }); };
+  need(!draft.name.trim(), 'name', 'Give it a name');
+  need(draft.hitDie === '', 'hitDie', 'Pick a die');
+  need(draft.spellcasting?.list === '', 'spellcasting', 'Pick the list it learns from');
+  need(draft.table?.formula === '', 'table', 'Pick what to roll');
+  need(draft.item?.weapon?.oneHanded === undefined && draft.item?.weapon?.twoHanded === undefined && !!draft.item?.weapon, 'item', 'Pick the damage in one hand, in two, or both');
+  const pick = draft.languages?.choose;
+  need(!!pick && pick.count > pick.from.length, 'languages', 'Add more languages to pick from, or let them pick fewer');
+  return out;
+}
+
+/** Choices on characters are kept by the place of each thing in this list. Adding at the end leaves them alone. */
+export const movesChoices = (saved: Grant[] | undefined, now: Grant[] | undefined): boolean =>
+  (saved ?? []).some((g, i) => JSON.stringify(g) !== JSON.stringify(now?.[i]));

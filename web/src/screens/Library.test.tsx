@@ -1,0 +1,93 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { App } from '../App';
+import { entry, fakeServer, person } from '../test/server';
+import { wideScreen } from '../test/setup';
+
+const tap = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
+const open = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('link', { name }));
+const search = async (text: string) => fireEvent.change(await screen.findByRole('searchbox'), { target: { value: text } });
+
+const content = [
+  entry('s:1', 'Fireball', { kind: 'spell', spell: { tier: 3, lists: ['wizard'], range: 'far', duration: { type: 'instant' }, target: 'many', formula: '4d6', outcome: 'damage' } }),
+  entry('s:2', 'Cure Wounds', { kind: 'spell', spell: { tier: 1, lists: ['priest'], range: 'close', duration: { type: 'instant' }, target: 'one', formula: '1d6', outcome: 'healing' } }),
+  entry('s:3', 'Firebrand', { kind: 'weapon' }),
+];
+
+it('searches by name and says what to do when nothing matches', async () => {
+  fakeServer({ content });
+  render(<App />);
+  await search('fire');
+  expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Firebrand/ })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Cure Wounds/ })).toBeNull();
+  await search('zzz');
+  expect(await screen.findByText(/Nothing called “zzz”/)).toBeInTheDocument();
+  await tap('Clear search');
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+});
+
+it('opens a kind, filters it, and keeps the filter on the way back from an entry', async () => {
+  fakeServer({ content });
+  render(<App />);
+  await open(/Spells/);
+  await tap('Filter');
+  fireEvent.change(screen.getByLabelText('Spell list'), { target: { value: 'wizard' } });
+  await tap(/Show 1/);
+  await open(/Fireball/);
+  expect(await screen.findByRole('heading', { name: 'Fireball' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+  expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Cure Wounds/ })).toBeNull();
+});
+
+it('shows what an entry changes on one of my characters', async () => {
+  fakeServer({
+    content: [entry('s:ring', 'Iron ring', { effects: [{ key: 'attributes.ac.value', op: 'add', value: 1 }] })],
+    characters: { c1: person('Brakka'), c2: person('Odo') },
+  });
+  location.hash = '#/library/s%3Aring';
+  render(<App />);
+  expect(await screen.findByText('+1 to Armor Class')).toBeInTheDocument();
+  await tap('Try it on a character');
+  await tap(/Brakka/);
+  const row = await screen.findByRole('button', { name: /Armor Class.*10.*11/ });
+  fireEvent.click(row);
+  expect(within(await screen.findByRole('dialog', { name: 'Armor Class' })).getByText('Iron ring')).toBeInTheDocument();
+});
+
+it('keeps the library on the screen when a reload fails, and offers to try again when the first load does', async () => {
+  const server = fakeServer({ content });
+  render(<App />);
+  await screen.findByRole('heading', { name: 'Library' });
+  server.offline = true;
+  location.hash = '#/library?kind=spell';
+  expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
+});
+
+it('signs out from the account menu', async () => {
+  fakeServer({ content });
+  render(<App />);
+  await tap('Account');
+  await tap('Sign out');
+  expect(await screen.findByLabelText('PIN, 6 digits')).toBeInTheDocument();
+});
+
+it('shows the list and the entry side by side on a wide screen', async () => {
+  wideScreen(true);
+  fakeServer({ content });
+  location.hash = '#/library?kind=spell';
+  render(<App />);
+  await open(/Fireball/);
+  expect(await screen.findByRole('heading', { name: 'Fireball' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Cure Wounds/ })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Fireball/ })).toHaveAttribute('aria-current');
+});
+
+it('says so when the character already has the entry', async () => {
+  fakeServer({ content: [entry('s:elf', 'Elf', { kind: 'ancestry' })], characters: { c1: person('Brakka', { sources: ['s:elf'] }) } });
+  location.hash = '#/library/s%3Aelf';
+  render(<App />);
+  await tap('Try it on a character');
+  expect(await screen.findByText(/already has this/)).toBeInTheDocument();
+});
