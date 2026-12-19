@@ -73,6 +73,77 @@ test('choosing it all yourself is never a dead end', async ({ page }) => {
   expect(await heroes(page)).toHaveLength(1);
 });
 
+test('rolled hit points stay: when the rest is chosen, and when a finished hero is opened again', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  for (const [part, pick] of [['Ancestry', 'Dwarf'], ['Class', 'Fighter']] as const) {
+    await page.getByRole('button', { name: new RegExp(`^${part}`) }).tap();
+    await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${pick}`) }).tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  // The scores are rolled. With this one there is always room to raise it.
+  const [blank] = await heroes(page);
+  const { character: { abilities } } = await (await page.request.get(`/api/characters/${blank!.id}`)).json();
+  const set = await page.request.patch(`/api/characters/${blank!.id}`, { data: { abilities: { ...abilities, con: 10 } } });
+  expect(set.ok()).toBe(true);
+  await page.reload();
+  await page.getByRole('button', { name: /^Roll hit points/ }).tap();
+  // Dwarves roll twice and keep the best.
+  const dialog = page.getByRole('dialog');
+  for (const die of ['1', '2']) await dialog.getByRole('button', { name: die, exact: true }).tap();
+  await dialog.getByRole('button', { name: 'Use it' }).tap();
+  await expect(page.getByRole('button', { name: /^Roll hit points/ })).toHaveCount(0);
+  const hp = page.getByRole('button', { name: /^Hit points/ });
+  const con = page.getByRole('button', { name: /^Constitution/ });
+  const gain = async () => {
+    const [hero] = await heroes(page);
+    const { character, sheet } = await (await page.request.get(`/api/characters/${hero!.id}`)).json();
+    return { gain: character.hpGains[0] as number, con: sheet.abilities.con.mod as number, max: sheet.hpMax.value as number };
+  };
+  expect((await gain()).gain).toBe(2);
+
+  await page.getByRole('button', { name: 'Choose the rest for me' }).tap();
+  await expect(page.getByRole('heading', { name: 'Attacks' })).toBeVisible();
+  const made = await gain();
+  expect(made.gain).toBe(Math.max(2 + made.con, 1));
+  expect(await numberIn(hp)).toBe(made.max);
+
+  // Opened again, a higher CON no longer touches them.
+  await page.goBack();
+  await page.getByRole('list').getByRole('link').tap();
+  await con.tap();
+  for (let i = 0; i < 4; i++) await dialog.getByRole('button', { name: 'More' }).tap();
+  await dialog.getByRole('button', { name: 'Save' }).tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Constitution 1[4-8], / })).toBeVisible();
+  await page.reload();
+  await expect(heroName(page)).toBeVisible();
+  const after = await gain();
+  expect(after.con).toBeGreaterThan(made.con);
+  expect(after).toMatchObject({ gain: made.gain, max: made.max });
+  expect(await numberIn(hp)).toBe(made.max);
+});
+
+test('the bar shows the ancestry and the class', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^Make one for me/ }).tap();
+  await expect(heroName(page)).toBeVisible();
+  const pictures = page.locator('.hero-bar .picture');
+  await expect(pictures).toHaveCount(2);
+  const boxes = [];
+  for (const picture of await pictures.all()) {
+    await expect(picture).toBeInViewport({ ratio: 1 });
+    boxes.push((await picture.boundingBox())!);
+  }
+  const name = (await heroName(page).boundingBox())!;
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThanOrEqual(20);
+    expect(box.x + box.width).toBeLessThanOrEqual(name.x);
+  }
+  expect(boxes[1]!.width).toBeLessThan(boxes[0]!.width);
+  expect((await page.locator('.hero-bar').boundingBox())!.height).toBeLessThanOrEqual(140);
+});
+
 test('the hero stays in sight while the page scrolls', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: /^I’ll choose/ }).tap();

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { CharacterData } from '../../../shared/engine/build';
 import { App } from '../App';
@@ -67,8 +67,22 @@ const changeTalent = async (to: string) => {
   fireEvent.click(sheet().getByRole('button', { name: new RegExp(`^${to}`) }));
 };
 
+const rollHp = async (die: number) => {
+  fireEvent.click(await button(/^Roll hit points/));
+  fireEvent.click(sheet().getByRole('button', { name: String(die) }));
+  fireEvent.click(sheet().getByRole('button', { name: 'Use it' }));
+};
+const leaveAndComeBack = async () => {
+  location.hash = '#/';
+  await button(/^Make one for me/);
+  location.hash = '#/characters/ash';
+  await button('Name Ash');
+};
+
 it('keeps the hit die that was rolled when CON changes', async () => {
-  const server = open();
+  const server = open({ hpGains: [] });
+  await rollHp(6);
+  expect(await button('Hit points 6')).toBeVisible();
   await changeTalent('Hardy');
   // The d8 showed 6, and CON 14 adds 2.
   expect(await button('Hit points 8')).toBeVisible();
@@ -77,14 +91,73 @@ it('keeps the hit die that was rolled when CON changes', async () => {
   expect(server.characters.ash!.hpGains).toEqual([6]);
 });
 
-it('brings hit points up to date on the next visit when the connection was lost in between', async () => {
-  const server = open();
+it('brings hit points up to date when the connection was lost in between', async () => {
+  const server = open({ hpGains: [] });
+  await rollHp(6);
   await button('Hit points 6');
   server.unheard = '/api/characters/ash/choices';
   await changeTalent('Hardy');
   await waitFor(() => expect(server.unheard).toBeNull());
   fireEvent.click(await button('Try again'));
   expect(await button('Hit points 8')).toBeVisible();
+});
+
+it('keeps the dice when the answer to the roll was lost', async () => {
+  const server = open({ hpGains: [] });
+  await button(/^Roll hit points/);
+  server.unheard = '/api/characters/ash/choices';
+  await rollHp(6);
+  await waitFor(() => expect(server.unheard).toBeNull());
+  fireEvent.click(await button('Try again'));
+  await button('Hit points 6');
+  await changeTalent('Hardy');
+  expect(await button('Hit points 8')).toBeVisible();
+});
+
+it('leaves hit points alone when CON changes on a hero made before', async () => {
+  const server = open();
+  await changeTalent('Hardy');
+  expect(await button('Constitution 14, +2')).toBeVisible();
+  await waitFor(() => expect(server.characters.ash!.choices['t:class/0']).toEqual(['t:hardy']));
+  expect(await button('Hit points 6')).toBeVisible();
+  expect(server.characters.ash!.hpGains).toEqual([6]);
+});
+
+it('a finished hero keeps its hit points once it was left', async () => {
+  const server = open({ hpGains: [] });
+  await rollHp(6);
+  await button('Hit points 6');
+  await leaveAndComeBack();
+  await changeTalent('Hardy');
+  expect(await button('Constitution 14, +2')).toBeVisible();
+  fireEvent.click(await button('Name Ash'));
+  fireEvent.change(sheet().getByLabelText('Name'), { target: { value: 'Sorrel' } });
+  fireEvent.click(sheet().getByRole('button', { name: 'Save' }));
+  await button('Name Sorrel');
+  expect(server.characters.ash!.hpGains).toEqual([6]);
+});
+
+it('an unfinished hero goes on where it was left', async () => {
+  open({ hpGains: [], alignment: '' });
+  await rollHp(6);
+  await button('Hit points 6');
+  await leaveAndComeBack();
+  await changeTalent('Hardy');
+  expect(await button('Hit points 8')).toBeVisible();
+});
+
+it('choosing the rest keeps the dice that were rolled and the extra spells', async () => {
+  for (const die of [1, 5, 8]) {
+    const server = open({ choices: {}, hpGains: [], inventory: [], gp: 0, sp: 0, extraSpells: ['t:glow'] });
+    await rollHp(die);
+    await button(`Hit points ${die}`);
+    fireEvent.click(await button('Choose the rest for me'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Choose the rest for me' })).toBeNull());
+    const c = server.characters.ash!;
+    expect(c.hpGains).toEqual([die + (c.choices['t:class/0']![0] === 't:hardy' ? 2 : 0)]);
+    expect(c.extraSpells).toEqual(['t:glow']);
+    cleanup();
+  }
 });
 
 it('asks for hit points when the class has another die', async () => {

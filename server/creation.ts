@@ -2,7 +2,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { ABILITIES, resolveCharacter, type CharacterData, type Lookup } from '../shared/engine/build';
 import { suggestKit, wearKit } from '../shared/engine/kit';
-import { randomCharacter, withFixedHp, type Rng } from '../shared/engine/level';
+import { applyChoice, firstHpWith, randomCharacter, withFixedHp, type Rng } from '../shared/engine/level';
 import { ApiError } from './errors';
 
 const rng: Rng = (sides) => randomInt(1, sides + 1);
@@ -50,8 +50,20 @@ function randomName(c: CharacterData, lookup: Lookup): string | undefined {
   return names[randomInt(0, Math.max(1, names.length))];
 }
 
-/** A whole hero that can play at once: `fixed` stays, the rest is drawn, and their gear is paid for with the starting gold. */
-export function randomHero(fixed: Partial<CharacterData>, lookup: Lookup): CharacterData {
+/** The level 1 hit points that stay: those of the dice that were rolled, or those of the hero before when only they are known. */
+function keepHp(c: CharacterData, hpDice: number[] | undefined, before: CharacterData | undefined, lookup: Lookup): CharacterData {
+  if (hpDice) return { ...c, hpGains: [firstHpWith(c, hpDice, lookup, rng).gain] };
+  const same = before?.level === 1 && c.level === 1 && before.hpGains.length === 1 && hitDice(before, lookup) === hitDice(c, lookup);
+  return same ? { ...c, hpGains: before.hpGains } : c;
+}
+
+/**
+ * A whole hero that can play at once: `fixed` stays, the rest is drawn, and their gear is paid for with the starting gold.
+ * `before` is the hero this one is made from, if there is one.
+ */
+export function randomHero({ hpDice, ...fixed }: Partial<CharacterData> & { hpDice?: number[] }, lookup: Lookup, before?: CharacterData): CharacterData {
+  // Refuses dice that the hero, as it was sent, does not roll.
+  if (hpDice) applyChoice({ ...blank(fixed, lookup), hpGains: [] }, 'hp/1', hpDice.map(String), lookup);
   const drawn = complete(fixed, lookup);
   for (const [path, picks] of Object.entries(fixed.choices ?? {})) {
     if (picks.some((pick) => !drawn.choices[path]?.includes(pick))) throw new ApiError(422, 'INVALID_CHOICE', 'An answer does not fit its choice');
@@ -66,7 +78,7 @@ export function randomHero(fixed: Partial<CharacterData>, lookup: Lookup): Chara
     inventory: kit.items.map((item) => ({ id: randomUUID(), ...item, mods: [], grip: null, broken: false, stashed: false })),
   };
   // Gear can open a choice of its own once it is worn.
-  return complete(wearKit(geared, lookup), lookup);
+  return keepHp(complete(wearKit(geared, lookup), lookup), hpDice, before, lookup);
 }
 
 export function blank(over: Partial<CharacterData>, lookup: Lookup): CharacterData {

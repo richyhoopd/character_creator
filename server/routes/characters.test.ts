@@ -178,7 +178,8 @@ describe('a hero made for you', () => {
   beforeEach(async () => { await storeImported(db, shop); });
 
   it('is complete: a name, a worn kit that is paid for, and nothing open', async () => {
-    const res = await random({ fixed: { sources: ['brawler', 'gnome'] } });
+    // With a very high DEX the mail would add nothing, so the scores are set.
+    const res = await random({ fixed: { abilities, sources: ['brawler', 'gnome'] } });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     const { id, character: c, sheet, pending } = res.body as CharacterView;
     expect(pending).toEqual([]);
@@ -196,6 +197,42 @@ describe('a hero made for you', () => {
     const { body } = await random({ fixed: { name: 'Ash', abilities, alignment: 'chaotic', sources: ['brawler'], choices: { 'brawler/0': ['tough'] } } });
     expect(body.character).toMatchObject({ name: 'Ash', abilities, alignment: 'chaotic', choices: { 'brawler/0': ['tough'] } });
     expect(body.character.sources).toContain('brawler');
+  });
+
+  it('keeps the dice that were rolled, with the CON the hero ends up with', async () => {
+    for (const die of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const { status, body } = await random({ fixed: { abilities, sources: ['brawler'], choices: { 'brawler/0': ['tough'] }, hpDice: [die] } });
+      expect(status, JSON.stringify(body)).toBe(201);
+      expect(body.character.hpGains).toEqual([Math.max(die + body.sheet.abilities.con.mod, 1)]);
+      expect(body.pending).toEqual([]);
+    }
+  });
+
+  it('refuses dice the class does not roll, and makes nothing', async () => {
+    for (const hpDice of [[9], [0], [3, 3], []]) {
+      expect((await random({ fixed: { sources: ['brawler'], hpDice } })).status, JSON.stringify(hpDice)).toBe(422);
+    }
+    for (const sources of [[], ['gnome'], ['commoner']]) expect((await random({ fixed: { sources, hpDice: [3] } })).status).toBe(422);
+    expect(await mine()).toEqual([]);
+  });
+
+  it('keeps the hit points of the hero it replaces when the dice are not known', async () => {
+    for (const die of ['1', '4', '8']) {
+      const hero = await create({ sources: ['brawler'] });
+      const rolled = await ana.post(at(hero, '/choices'), { path: 'hp/1', picked: [die] });
+      expect(rolled.status).toBe(200);
+      const { hpGains, sources, abilities: scores } = (rolled.body as CharacterView).character;
+      const { body } = await random({ replaces: hero.id, fixed: { sources, abilities: scores } });
+      expect(body.character.hpGains).toEqual(hpGains);
+      expect(body.character.sources).toContain('brawler');
+    }
+  });
+
+  it('keeps extra spells, and refuses what is not a spell', async () => {
+    const { status, body } = await random({ fixed: { sources: ['brawler'], extraSpells: ['spark'] } });
+    expect(status, JSON.stringify(body)).toBe(201);
+    expect(body.character.extraSpells).toEqual(['spark']);
+    for (const extraSpells of [['ghost'], ['axe']]) expect((await random({ fixed: { extraSpells } })).status).toBe(422);
   });
 
   it('refuses what does not exist, or an answer that does not fit, and makes nothing', async () => {
@@ -226,7 +263,7 @@ describe('a hero made for you', () => {
   it('another one takes the place of this one, and leaves nothing behind', async () => {
     const first = (await random()).body as CharacterView;
     await ana.post(at(first, '/items'), { contentId: 'sword' });
-    const second = await random({ replaces: first.id, fixed: { sources: ['brawler', 'gnome'] } });
+    const second = await random({ replaces: first.id, fixed: { abilities, sources: ['brawler', 'gnome'] } });
     expect(second.status).toBe(201);
     expect(second.body.id).toBe(first.id);
     expect(second.body.character.inventory.map((i: { contentId: string }) => i.contentId).sort()).toEqual(['axe', 'mail', 'torch']);

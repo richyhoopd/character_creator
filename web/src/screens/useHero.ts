@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterView } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
 import { useLibrary } from '../library/store';
-import { rememberRoll, settleHp } from './create/draft';
+import { leave, settleHp } from './create/draft';
 
 /** One change. It gets the hero as it is now, and doing it a second time must change nothing more. */
 export type Work = (now: CharacterView) => Promise<CharacterView>;
@@ -37,7 +37,6 @@ export function useHero(id: string) {
   }, []);
 
   const apply = useCallback(async (work: Work) => {
-    rememberRoll(latest.current!, lookup);
     show(await work(latest.current!));
     show(await settleHp(latest.current!, lookup));
   }, [lookup, show]);
@@ -46,9 +45,16 @@ export function useHero(id: string) {
     setProblem(null);
     const view = await api.characters.get(id);
     show(view);
-    show(await settleHp(view, lookup));
+    // First what was cut off while the hero was made. If it is finished, that was the last of it.
+    const settled = await settleHp(view, lookup);
+    show(settled);
+    leave(settled, lookup);
   }), [enqueue, id, lookup, show]);
   useEffect(() => { void load(); }, [load]);
+  // After what is still being sent. A change without an answer is settled on the next visit.
+  useEffect(() => () => {
+    queue.current = queue.current.then(() => { if (latest.current && !unsent.current.length) leave(latest.current, lookup); });
+  }, [lookup]);
 
   const change = useCallback((work: Work) => enqueue(async () => {
     if (!unsent.current.length) setProblem(null);

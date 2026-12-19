@@ -79,6 +79,9 @@ export const randomHero = z.strictObject({
   fixed: z.strictObject({
     name: name(60), abilities, alignment, sources,
     choices: z.record(z.string().min(1).max(5000), z.array(contentId).max(200)),
+    extraSpells: contentIds(200),
+    /** The hit dice rolled for level 1. What they give is counted with the hero that comes out. */
+    hpDice: z.array(z.int()).max(100),
   }).partial().optional(),
 });
 export type RandomHero = z.input<typeof randomHero>;

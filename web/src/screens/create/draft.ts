@@ -1,8 +1,7 @@
 // What this browser remembers while a hero is made. It only guards against a lost answer or a reload: the hero itself is on
 // the server, and everything works without this.
-import type { Dice } from '../../../../shared/content';
 import { resolveCharacter, type CharacterData, type Lookup, type PendingChoice } from '../../../../shared/engine/build';
-import { applyChoice } from '../../../../shared/engine/level';
+import { firstHpWith } from '../../../../shared/engine/level';
 import type { CharacterView, NewCharacter } from '../../../../shared/protocol';
 import { api, ApiError } from '../../api';
 import { fair } from '../../ui/DiceInput';
@@ -46,38 +45,19 @@ export function forgetCreation(ids: string[]): void {
   for (const way of WAYS) if (ids.includes(read(`creation:${way}`) ?? '')) write(`creation:${way}`, null);
 }
 
-// ---- Hit points: the dice stay the same when CON changes ----
+// ---- Hit points: while the hero is made, the dice the player rolled stay the same when CON changes ----
 
 export type Roll = { dice: number[]; gain: number };
 
 /** The name of a hero nobody has named yet. */
 export const NEW_NAME = 'New hero';
 
-export const sidesOf = (dice: Dice[]): number[] => dice.flatMap((d) => Array<number>(d.count).fill(d.sides));
-
 const atStart = (c: CharacterData): CharacterData => ({ ...c, hpGains: [] });
 export const hpChoice = (c: CharacterData, lookup: Lookup): PendingChoice | undefined =>
   resolveCharacter(atStart(c), lookup).pending.find((p) => p.path === 'hp/1');
 
-const gainOf = (c: CharacterData, dice: number[], lookup: Lookup): number =>
-  applyChoice(atStart(c), 'hp/1', dice.map(String), lookup).hpGains[0]!;
-
-/** Dice that give the hit points of level 1. The server keeps what they gave, not the dice. */
-export function firstRoll(c: CharacterData, lookup: Lookup): number[] | null {
-  const sides = sidesOf(hpChoice(c, lookup)?.dice ?? []);
-  if (c.hpGains[0] === undefined || !sides.length) return null;
-  for (let value = Math.max(...sides); value >= 1; value--) {
-    const dice = sides.map((s) => Math.min(s, value));
-    if (gainOf(c, dice, lookup) === c.hpGains[0]) return dice;
-  }
-  return null;
-}
-
 /** The same dice with the hero as it is now. A die that was not there before is rolled. */
-export function gainWith(c: CharacterData, dice: number[], lookup: Lookup): Roll {
-  const all = sidesOf(hpChoice(c, lookup)?.dice ?? []).map((s, i) => Math.min(dice[i] ?? fair(s), s));
-  return { dice: all, gain: gainOf(c, all, lookup) };
-}
+export const gainWith = (c: CharacterData, dice: number[], lookup: Lookup): Roll => firstHpWith(c, dice, lookup, fair);
 
 function keptRoll(id: string): Roll | null {
   try { return JSON.parse(read(`hp:${id}`) ?? 'null') as Roll | null; } catch { return null; }
@@ -87,13 +67,17 @@ export const keepRoll = (id: string, roll: Roll | null): void => write(`hp:${id}
 const changeable = ({ character: c, pending }: CharacterView) =>
   c.level === 1 && c.hpGains.length === 1 && !pending.some((p) => p.kind === 'hp');
 
-/** Before a change: which dice the hit points came from. */
-export function rememberRoll(view: CharacterView, lookup: Lookup): void {
-  if (!changeable(view)) return keepRoll(view.id, null);
-  const gain = view.character.hpGains[0]!;
-  if (keptRoll(view.id)?.gain === gain) return;
-  const dice = firstRoll(view.character, lookup);
-  keepRoll(view.id, dice && { dice, gain });
+/** Sends the hit points the player rolled, and keeps the dice: the server keeps what they gave, not the dice. */
+export function rollHp({ id, character: c }: CharacterView, picked: string[], lookup: Lookup): Promise<CharacterView> {
+  const dice = picked.map(Number);
+  // Kept before it is sent, so that a lost answer does not lose them.
+  keepRoll(id, { dice, gain: gainWith(c, dice, lookup).gain });
+  return api.characters.choose(id, { path: 'hp/1', picked });
+}
+
+/** The player leaves the hero, or opens it again. A finished one is no longer being made, so its hit points are fixed. */
+export function leave(view: CharacterView, lookup: Lookup): void {
+  if (!unfinished(view, lookup)) keepRoll(view.id, null);
 }
 
 /** After a change, or after one that was cut off: the hit points the same dice give now. */
@@ -103,9 +87,9 @@ export async function settleHp(view: CharacterView, lookup: Lookup): Promise<Cha
   const gain = view.character.hpGains[0];
   if (!changeable(view) || kept.gain !== gain) { keepRoll(view.id, null); return view; }
   const next = gainWith(view.character, kept.dice, lookup);
-  if (next.gain === gain || !next.dice.length) return view;
   // Kept before it is sent: an extra die is rolled once, however many times this is sent.
   keepRoll(view.id, { dice: next.dice, gain });
+  if (next.gain === gain) return view;
   const settled = await api.characters.choose(view.id, { path: 'hp/1', picked: next.dice.map(String) });
   keepRoll(view.id, { dice: next.dice, gain: settled.character.hpGains[0]! });
   return settled;
@@ -143,18 +127,25 @@ export async function finish(view: CharacterView, lookup: Lookup): Promise<Chara
   const c = view.character;
   const complete = () => api.characters.update(view.id, { random: true });
   if (!unequipped(c)) return complete();
+  const kept = keptRoll(view.id);
+  const hpDice = kept && changeable(view) && kept.gain === c.hpGains[0] ? gainWith(c, kept.dice, lookup).dice : undefined;
   // Only a hero drawn anew gets a kit, so one without gear is drawn around what was chosen.
-  keepRoll(view.id, null);
   try {
-    return await api.characters.random({
+    const made = await api.characters.random({
       replaces: view.id,
       fixed: {
         ...(c.name !== NEW_NAME && { name: c.name }),
         ...(c.alignment && { alignment: c.alignment as Alignment }),
         abilities: c.abilities, sources: c.sources,
         choices: Object.fromEntries(choicesMade(c, lookup).map((m) => [m.choice.path, m.picked])),
+        ...(c.extraSpells.length && { extraSpells: c.extraSpells }),
+        ...(hpDice && { hpDice }),
       },
     });
+    // Another hero by now: the dice count on only when they alone gave these hit points.
+    const next = hpDice && gainWith(made.character, hpDice, lookup);
+    keepRoll(view.id, next && next.dice.length === hpDice.length && next.gain === made.character.hpGains[0] ? next : null);
+    return made;
   } catch (e) {
     if (e instanceof ApiError && (e.code === 'ALREADY_PLAYED' || e.status === 422)) return complete();
     throw e;

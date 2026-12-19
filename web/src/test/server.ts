@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { validateContent, type Content } from '../../../shared/content';
 import { resolveCharacter, type CharacterData } from '../../../shared/engine/build';
 import { deriveSheet } from '../../../shared/engine/derive';
-import { applyChoice, randomCharacter } from '../../../shared/engine/level';
+import { applyChoice, firstHpWith, randomCharacter } from '../../../shared/engine/level';
 import type { Account, CharacterPatch, ContentEntry, ErrorBody, NewCharacter, RandomHero } from '../../../shared/protocol';
 import { lookupOver } from '../library/lookup';
 
@@ -75,7 +75,9 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
       const { id: wanted, replaces, fixed } = body as RandomHero;
       const key = replaces ?? wanted ?? `made-${++made}`;
       if (replaces || !characters[key]) {
-        characters[key] = { ...randomCharacter(lookup, rng, fixed), name: fixed?.name ?? `Random ${++made}` };
+        const { hpDice, ...rest } = fixed ?? {};
+        const drawn = { ...randomCharacter(lookup, rng, rest), name: rest.name ?? `Random ${++made}` };
+        characters[key] = hpDice ? { ...drawn, hpGains: [firstHpWith(drawn, hpDice, lookup, rng).gain] } : drawn;
       }
       return view(key, 201);
     }

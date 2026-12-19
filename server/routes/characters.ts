@@ -29,6 +29,12 @@ function mustBeOffered(ids: string[] | undefined, lookup: ContentLookup) {
   for (const id of ids ?? []) if (!lookup.offered(id)) throw new ApiError(422, 'UNKNOWN_CONTENT', `There is no content "${id}"`);
 }
 
+function mustBeSpells(ids: string[] | undefined, lookup: ContentLookup) {
+  mustBeOffered(ids, lookup);
+  const notSpell = ids?.find((id) => !lookup.get(id)?.spell);
+  if (notSpell) throw new ApiError(422, 'NOT_A_SPELL', `"${notSpell}" is not a spell`);
+}
+
 function hold(c: CharacterData, itemId: string, grip: 'worn' | 'one' | 'two', lookup: ContentLookup): OwnedItem[] {
   const result = equip(c, itemId, grip, lookup);
   if (!result.ok) throw new ApiError(409, 'HANDS_FULL', 'You only have two hands', { mustRemove: result.mustRemove });
@@ -69,11 +75,14 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
   });
 
   app.post('/api/characters/random', async (req, reply) => {
-    const { id, replaces, fixed = {} } = randomInput.parse(req.body);
+    const { id, replaces, fixed } = randomInput.parse(req.body);
     const lookup = await contentLookup(db);
-    mustBeOffered(fixed.sources, lookup);
-    const hero = randomHero(sent(fixed), lookup);
+    mustBeOffered(fixed?.sources, lookup);
+    mustBeSpells(fixed?.extraSpells, lookup);
     const accountId = accountOf(req).id;
+    // With nothing fixed it is another hero altogether, so nothing of this one stays.
+    const before = replaces && fixed ? await loadCharacter(db, accountId, replaces) : undefined;
+    const hero = randomHero(sent(fixed ?? {}), lookup, before);
     return reply.code(201).send(await (replaces
       ? replaceCharacter(db, accountId, replaces, hero, lookup)
       : createCharacter(db, accountId, hero, lookup, id)));
@@ -85,9 +94,7 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
     const { random, ...input } = characterPatch.parse(req.body);
     return change(accountOf(req).id, req.params.id, (c, lookup) => {
       mustBeOffered(input.sources, lookup);
-      mustBeOffered(input.extraSpells, lookup);
-      const notSpell = input.extraSpells?.find((id) => !lookup.get(id)?.spell);
-      if (notSpell) throw new ApiError(422, 'NOT_A_SPELL', `"${notSpell}" is not a spell`);
+      mustBeSpells(input.extraSpells, lookup);
       const changed = settle(c, { ...c, ...sent(input) }, lookup);
       return random ? completeExisting(changed, lookup) : changed;
     });

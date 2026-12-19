@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Content } from '../content';
-import { resolveCharacter, type CharacterData } from './build';
+import { resolveCharacter, type CharacterData, type Lookup } from './build';
 import { deriveSheet } from './derive';
 import {
   applyChoice, canLevelUp, ClassRequired, InvalidChoice, levelUp, NotEnoughXp, randomCharacter, rollAbilities,
@@ -276,6 +276,29 @@ describe('randomCharacter', () => {
       classes.add(ofKind(c, 'class')[0]!);
     }
     expect(classes.size).toBe(21);
+  });
+
+  it('never draws a class that can use no weapon, and keeps one that was chosen', () => {
+    const unarmed = [entry('t:silent', { kind: 'class', hitDie: 'd6' }),
+      entry('t:bare', { kind: 'class', hitDie: 'd6', proficiency: { armor: 'all', weapons: [], shields: true } })];
+    const from = lookupOf([...vendor, ...unarmed]);
+    const drawn = new Set(Array.from({ length: 500 }, (_, seed) => ofKind(randomCharacter(from, seeded(seed)), 'class', from)[0]!));
+    expect(drawn.size).toBe(21);
+    for (const { id } of unarmed) {
+      expect(drawn).not.toContain(id);
+      const c = randomCharacter(from, seeded(1), { sources: [id] });
+      complete(c, from);
+      expect(ofKind(c, 'class', from)).toEqual([id]);
+    }
+  });
+
+  it('counts weapons a class is granted, and draws an unarmed class when there is no other', () => {
+    const bare = entry('t:bare', { kind: 'class', hitDie: 'd6', proficiency: { armor: 'all', weapons: [], shields: true } });
+    const granted = [entry('t:granted', { kind: 'class', hitDie: 'd6', grants: [{ ref: 't:arms' }] }),
+      entry('t:arms', { proficiency: { armor: [], weapons: ['t:stick'], shields: false } })];
+    const drawn = (from: Lookup) => new Set(Array.from({ length: 30 }, (_, seed) => randomCharacter(from, seeded(seed)).sources.join()));
+    expect(drawn(lookupOf([bare, ...granted]))).toEqual(new Set(['t:granted']));
+    expect(drawn(lookupOf([bare]))).toEqual(new Set(['t:bare']));
   });
 
   it('every class is complete at level 10', () => {

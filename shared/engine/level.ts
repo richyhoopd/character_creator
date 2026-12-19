@@ -156,6 +156,17 @@ export function applyChoice(c: CharacterData, path: string, picked: string[], lo
   return { ...c, choices: { ...others, [path]: [...picked] } };
 }
 
+/** Every die of a roll, also the one advantage drops, by its sides. */
+export const sidesOf = (dice: Dice[]): number[] => dice.flatMap((d) => Array<number>(d.count).fill(d.sides));
+
+/** The level 1 hit points the same dice give with the character as it is now. A die that was not there before is rolled. */
+export function firstHpWith(c: CharacterData, dice: number[], lookup: Lookup, rng: Rng): { dice: number[]; gain: number } {
+  const start = { ...c, hpGains: [] };
+  const choice = resolveCharacter(start, lookup).pending.find((p) => p.path === 'hp/1');
+  const all = sidesOf(choice?.dice ?? []).map((s, i) => Math.min(dice[i] ?? rng(s), s));
+  return { dice: all, gain: applyChoice(start, 'hp/1', all.map(String), lookup).hpGains[0]! };
+}
+
 const pickOne = <T>(from: T[], rng: Rng): T => from[rng(from.length) - 1]!;
 
 function randomTotal({ table, options }: PendingChoice, level: number, lookup: Lookup, rng: Rng): string {
@@ -179,6 +190,15 @@ function randomPicks(choice: PendingChoice, c: CharacterData, lookup: Lookup, rn
 }
 
 /** One class, ancestry and background each, unless one is there already. */
+/** Whether this entry, with all it always grants, lets a character use any weapon. */
+function givesWeapons(id: string, lookup: Lookup): boolean {
+  const alone: CharacterData = {
+    name: '', level: 1, xp: 0, gp: 0, sp: 0, cp: 0, alignment: '', sources: [id], choices: {}, extraSpells: [], hpGains: [], inventory: [],
+    abilities: Object.fromEntries(ABILITIES.map((a) => [a, 10])) as Record<Ability, number>,
+  };
+  return resolveCharacter(alone, lookup).contents.some((e) => !!e.proficiency?.weapons.length);
+}
+
 function randomSources(fixed: string[], level: number | undefined, lookup: Lookup, rng: Rng): string[] {
   const sources = [...fixed];
   const add = (kind: string, fits: (c: Content) => boolean = () => true) => {
@@ -187,7 +207,12 @@ function randomSources(fixed: string[], level: number | undefined, lookup: Looku
     const ids = all.filter(fits).map((c) => c.id).sort();
     if (ids.length) sources.push(pickOne(ids, rng));
   };
-  if (!sources.some((id) => lookup.get(id)?.hitDie)) add('class', (c) => c.tags.includes(LEVEL_0) === (level === 0));
+  if (!sources.some((id) => lookup.get(id)?.hitDie)) {
+    const ofLevel = (c: Content) => c.tags.includes(LEVEL_0) === (level === 0);
+    // A hero without a weapon cannot fight, so such a class is only there when it was chosen or when there is no other.
+    const armed = (c: Content) => ofLevel(c) && givesWeapons(c.id, lookup);
+    add('class', level !== 0 && lookup.query({ kind: 'class' }).some(armed) ? armed : ofLevel);
+  }
   add('ancestry');
   add('background');
   return sources;

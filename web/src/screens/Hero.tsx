@@ -17,7 +17,7 @@ import { Picture } from '../ui/Picture';
 import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
-import { another, choicesMade, finish, hpChoice, originOf, ORIGINS, unfinished, type Origin } from './create/draft';
+import { another, choicesMade, finish, hpChoice, originOf, ORIGINS, rollHp, unfinished, type Origin } from './create/draft';
 import { HeroBar, type BarPart } from './create/HeroBar';
 import { choiceTitle, Pending, pickedNote } from './create/Pending';
 import { useHero, type Work } from './useHero';
@@ -307,7 +307,9 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       );
       case 'choice': return (
         <Pending key={open.choice.path} hero={c} choice={open.choice} start={open.start} onClose={close}
-          onPick={(picked) => set(() => api.characters.choose(id, { path: open.choice.path, picked }))} />
+          onPick={(picked) => set((now) => open.choice.path === 'hp/1'
+            ? rollHp(now, picked, lookup)
+            : api.characters.choose(id, { path: open.choice.path, picked }))} />
       );
       case 'entry': {
         const entry = lookup.get(open.id);

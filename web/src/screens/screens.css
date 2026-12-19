@@ -113,7 +113,9 @@ a.chip { text-decoration: none; }
   .hero-bar .hero-kin { position: absolute; top: 0; left: 0; right: 0; height: var(--kin); margin: 0; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hero-bar::before { content: ''; grid-row: 1; grid-column: 1 / -1; height: calc(var(--kin) - var(--space-4)); }
   .hero-who .picture { width: 48px; height: 48px; }
-  .hero-words ~ .picture { display: none; }
+  /* The class sits on the corner of the ancestry, on the ground of the page so the two stay apart. */
+  .hero-who .picture { grid-row: 1; grid-column: 1; }
+  .hero-words ~ .picture { --picture-room: 2px; align-self: end; justify-self: end; width: 24px; height: 24px; border-radius: 6px 0 var(--radius) 0; background: var(--cave); }
   .hero-name { min-height: var(--control); margin: 0; padding: 0 var(--space-8); font-size: var(--text-21); }
   .hero-name span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .hero-numbers, .hero-abilities { gap: var(--space-4); }
