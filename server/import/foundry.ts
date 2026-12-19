@@ -416,7 +416,7 @@ export function mapDocuments(
         tier: s.tier, lists: follow(entry, s.class).map((e) => slug(e.doc.name)), range: s.range,
         duration: durationOf(entry),
         target: targetOf(entry),
-        ...optional('formula', s.formula), outcome, ...appliedBy(entry),
+        ...optional('formula', s.formula), outcome, ...appliedBy(entry), ...optional('alignment', s.alignment),
       },
     };
   }

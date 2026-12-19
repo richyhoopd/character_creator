@@ -72,6 +72,8 @@ export type SpellBlock = {
   tier: number; lists: string[]; range: string; duration: Duration;
   target: 'self' | 'one' | 'many'; formula?: string; outcome: 'damage' | 'healing' | 'none';
   applies?: Effect[]; criticalApplies?: Effect[];
+  /** Only characters of this alignment can cast or learn it. */
+  alignment?: 'lawful' | 'neutral' | 'chaotic';
 };
 export type ActionBlock = { ability?: Ability; dc?: number; uses?: number; loseOnFailure: boolean; formula?: string };
 export type TableBlock = { formula: string; rows: { from: number; to: number; text: string; grants?: Grant[] }[] };
@@ -179,6 +181,7 @@ const contentShape = {
     target: z.enum(['self', 'one', 'many']), formula: str().optional(),
     outcome: z.enum(['damage', 'healing', 'none']),
     applies: list(effectSchema).optional(), criticalApplies: list(effectSchema).optional(),
+    alignment: z.enum(['lawful', 'neutral', 'chaotic']).optional(),
   }).optional(),
   action: z.strictObject({
     ability: abilitySchema.optional(), dc: count().optional(), uses: count().optional(),

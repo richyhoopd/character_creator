@@ -6,6 +6,10 @@ import { collect, evaluate, situations, type EvalContext } from './effects';
 import { evalFormula, FormulaError, parseDice } from './formula';
 
 export type Num = { value: number; parts: Part[] };
+/** A switch the player may turn on. Its effects are not in the numbers shown next to it. */
+export type Situation = { id: string; label: string };
+/** A value that only some situation changes: `value` is the number with that switch on. */
+type Situated = { situations?: (Situation & { value: number })[] };
 
 export type Attack = {
   itemId: string; name: string; kind: 'melee' | 'ranged'; hands: 1 | 2;
@@ -13,30 +17,38 @@ export type Attack = {
   /** The weapon's own die comes first, then extra dice. */
   damage: { dice: Dice[]; bonus: Num };
   range: string;
-  /** Switches the player may turn on for this attack. Their effects are not in the numbers above. */
-  situations: { id: string; label: string }[];
+  situations: Situation[];
 };
 
 export type Sheet = {
   abilities: Record<Ability, Num & { mod: number }>;
-  ac: Num; hpMax: Num;
+  ac: Num & Situated; hpMax: Num & Situated;
   slots: { used: number; max: number };
   handsFree: number;
   attacks: Attack[];
   /** Spells known, and those in scrolls and wands the character can use (`itemId`). */
-  spells: { spellId: string; ability: Ability; bonus: Num; itemId?: string }[];
-  actions: { contentId: string; uses?: number }[];
+  spells: { spellId: string; ability: Ability; bonus: Num; itemId?: string; situations?: Situation[] }[];
+  actions: { contentId: string; uses?: number; situations?: Situation[] }[];
+  /** Switches for a plain check with each ability. */
+  checks: Record<Ability, Situation[]>;
   canUseMagicItems: boolean;
   languages: string[];
   title?: string;
   problems: string[];
+  /** What rolls are worked out from: every effect that can be, situational ones included, and the data formulas read. */
+  effects: AppliedEffect[];
+  data: RollData;
 };
+/** The part of a sheet a roll needs. */
+type Rolling = Pick<Sheet, 'abilities' | 'effects' | 'data'>;
 
 type Owned = { item: OwnedItem; content: Content };
 
 const DIE_STEPS = [4, 6, 8, 10, 12];
 const ATTACK_ROLLS = ['bonus', 'advantage', 'critical-success', 'critical-failure', 'critical-multiplier',
   'damage', 'damage-advantage', 'upgrade-damage-die', 'extra-damage-die', 'explode-damage-die'];
+
+const SPELL_ROLLS = ['bonus', 'advantage', 'critical-success', 'critical-failure', 'critical-multiplier', 'damage', 'damage-advantage'];
 
 const modifier = (score: number) => Math.min(4, Math.max(-4, Math.floor((score - 10) / 2)));
 const add = (label: string, value: number): Part => ({ label, op: 'add', value });
@@ -180,7 +192,7 @@ function gearSlots(c: CharacterData, gear: Owned[], strength: number, effects: A
   return { used, max: evaluate('slots', Math.max(10, strength), effects, { data }).value };
 }
 
-function armorClass(gear: Owned[], abilities: Sheet['abilities'], effects: AppliedEffect[], data: RollData, lookup: Lookup): Num {
+function armorClass(gear: Owned[], abilities: Sheet['abilities'], effects: AppliedEffect[], data: RollData, lookup: Lookup, enabled: string[] = []): Num {
   const worn = gear.filter((o) => o.item.grip !== null && o.content.item?.armor);
   // Armor takes the effects aimed at that armor. Those for the whole character come at the end.
   const aimed = effects.filter((e) => e.key !== 'attributes.ac' && e.key !== 'attributes.ac.all');
@@ -190,7 +202,7 @@ function armorClass(gear: Owned[], abilities: Sheet['abilities'], effects: Appli
     if (base !== null) parts.push(add(o.content.name, base));
     if (base !== null && ability) parts.push(add(`${ability.toUpperCase()} modifier`, abilities[ability].mod));
     if (plus) parts.push(add(o.content.name, plus));
-    const { value, parts: all } = total('attributes.ac', parts, aimed, { selectors: itemSelectors(o, lookup), itemId: o.item.id, data });
+    const { value, parts: all } = total('attributes.ac', parts, aimed, { selectors: itemSelectors(o, lookup), itemId: o.item.id, enabled, data });
     return { value, parts: all };
   };
 
@@ -205,17 +217,27 @@ function armorClass(gear: Owned[], abilities: Sheet['abilities'], effects: Appli
   for (const o of worn) if (o.content.item!.armor!.base === null) then(armorParts(o));
 
   for (const key of worn.length ? ['attributes.ac.value'] : ['attributes.ac.unarmored', 'attributes.ac.value']) {
-    const { value, parts } = evaluate(key, ac.value, effects, { data });
+    const { value, parts } = evaluate(key, ac.value, effects, { data, enabled });
     ac = { value, parts: [...ac.parts, ...parts] };
   }
   return ac;
 }
 
-function weaponAttacks(o: Owned, abilities: Sheet['abilities'], effects: AppliedEffect[], data: RollData, lookup: Lookup, problems: Set<string>): Attack[] {
+/** The situations that change a value, with the value each one gives. */
+function situated(prefix: string, effects: AppliedEffect[], usual: number, valueWith: (enabled: string[]) => number): Situated {
+  const labels = new Map(effects.flatMap((e) => (e.when !== undefined && e.key.startsWith(prefix) ? [[e.situationId ?? e.when, e.when] as const] : [])));
+  const list = [...labels].map(([id, label]) => ({ id, label, value: valueWith([id]) })).filter((s) => s.value !== usual);
+  return list.length ? { situations: list } : {};
+}
+
+const offered = (list: Situation[]) => (list.length ? { situations: list } : {});
+
+/** The attacks of a weapon in hand, with these situations switched on. */
+export function weaponAttacks(o: Owned, { abilities, effects, data }: Rolling, lookup: Lookup, enabled: string[] = [], problems = new Set<string>()): Attack[] {
   const { item, content } = o;
   const weapon = content.item!.weapon!;
   const selectors = itemSelectors(o, lookup);
-  const ctx: EvalContext = { selectors, itemId: item.id, data };
+  const ctx: EvalContext = { selectors, itemId: item.id, enabled, data };
   const twoHands = item.grip === 'two';
   const thrown = selectors.includes('thrown');
 
@@ -259,19 +281,32 @@ function weaponAttacks(o: Owned, abilities: Sheet['abilities'], effects: Applied
   });
 }
 
-function spellList(contents: Content[], gear: Owned[], abilities: Sheet['abilities'], effects: AppliedEffect[], data: RollData, lookup: Lookup, problems: Set<string>) {
-  const steady = effects.filter(always);
-  const casting = contents.flatMap((c) => c.spellcasting ?? []);
-  const allItems = collect('spellcasting.allowAllItems', steady).includes(true) || collect('allowAllItems', steady).includes(true);
-  const lists = new Set([...casting.map((s) => s.list), ...collect('spellcasting.classes', steady).map(String)]);
-  const itemAbility = collect('spellcasting.itemAbility', steady).find((a): a is Ability => (ABILITIES as unknown[]).includes(a));
+/** The character's own ability for this spell, or else the one its usual casters use. */
+function abilityFor(spell: Content, contents: Content[], abilities: Sheet['abilities'], lookup: Lookup): Ability | undefined {
+  const fits = (from: Content[]) => from.flatMap(({ spellcasting: s }) => (s && spell.spell!.lists.includes(s.list) ? [s.ability] : []));
+  const own = fits(contents).sort((a, b) => abilities[b].mod - abilities[a].mod);
+  return own[0] ?? fits(lookup.query({}))[0] ?? contents.find((c) => c.spellcasting)?.spellcasting!.ability;
+}
 
-  /** The character's own ability for this spell, or else the one its usual casters use. */
-  const abilityFor = (spell: Content): Ability | undefined => {
-    const fits = (from: Content['spellcasting'][]) => from.flatMap((s) => (s && spell.spell!.lists.includes(s.list) ? [s.ability] : []));
-    const own = fits(casting).sort((a, b) => abilities[b].mod - abilities[a].mod);
-    return own[0] ?? fits(lookup.query({}).map((c) => c.spellcasting))[0] ?? casting[0]?.ability;
-  };
+const itemAbility = (effects: AppliedEffect[]) =>
+  collect('spellcasting.itemAbility', effects.filter(always)).find((a): a is Ability => (ABILITIES as unknown[]).includes(a));
+
+/** The ability for a spell that is no longer on the sheet, such as one kept up after its scroll is gone. */
+export const goneSpellAbility = (c: CharacterData, spell: Content, { abilities, effects }: Rolling, lookup: Lookup): Ability | undefined =>
+  itemAbility(effects) ?? abilityFor(spell, resolveCharacter(c, lookup).contents, abilities, lookup);
+
+/** The bonus to cast a spell, and the context for its other keys. `o` is the scroll or wand it comes from. */
+export function spellRoll(spell: Content, ability: Ability, o: Owned | undefined, { abilities, effects, data }: Rolling, lookup: Lookup, enabled: string[] = []): { bonus: Num; ctx: EvalContext } {
+  const ctx: EvalContext = { data, enabled, selectors: [slug(spell.name), ...(o ? itemSelectors(o, lookup) : [])], itemId: o?.item.id };
+  const { value, parts } = total('roll.spell.bonus', [add(`${ability.toUpperCase()} modifier`, abilities[ability].mod)], effects, ctx);
+  return { bonus: { value, parts }, ctx };
+}
+
+function spellList(contents: Content[], gear: Owned[], rolling: Rolling, lookup: Lookup, problems: Set<string>) {
+  const { abilities, effects } = rolling;
+  const steady = effects.filter(always);
+  const allItems = collect('spellcasting.allowAllItems', steady).includes(true) || collect('allowAllItems', steady).includes(true);
+  const lists = new Set([...contents.flatMap((c) => c.spellcasting?.list ?? []), ...collect('spellcasting.classes', steady).map(String)]);
 
   const spells: Sheet['spells'] = [];
   const cast = (spell: Content, ability: Ability | undefined, o?: Owned) => {
@@ -279,27 +314,31 @@ function spellList(contents: Content[], gear: Owned[], abilities: Sheet['abiliti
       problems.add(`${spell.name}: no ability to cast it with`);
       return;
     }
-    const ctx = { data, selectors: [slug(spell.name), ...(o ? itemSelectors(o, lookup) : [])], itemId: o?.item.id };
-    const { value, parts } = total('roll.spell.bonus', [add(`${ability.toUpperCase()} modifier`, abilities[ability].mod)], effects, ctx);
-    spells.push({ spellId: spell.id, ability, bonus: { value, parts }, ...(o && { itemId: o.item.id }) });
+    const { bonus, ctx } = spellRoll(spell, ability, o, rolling, lookup);
+    spells.push({
+      spellId: spell.id, ability, bonus, ...(o && { itemId: o.item.id }),
+      ...offered(situations(SPELL_ROLLS.map((r) => `roll.spell.${r}`), effects, ctx)),
+    });
   };
 
-  for (const spell of new Set(contents.filter((c) => c.spell))) cast(spell, abilityFor(spell));
+  for (const spell of new Set(contents.filter((c) => c.spell))) cast(spell, abilityFor(spell, contents, abilities, lookup));
   for (const o of gear) {
     const { casts, useKind } = o.content.item ?? {};
     if (!casts || useKind === 'potion' || o.item.broken) continue;
     const spell = lookup.get(casts);
     if (!spell?.spell) problems.add(`${o.content.name}: the spell "${casts}" does not exist`);
-    else if (allItems || spell.spell.lists.some((l) => lists.has(l))) cast(spell, itemAbility ?? abilityFor(spell), o);
+    else if (allItems || spell.spell.lists.some((l) => lists.has(l))) cast(spell, itemAbility(effects) ?? abilityFor(spell, contents, abilities, lookup), o);
   }
   return { spells, canUseMagicItems: allItems || lists.size > 0 };
 }
 
-function actionList(contents: Content[]): Sheet['actions'] {
+function actionList(contents: Content[], { effects, data }: Rolling): Sheet['actions'] {
   const actions = new Map<string, Sheet['actions'][number]>();
-  for (const { id, action } of contents) {
+  for (const { id, name, action } of contents) {
     if (!action) continue;
-    const entry = actions.get(id) ?? { contentId: id };
+    const ctx = { data, selectors: [slug(name)] };
+    const switches = action.ability ? situations(['roll.ability.bonus', 'roll.ability.advantage'], effects, ctx) : [];
+    const entry = actions.get(id) ?? { contentId: id, ...offered(switches) };
     if (action.uses !== undefined) entry.uses = (entry.uses ?? 0) + action.uses;
     actions.set(id, entry);
   }
@@ -320,21 +359,28 @@ export function deriveSheet(c: CharacterData, lookup: Lookup, active: AppliedEff
   const gear = carried(c, lookup);
   const held = gear.filter((o) => o.item.grip !== null && o.content.item?.weapon);
 
-  const hp = total('attributes.hp.max', [add('Hit points gained', c.hpGains.reduce((n, g) => n + g, 0))], effects, { data });
-  const magic = spellList(resolved.contents, gear, abilities, effects, data, lookup, problems);
+  const hpWith = (enabled: string[]) => total('attributes.hp.max', [add('Hit points gained', c.hpGains.reduce((n, g) => n + g, 0))], effects, { data, enabled });
+  const hp = hpWith([]);
+  const ac = armorClass(gear, abilities, effects, data, lookup);
+  const rolling = { abilities, effects, data };
+  const magic = spellList(resolved.contents, gear, rolling, lookup, problems);
+  const checkKeys = (a: Ability) => [`roll.stat.bonus.${a}`, `roll.stat.advantage.${a}`];
   const title = titleFor(c, resolved.contents);
   return {
     abilities,
-    ac: armorClass(gear, abilities, effects, data, lookup),
-    hpMax: { value: hp.value, parts: hp.parts },
+    ac: { ...ac, ...situated('attributes.ac', effects, ac.value, (on) => armorClass(gear, abilities, effects, data, lookup, on).value) },
+    hpMax: { value: hp.value, parts: hp.parts, ...situated('attributes.hp.max', effects, hp.value, (on) => hpWith(on).value) },
     slots: gearSlots(c, gear, abilities.str.value, effects, data),
     handsFree: Math.max(0, 2 - gear.reduce((n, o) => n + hands(o), 0)),
-    attacks: held.flatMap((o) => weaponAttacks(o, abilities, effects, data, lookup, problems)),
+    attacks: held.flatMap((o) => weaponAttacks(o, rolling, lookup, [], problems)),
     ...magic,
-    actions: actionList(resolved.contents),
+    actions: actionList(resolved.contents, rolling),
+    checks: Object.fromEntries(ABILITIES.map((a) => [a, situations(checkKeys(a), effects, { data })])) as Sheet['checks'],
     languages: collect('languages', effects.filter(always)).filter((l) => typeof l === 'string'),
     ...(title !== undefined && { title }),
     problems: [...problems],
+    effects,
+    data,
   };
 }
 
