@@ -110,6 +110,27 @@ describe('evaluate: selectors, scope and situations', () => {
     expect(evaluate('roll.ranged.bonus', 0, fx, { data }).value).toBe(1);
   });
 
+  it.each(['advantage', 'damage', 'critical-multiplier', 'upgrade-damage-die', 'extra-damage-die'])(
+    'roll.melee and roll.ranged also collect roll.attack for %s', (part) => {
+      const fx = [
+        eff({ key: `roll.attack.${part}.all`, op: 'add', value: 1 }),
+        eff({ key: `roll.attack.${part}.longsword`, op: 'add', value: 1 }),
+        eff({ key: `roll.ranged.${part}.all`, op: 'add', value: 10 }),
+      ];
+      expect(evaluate(`roll.melee.${part}`, 0, fx, { data, selectors: ['longsword'] }).value).toBe(2);
+      expect(evaluate(`roll.ranged.${part}`, 0, fx, { data }).value).toBe(11);
+    },
+  );
+
+  it('a stat roll for one ability also collects the key for all abilities', () => {
+    const fx = [
+      eff({ key: 'roll.stat.advantage.all', op: 'add', value: 1 }),
+      eff({ key: 'roll.stat.advantage.dex', op: 'add', value: 1 }),
+    ];
+    expect(evaluate('roll.stat.advantage.dex', 0, fx, { data }).value).toBe(2);
+    expect(evaluate('roll.stat.advantage.str', 0, fx, { data }).value).toBe(1);
+  });
+
   it('item selectors pick up keys ending in that selector, and nothing else', () => {
     const fx = [
       eff({ key: 'roll.attack.bonus.longsword', op: 'add', value: 1 }),

@@ -42,7 +42,7 @@ describe('contentSchema', () => {
       languages: { fixed: ['common'], common: 1, rare: 0, choose: { count: 1, from: ['elvish'] } },
       titles: [{ from: 1, to: 2, lawful: 'a', neutral: 'b', chaotic: 'c' }],
       item: {
-        costCp: 900, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: ['finesse'],
+        costCp: 900, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: ['x'],
         weapon: { melee: true, ranged: false, range: 'close', oneHanded: 'd8' },
         armor: { base: null, modifier: 0, shield: true },
         light: { minutes: 60, near: 1 }, useKind: 'wand',
@@ -170,6 +170,58 @@ describe('validateContent: cycles', () => {
   });
 });
 
+describe('validateContent: loops through a table', () => {
+  const table = (...rows: (Grant[] | undefined)[]) => ({
+    formula: `1d${rows.length}`,
+    rows: rows.map((grants, i) => ({ from: i + 1, to: i + 1, text: 'row', ...(grants && { grants }) })),
+  });
+
+  it('accepts a table that rolls on itself when another row ends the roll', () => {
+    const t = make('T', { table: table([{ rollOn: 'T' }, { rollOn: 'T' }], undefined) });
+    expect(validateContent(t, store(t)).ok).toBe(true);
+  });
+
+  it('refuses a table when every row leads back to it', () => {
+    const t = make('T', { table: table([{ rollOn: 'T' }], [{ oneOf: [{ rollOn: 'T' }] }]) });
+    expect(fails(validateContent(t, store(t)))[0].message).toBe('"T" grants itself');
+  });
+
+  it('refuses two tables that only lead to each other', () => {
+    const t = make('T', { table: table([{ rollOn: 'U' }]) });
+    const u = make('U', { table: table([{ rollOn: 'T' }]) });
+    expect(fails(validateContent(t, store(t, u)))[0].message).toBe('"T" grants itself through "U"');
+  });
+
+  it('still refuses a ref loop that sits beside a row that ends', () => {
+    const t = make('T', { table: table([{ ref: 'A' }], undefined) });
+    const a = make('A', { grants: [{ ref: 'A' }] });
+    expect(fails(validateContent(t, store(t, a)))[0].message).toBe('"A" grants itself');
+  });
+});
+
+describe('validateContent: items', () => {
+  const item = (extra: object) => make('i', { item: {
+    costCp: 1, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [], ...extra } });
+
+  it('reports a property that does not exist', () => {
+    const errors = fails(validateContent(item({ properties: ['p', 'q'] }), store(make('p'))));
+    expect(errors).toEqual([{ path: 'item.properties[1]', message: '"q" does not exist' }]);
+  });
+
+  it('leaves base weapon, base armor and ammo class alone: they are tags', () => {
+    const c = item({
+      weapon: { melee: true, ranged: false, range: 'close', base: 'longsword', ammo: 'arrows' },
+      armor: { base: 11, modifier: 0, shield: false, baseArmor: 'leather' }, ammoClass: 'arrows',
+    });
+    expect(validateContent(c, none).ok).toBe(true);
+  });
+
+  it('needs at least one item per slot', () => {
+    const errors = fails(validateContent(item({ slots: { used: 1, perSlot: 0, freeCarry: 0 } }), none));
+    expect(errors[0].path).toBe('item.slots.perSlot');
+  });
+});
+
 describe('validateContent: effects and limits', () => {
   it('a {choice} key needs chooseFor', () => {
     const bad = make('a', { effects: [{ key: 'attributes.ac.{choice}', op: 'add', value: 1 }] });
@@ -236,6 +288,8 @@ describe('validateContent: formulas in effects and items', () => {
   it('leaves list and switch keys alone, from one exported set', () => {
     expect(LIST_OR_SWITCH_KEYS.has('languages')).toBe(true);
     expect(LIST_OR_SWITCH_KEYS.has('allowAllItems')).toBe(true);
+    expect(validateContent(withEffect({ key: 'spellcasting.classes', op: 'override', value: 'grave-warden' }), none).ok).toBe(true);
+    expect(validateContent(withEffect({ key: 'spellcasting.itemAbility', op: 'override', value: 'cha' }), none).ok).toBe(true);
     expect(validateContent(withEffect({ key: 'languages', op: 'add', value: 'elvish-2' }), none).ok).toBe(true);
   });
 

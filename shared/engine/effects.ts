@@ -12,17 +12,22 @@ export type EvalContext = {
   data: RollData;
 };
 
-/** Keys that also collect another key family. `roll.attack.bonus.*` covers melee and ranged alike. */
-const ALSO_COLLECTS: Record<string, string[]> = {
-  'roll.melee.bonus': ['roll.attack.bonus'],
-  'roll.ranged.bonus': ['roll.attack.bonus'],
-};
+/**
+ * Keys that also collect another key. Every `roll.melee.*` and `roll.ranged.*` key also takes the same key
+ * under `roll.attack.*`; a stat roll for one ability also takes the key for all abilities.
+ */
+function alsoCollects(key: string): string[] {
+  const attack = key.replace(/^roll\.(melee|ranged)\./, 'roll.attack.');
+  const anyStat = key.replace(/^(roll\.stat\..+)\.(str|dex|con|int|wis|cha)$/, '$1.all');
+  return [attack, anyStat].filter((k) => k !== key);
+}
 
 function matchingKeys(key: string, selectors: string[]): { keys: Set<string>; thisKeys: Set<string> } {
   const suffixes = ['all', ...selectors.filter((s) => s !== 'this')];
-  const keys = new Set([key]);
+  const keys = new Set<string>();
   const thisKeys = new Set<string>();
-  for (const base of [key, ...(ALSO_COLLECTS[key] ?? [])]) {
+  for (const base of [key, ...alsoCollects(key)]) {
+    keys.add(base);
     for (const s of suffixes) keys.add(`${base}.${s}`);
     thisKeys.add(`${base}.this`);
   }

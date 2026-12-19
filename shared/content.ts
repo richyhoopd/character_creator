@@ -3,8 +3,11 @@
 import { z } from 'zod';
 import { checkFormula } from './engine/formula';
 
-/** Effect keys whose string values are IDs or switches, not formulas. Extend from the source data. */
-export const LIST_OR_SWITCH_KEYS: ReadonlySet<string> = new Set(['languages', 'allowAllItems']);
+/** Effect keys whose string values are IDs, tags or switches, not formulas. */
+export const LIST_OR_SWITCH_KEYS: ReadonlySet<string> = new Set([
+  'languages', 'allowAllItems',
+  'spellcasting.allowAllItems', 'spellcasting.classes', 'spellcasting.itemAbility',
+]);
 
 // ---- Types ----
 
@@ -53,6 +56,7 @@ export type ArmorBlock = { base: number | null; ability?: Ability; modifier: num
 export type ItemBlock = {
   costCp: number;
   slots: { used: number; perSlot: number; freeCarry: number };
+  /** Content IDs. `weapon.base`, `armor.baseArmor` and the ammo classes are tags instead. */
   properties: string[];
   magic?: boolean;
   weapon?: WeaponBlock;
@@ -153,7 +157,7 @@ const contentShape = {
   }).refine(ordered, orderedError)).optional(),
   item: z.strictObject({
     costCp: count(),
-    slots: z.strictObject({ used: count(), perSlot: count(), freeCarry: count() }),
+    slots: z.strictObject({ used: count(), perSlot: count().min(1), freeCarry: count() }),
     properties: list(str()),
     magic: z.boolean().optional(),
     weapon: z.strictObject({
@@ -232,6 +236,7 @@ function sizeProblem(input: unknown): string | null {
   return null;
 }
 
+type Lookup = (id: string) => Content | undefined;
 type Ref = { path: string; id: string; table: boolean };
 
 function grantRefs(grants: Grant[], base: string, out: Ref[]): void {
@@ -253,32 +258,85 @@ function contentRefs(c: Content): Ref[] {
   return out;
 }
 
+/** Every content that can be reached from `start`, itself first. */
+function reachable(start: Content, get: Lookup): Map<string, Content> {
+  const found = new Map([[start.id, start]]);
+  for (const c of found.values()) {
+    for (const { id } of contentRefs(c)) {
+      const target = found.has(id) ? undefined : get(id);
+      if (target) found.set(id, target);
+    }
+  }
+  return found;
+}
+
+/**
+ * The tables whose rolls can end: at least one row has only grants that can be resolved. "Roll again" is
+ * fine as long as another row ends the roll.
+ */
+function tablesThatFinish(all: Map<string, Content>): Set<string> {
+  const contents = new Set<string>();
+  const tables = new Set<string>();
+  const usedBy = new Map<string, Set<string>>();
+  for (const c of all.values()) {
+    for (const { id } of contentRefs(c)) usedBy.set(id, (usedBy.get(id) ?? new Set()).add(c.id));
+  }
+  const ready = (done: Set<string>, id: string) => !all.has(id) || done.has(id);
+  const grantFinishes = (g: Grant): boolean => {
+    if ('ref' in g) return ready(contents, g.ref);
+    if ('rollOn' in g) return ready(tables, g.rollOn) || !all.get(g.rollOn)?.table;
+    if ('choose' in g) return !Array.isArray(g.from) || g.from.some((id) => ready(contents, id));
+    if ('oneOf' in g) return g.oneOf.some(grantFinishes);
+    return true;
+  };
+  const queue = [...all.keys()];
+  while (queue.length) {
+    const c = all.get(queue.pop()!)!;
+    const before = contents.size + tables.size;
+    if ((c.grants ?? []).every(grantFinishes)) contents.add(c.id);
+    if (c.table?.rows.some((row) => (row.grants ?? []).every(grantFinishes))) tables.add(c.id);
+    if (contents.size + tables.size > before) queue.push(...(usedBy.get(c.id) ?? []));
+  }
+  return tables;
+}
+
 const MAX_LOOPS = 5;
 
-/** Iterative depth-first search; every content is entered once, so any cycle in the data ends the walk. */
-function findLoops(start: Content, get: (id: string) => Content | undefined): string[][] {
+/**
+ * Loops that can never end. The rows of a table that can finish are left out of the search: a loop
+ * through them is a "roll again". Iterative, and every content is entered once, so it always ends.
+ */
+function findLoops(start: Content, get: Lookup): string[][] {
+  const all = reachable(start, get);
+  const tables = tablesThatFinish(all);
+  const edgesOf = (c: Content) => {
+    const refs = tables.has(c.id) ? contentRefs({ ...c, table: undefined }) : contentRefs(c);
+    return [...new Set(refs.map((r) => r.id))].filter((id) => all.has(id));
+  };
   const loops: string[][] = [];
-  const state = new Map<string, 'open' | 'done'>([[start.id, 'open']]);
-  const path: string[] = [start.id];
-  const edges: string[][] = [[...new Set(contentRefs(start).map((r) => r.id))]];
-  const next: number[] = [0];
-  while (path.length && loops.length < MAX_LOOPS) {
-    const top = path.length - 1;
-    if (next[top] >= edges[top].length) {
-      state.set(path[top], 'done');
-      path.pop(); edges.pop(); next.pop();
-      continue;
+  const state = new Map<string, 'open' | 'done'>();
+  for (const root of all.values()) {
+    if (state.has(root.id)) continue;
+    state.set(root.id, 'open');
+    const path = [root.id];
+    const edges = [edgesOf(root)];
+    const next = [0];
+    while (path.length && loops.length < MAX_LOOPS) {
+      const top = path.length - 1;
+      if (next[top] >= edges[top].length) {
+        state.set(path[top], 'done');
+        path.pop(); edges.pop(); next.pop();
+        continue;
+      }
+      const id = edges[top][next[top]++];
+      const seen = state.get(id);
+      if (seen === 'open') loops.push(path.slice(path.indexOf(id)));
+      if (seen) continue;
+      state.set(id, 'open');
+      path.push(id);
+      edges.push(edgesOf(all.get(id)!));
+      next.push(0);
     }
-    const id = edges[top][next[top]++];
-    const seen = state.get(id);
-    if (seen === 'open') loops.push(path.slice(path.indexOf(id)));
-    if (seen) continue;
-    const node = get(id);
-    if (!node) continue;
-    state.set(id, 'open');
-    path.push(id);
-    edges.push([...new Set(contentRefs(node).map((r) => r.id))]);
-    next.push(0);
   }
   return loops;
 }
@@ -292,7 +350,7 @@ function loopMessage(loop: string[]): string {
     : `${quote(loop[0])} grants itself`;
 }
 
-function check(c: Content, lookup: (id: string) => Content | undefined): ContentError[] {
+function check(c: Content, lookup: Lookup): ContentError[] {
   const errors: ContentError[] = [];
   const get = (id: string) => (id === c.id ? c : lookup(id));
   const refs = contentRefs(c);
@@ -302,6 +360,10 @@ function check(c: Content, lookup: (id: string) => Content | undefined): Content
     if (!target) errors.push({ path: r.path, message: `${quote(r.id)} does not exist` });
     else if (r.table && !target.table) errors.push({ path: r.path, message: `${quote(r.id)} is not a table` });
   }
+
+  c.item?.properties.forEach((id, i) => {
+    if (!get(id)) errors.push({ path: `item.properties[${i}]`, message: `${quote(id)} does not exist` });
+  });
 
   const formulas: [string, string | undefined][] = [
     ['table.formula', c.table?.formula], ['spell.formula', c.spell?.formula],
@@ -347,7 +409,7 @@ function check(c: Content, lookup: (id: string) => Content | undefined): Content
 /** Checks a content a player (or the importer) wants to save. The messages are shown to players. */
 export function validateContent(
   input: unknown,
-  lookup: (id: string) => Content | undefined,
+  lookup: Lookup,
 ): ValidationResult {
   const problem = sizeProblem(input);
   if (problem) return fail('', problem);
