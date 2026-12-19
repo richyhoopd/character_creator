@@ -44,7 +44,7 @@ describe('describe', () => {
     ['talent', 'Destined', 'A bonus to ability checks, attack rolls, spellcasting checks, damage and spell damage, but only at certain times. Comes with the Seer class.'],
     ['talent', 'Upgrade Destined Die', 'A bigger destined die. Rolled as a talent by the Seer.'],
     ['talent', 'Backstab', 'Extra damage dice that grow with level, but only at certain times. Comes with the Thief class.'],
-    ['talent', 'Thievery', 'Advantage on some ability checks. Comes with the Thief class.'],
+    ['talent', 'Thievery', 'Advantage on ability checks, but only at certain times. Comes with the Thief class.'],
     ['talent', 'Necrotic Reap', 'A special ability. The app changes no numbers for it, so agree with the game master on how it works. Comes with the Grave Warden class.'],
     ['talent', 'Extra Die on Elixir Use', 'It does what its name says. The app does not count it, so remember it when you play. Rolled as a talent by the Plague Doctor.'],
     ['talent', 'Petrifying Gaze', 'It has a limited number of uses before a rest. Comes with the Basilisk Warrior class.'],

@@ -310,6 +310,10 @@ describe('effects', () => {
     for (const c of core.contents) for (const e of c.effects ?? []) expect(e.when).not.toBe('');
   });
 
+  it('Thievery gives advantage only on the tasks its text lists, which the player switches on', () => {
+    expect(named('Thievery').effects).toEqual([{ key: 'roll.stat.advantage.all', op: 'add', value: 1, when: expect.stringContaining('Climbing') }]);
+  });
+
   it('a player choice is {choice} with what to choose', () => {
     expect(named('Weapon Mastery').effects!.every((e) => e.key.endsWith('.{choice}') && e.chooseFor === 'weapon')).toBe(true);
     expect(named('Armor Mastery').effects![0]).toMatchObject({ key: 'attributes.ac.{choice}', chooseFor: 'armor' });

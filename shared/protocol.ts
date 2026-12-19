@@ -210,7 +210,7 @@ export type ActiveEffect = {
 };
 /**
  * `me` is there for everybody with a seat. A host without one gets the rest. `effects`: the ones on me. `casting`: the
- * ones I made, on anybody. The sheet already counts `effects`. `summary`: once the session has ended.
+ * ones I made, on anybody. `due`: the focus checks I owe before my next turn ends; `pending` may be one of them. The sheet already counts `effects`. `summary`: once the session has ended.
  */
 export type SessionView = {
   session: { id: string; code: string; status: string };
@@ -218,6 +218,7 @@ export type SessionView = {
   me?: {
     participantId: string; character: CharacterData; sheet: Sheet; state: SessionState; effects: ActiveEffect[]; casting: ActiveEffect[];
     pending?: { actionId: string; step: Step };
+    due?: { actionId: string; step: Step; spellId: string }[];
   };
   log: { at: string; text: string }[];
   summary?: SessionSummary;

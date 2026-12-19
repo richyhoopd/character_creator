@@ -121,6 +121,7 @@ function Ended({ view, hero }: { view: SessionView; hero?: string }) {
   );
 }
 
+type Due = NonNullable<Me['due']>[number];
 let doings = 0;
 /** My hero in the game. One action at a time takes the screen; everything else is here. */
 function Game({ hero, view, me, table, host }: { hero: string; view: SessionView; me: Me; table: Table; host: boolean }) {
@@ -130,8 +131,8 @@ function Game({ hero, view, me, table, host }: { hero: string; view: SessionView
   const [names, setNames] = useState<string[]>([]);
   const [open, setOpen] = useState<'table' | { change: Change } | null>(null);
 
-  // What the server was waiting for when this phone went away, or a focus check at the end of the turn.
-  const pending = me.pending && !left.includes(me.pending.actionId) ? me.pending : undefined;
+  // What the server was waiting for when this phone went away. A focus check waits for the player instead: others play meanwhile.
+  const pending = me.pending && ![...left, ...(me.due ?? []).map((d) => d.actionId)].includes(me.pending.actionId) ? me.pending : undefined;
   const up = me.state.status === 'up';
   useEffect(() => {
     if (pending && !doing && up) setDoing({ key: ++doings, pending });
@@ -151,7 +152,7 @@ function Game({ hero, view, me, table, host }: { hero: string; view: SessionView
   }
   const act = (a: Act) => { table.clearNews(); setDoing({ key: ++doings, act: a }); };
   return (
-    <Main {...{ hero, view, me, table, act }} onFocusDue={() => setLeft([])}
+    <Main {...{ hero, view, me, table, act }} keepFocus={(due) => { table.clearNews(); setDoing({ key: ++doings, pending: due }); }}
       open={{ table: () => setOpen('table'), hp: () => setOpen({ change: hp }),
         luck: () => setOpen({ change: { title: 'Luck', fields: [{ key: 'luck', label: 'Luck', now: state.luck }], less: 'Spend', more: 'Add', start: '1' } }),
         coins: () => setOpen({ change: { title: 'Coins', fields: [{ key: 'gp', label: 'Gold', now: c.gp }, { key: 'sp', label: 'Silver', now: c.sp }, { key: 'cp', label: 'Copper', now: c.cp }], less: 'Spend', more: 'Add' } }),
@@ -187,8 +188,8 @@ function useMinutes(on: boolean) {
   return (endsAt: string) => Math.ceil((Date.parse(endsAt) - now) / 60_000);
 }
 
-function Main({ hero, view, me, table, act, open, hpMax, onFocusDue, children }: {
-  hero: string; view: SessionView; me: Me; table: Table; act: (a: Act) => void; hpMax: number; onFocusDue: () => void; children: ReactNode;
+function Main({ hero, view, me, table, act, open, hpMax, keepFocus, children }: {
+  hero: string; view: SessionView; me: Me; table: Table; act: (a: Act) => void; hpMax: number; keepFocus: (due: Due) => void; children: ReactNode;
   open: Record<'table' | 'hp' | 'luck' | 'coins' | 'xp', () => void>;
 }) {
   const { character: c, sheet, state } = me;
@@ -205,8 +206,8 @@ function Main({ hero, view, me, table, act, open, hpMax, onFocusDue, children }:
   const tell = (sent: Promise<unknown>) => {
     setProblem(null);
     return sent.catch((e: unknown) => {
-      if (e instanceof ApiError && e.code === 'FOCUS_DUE') onFocusDue();
       setProblem(messageOf(e));
+      if (e instanceof ApiError && e.code === 'FOCUS_DUE') window.scrollTo(0, 0);
     });
   };
   const endTurn = () => { setBusy(true); table.clearNews(); void tell(say('turn:end', { actionId: newActionId() })).finally(() => setBusy(false)); };
@@ -235,6 +236,9 @@ function Main({ hero, view, me, table, act, open, hpMax, onFocusDue, children }:
       </li>
     );
   };
+  const due = me.due ?? [];
+  // They appear at the top, and the button that ends the turn is at the bottom of a long screen.
+  useEffect(() => { if (due.length) window.scrollTo(0, 0); }, [due.length]);
   const others = me.casting.filter((e) => !me.effects.some((x) => x.id === e.id));
   const loose = state.lights.filter((l) => !acts.lights.some((x) => x.id === l.itemId));
   const remaining = (endsAt: string) => { const m = minutes(endsAt); return m > 0 ? `Burns ${m} more ${m === 1 ? 'minute' : 'minutes'}` : 'Burnt out'; };
@@ -244,6 +248,17 @@ function Main({ hero, view, me, table, act, open, hpMax, onFocusDue, children }:
       foot={<Button look="main" grow busy={busy} disabled={!online} onClick={endTurn}>End my turn</Button>}>
       <Notices table={table} />
       {problem && <Notice kind="error">{problem}</Notice>}
+      {due.length > 0 && (
+        <ul className="rows" aria-label="Before your next turn ends">
+          {due.map((d) => {
+            const spell = lookup.get(d.spellId);
+            return (
+              <li key={d.actionId}><Row title={`Keep focus on ${spell?.name ?? 'your spell'}`} note="Roll before your next turn ends" picture={spell ?? { id: '', kind: 'spell' }}
+                onClick={online ? () => keepFocus(d) : undefined} /></li>
+            );
+          })}
+        </ul>
+      )}
       <div className="play">
         <div className="play-side">
           <section className="play-now" aria-label="You now">

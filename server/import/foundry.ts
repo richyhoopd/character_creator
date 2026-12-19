@@ -18,12 +18,14 @@ export type Warning = { id: string; name: string; reason: string; detail?: strin
 
 /** With `spell-targets.ts`, the only place in the app where one specific entry may be named, always by ID. */
 const OVERRIDES: {
-  grants: Record<string, Grant[]>; lightNeeds: Record<string, string>; shieldProperty: string; thrownProperty: string;
+  grants: Record<string, Grant[]>; when: Record<string, string>; lightNeeds: Record<string, string>; shieldProperty: string; thrownProperty: string;
 } = {
   grants: {
     // Human "Ambitious": the source has only text.
     'shadowdark:DYWFJu5XeazJYc0P': [{ rollOn: 'class-talents', atLevel: 1 }],
   },
+  // Thievery helps with the tasks its text lists. The source gives the advantage to every check.
+  when: { 'shadowdark:TiaXUSTLoJpjfyxD': 'Climbing, sneaking, disguises, traps or delicate work' },
   // Oil burns in a lantern. The source says so only in the text.
   lightNeeds: { 'shadowdark:80bCpXdZcj0Cz1fE': 'shadowdark:lCWOUkVp4N1geMRt' },
   shieldProperty: 'shadowdark:61gM0DuJQwLbIBwu',
@@ -185,7 +187,7 @@ export function mapDocuments(
     const choice = key.includes('REPLACEME');
     return [{
       key: key.replace('REPLACEME', '{choice}'), op, value,
-      ...optional('when', effect.flags?.shadowdark?.situational ? effect.name : undefined),
+      ...optional('when', OVERRIDES.when[entry.id] ?? (effect.flags?.shadowdark?.situational ? effect.name : undefined)),
       ...optional('chooseFor', choice ? chooseFor(key) : undefined),
     } satisfies Effect];
   }

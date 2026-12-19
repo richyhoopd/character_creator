@@ -5,7 +5,7 @@ import { evaluate, type EvalContext } from '../effects';
 import { evalFormula, FormulaError, parseDice } from '../formula';
 import { InvalidInput, NotUsable, type ActionRequest, type RollStep } from './types';
 
-export type Roll = Pick<RollStep, 'dice' | 'bonus' | 'parts' | 'multiplier'>;
+export type Roll = Pick<RollStep, 'dice' | 'bonus' | 'parts' | 'advantage' | 'multiplier'>;
 
 /** Dice that an effect adds to a bonus live only in its parts. */
 const diceIn = (parts: Part[]): Dice[] =>
@@ -13,11 +13,14 @@ const diceIn = (parts: Part[]): Dice[] =>
 
 const keep = (n: number) => ({ keep: n > 0 ? 'high' as const : 'low' as const });
 
+const because = (parts: Part[]) => (parts.length ? { advantage: parts } : {});
+
 /** A d20, or two with advantage or disadvantage. Every source counts once and they cancel out. */
 export function d20(advantageKey: string, bonus: Num, sheet: Sheet, ctx: EvalContext, options: ActionRequest['options']): Roll {
-  const advantage = evaluate(advantageKey, 0, sheet.effects, ctx).value + (options?.advantage ?? 0);
+  const given = evaluate(advantageKey, 0, sheet.effects, ctx);
+  const advantage = given.value + (options?.advantage ?? 0);
   const main: Dice = advantage ? { count: 2, sides: 20, ...keep(advantage) } : { count: 1, sides: 20 };
-  return { dice: [main, ...diceIn(bonus.parts)], bonus: bonus.value, parts: bonus.parts };
+  return { dice: [main, ...diceIn(bonus.parts)], bonus: bonus.value, parts: bonus.parts, ...because(given.parts) };
 }
 
 /** Faces of the d20 that are a critical success and a critical failure. */
@@ -32,7 +35,7 @@ const multiplierOf = (parts: Part[]) =>
 
 /** Damage or healing dice: advantage on the first die, and more dice on a critical. The bonus never grows. */
 export function damageRoll(prefix: string, dice: Dice[], bonus: Num, critical: boolean, sheet: Sheet, ctx: EvalContext): Roll {
-  const advantage = evaluate(`${prefix}.damage-advantage`, 0, sheet.effects, ctx).value;
+  const { value: advantage, parts: given } = evaluate(`${prefix}.damage-advantage`, 0, sheet.effects, ctx);
   const [lead, ...rest] = dice;
   const own: Dice[] = lead && advantage && !lead.keep
     ? [{ count: 2, sides: lead.sides, ...keep(advantage) }, ...(lead.count > 1 ? [{ ...lead, count: lead.count - 1 }] : []), ...rest]
@@ -42,7 +45,7 @@ export function damageRoll(prefix: string, dice: Dice[], bonus: Num, critical: b
   return {
     // Dice that keep one of several are repeated as a group, or the extra ones would be thrown away.
     dice: own.flatMap((d) => (d.keep ? Array<Dice>(times).fill(d) : [{ ...d, count: d.count * times }])),
-    bonus: bonus.value, parts: bonus.parts, ...(multiplier !== 1 && { multiplier }),
+    bonus: bonus.value, parts: bonus.parts, ...(own !== dice && because(given)), ...(multiplier !== 1 && { multiplier }),
   };
 }
 

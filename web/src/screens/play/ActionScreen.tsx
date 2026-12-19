@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, Crown, HeartPulse, Minus, Skull, Swords, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ActionInput, ActionRequest, Step, TargetRef } from '../../../../shared/engine/actions/types';
+import type { ActionInput, ActionRequest, RollStep, Step, TargetRef } from '../../../../shared/engine/actions/types';
 import type { SessionView } from '../../../../shared/protocol';
 import { ApiError, messageOf } from '../../api';
 import { newActionId } from '../../socket';
@@ -129,7 +129,7 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
 
   return (
     <Screen title={title} narrow top
-      end={(!focus || done) && <IconButton label="Close" icon={<X size={24} aria-hidden />} onClick={close} />}
+      end={<IconButton label="Close" icon={<X size={24} aria-hidden />} onClick={close} />}
       foot={done ? (
         <div className="actions">
           {act?.request.type === 'use-item' && <Button grow icon={<HeartPulse size={20} aria-hidden />} onClick={() => { close(); onHp(); }}>Change HP</Button>}
@@ -179,6 +179,7 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
             <div className="play-roll-head">
               <div><h2>{step.title}</h2>{!!(rolled && chosen.length) && <p className="quiet">{act?.against ? 'Against' : 'On'} {spelled(chosen)}</p>}
                 {step.dc !== undefined && <p className="quiet">You need {step.dc} or more</p>}
+                {step.advantage && <p className="quiet">{helpOf(step)}</p>}
                 {!!step.multiplier && step.multiplier > 1 && <p className="quiet">The dice count ×{step.multiplier}</p>}</div>
               {(step.bonus !== 0 || step.parts.length > 0) && <NumberWithParts label="Bonus" bonus num={{ value: step.bonus, parts: step.parts }} />}
             </div>
@@ -201,6 +202,15 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
       {step?.type === 'done' && <Outcome summary={step.summary} whom={chosen} picture={act?.picture} />}
     </Screen>
   );
+}
+
+/** Who gives two dice, or why there is only one. */
+function helpOf({ advantage = [], dice }: RollStep) {
+  const from = (word: string, sign: 1 | -1) => {
+    const names = [...new Set(advantage.filter((p) => Number(p.value) * sign > 0).map((p) => p.label))];
+    return names.length ? [`${word} from ${spelled(names)}.`] : [];
+  };
+  return [...from('Advantage', 1), ...from('Disadvantage', -1), ...(dice[0]?.keep ? [] : ['Cancelled out.'])].join(' ');
 }
 
 /** `15. Say: "15 to hit."`: the number large, and the words to say larger than the rest. */
