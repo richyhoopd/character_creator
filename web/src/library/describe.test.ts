@@ -2,8 +2,9 @@ import type { Content } from '../../../shared/content';
 import { SEE_BOOK } from '../../../shared/content';
 import { importedEntries } from '../../../scripts/pictures/check';
 import { entry } from '../test/server';
-import { describe as say, explain } from './describe';
+import { describe as say, explain, gist } from './describe';
 import { lookupOver } from './lookup';
+import { isGear } from './words';
 
 const blank = (importedEntries() as Content[]).map((c) => ({ ...c, text: '' }));
 const lookup = lookupOver(blank);
@@ -18,6 +19,13 @@ describe('describe', () => {
     expect(bad).toEqual([]);
   });
 
+  it('has one line for every spell, also when its text stays in the book', () => {
+    const spells = blank.filter((c) => c.spell);
+    const bad = spells.map((c) => gist({ ...c, text: SEE_BOOK }, lookup)).filter((line) => line.length < 10 || line.includes(SEE_BOOK));
+    expect(spells.length).toBeGreaterThan(50);
+    expect(bad).toEqual([]);
+  });
+
   it('never reads the text', () => {
     const noisy = lookupOver(blank.map((c) => ({ ...c, text: 'SECRET' })));
     expect(blank.filter((c) => say({ ...c, text: 'SECRET' }, noisy) !== say(c, lookup))).toEqual([]);
@@ -25,6 +33,15 @@ describe('describe', () => {
 
   const weapon = (over: object) => entry('x:1', 'Blade', { kind: 'weapon', item: { costCp: 1000, slots: { used: 2, perSlot: 1, freeCarry: 0 }, properties: [], weapon: { melee: true, ranged: false, range: 'close', ...over } } as Content['item'] });
   const none = lookupOver([]);
+
+  it('takes a weapon without weight or price for a claw, unless it is magic or a player made it', () => {
+    const claw = weapon({});
+    claw.item = { ...claw.item!, costCp: 0, slots: { used: 0, perSlot: 1, freeCarry: 0 } };
+    expect(isGear(claw)).toBe(false);
+    expect(isGear({ ...claw, source: 'custom' })).toBe(true);
+    expect(isGear({ ...claw, item: { ...claw.item, magic: true } })).toBe(true);
+    expect(isGear(weapon({}))).toBe(true);
+  });
 
   it('tells how hard a weapon hits', () => {
     expect(say(weapon({ oneHanded: 'd8', twoHanded: 'd10' }), none)).toMatch(/^Hits for d8 in one hand or d10 in two\./);

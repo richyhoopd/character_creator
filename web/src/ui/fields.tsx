@@ -44,6 +44,29 @@ export function TextArea({ value, onChange, placeholder, ...field }: Text & { pl
   );
 }
 
+/** A name, shown whole however long it is. One that was only suggested is replaced by typing; the cross empties it. */
+export function NameField({ value, onChange, suggested, error, maxLength }: {
+  value: string; onChange: (value: string) => void; suggested?: string; error?: string; maxLength: number;
+}) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  /** The tap that gives it the focus also puts the caret somewhere, so the selection waits for it. */
+  const entered = useRef(false);
+  const whole = () => { if (value && value === suggested) box.current?.select(); };
+  return (
+    <Framed label="Name" error={error}>
+      {(a) => (
+        <div className="name-field">
+          <textarea {...a} ref={box} className="input" rows={1} maxLength={maxLength} autoComplete="off" enterKeyHint="done" value={value}
+            onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!e.nativeEvent.isComposing) e.currentTarget.blur(); } }}
+            onFocus={() => { entered.current = true; whole(); }} onClick={() => { if (entered.current) whole(); entered.current = false; }} />
+          {value && <IconButton label="Empty the name" icon={<X size={20} aria-hidden />} onClick={() => { onChange(''); box.current?.focus(); }} />}
+        </div>
+      )}
+    </Framed>
+  );
+}
+
 export type Option = { value: string; label: string; group?: string };
 
 /** `placeholder` is shown while nothing is chosen; with `clearable` it can be chosen again. */

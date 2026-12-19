@@ -1,4 +1,4 @@
-import { Dices } from 'lucide-react';
+import { WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { Ability } from '../../../../shared/content';
 import { ABILITIES } from '../../../../shared/engine/build';
@@ -36,7 +36,7 @@ export function Abilities({ hero: { id, character: c, sheet }, busy, only, act, 
   }
   return frame(
     <div className="actions">
-      <Button icon={<Dices size={20} aria-hidden />} busy={busy} onClick={() => save(rollAbilities(fair), true)}>Surprise me</Button>
+      <Button icon={<WandSparkles size={20} aria-hidden />} busy={busy} onClick={() => save(rollAbilities(fair), true)}>Surprise me</Button>
       <Button look="main" grow disabled={busy} onClick={next}>{only ? 'Done' : 'Next'}</Button>
     </div>,
     <div className="stack">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { CharacterView } from '../../../../shared/protocol';
 import { markSaved } from '../../library/saved';
 import { useLibrary } from '../../library/store';
@@ -47,7 +47,8 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
   };
   const played = !!hero?.played;
   useEffect(() => { if (played) go(home, { replace: true }); }, [played, home]);
-  useEffect(() => {
+  // With the screen, not after it: a quick tap would otherwise meet the effect of the screen before, and stay on this step.
+  useLayoutEffect(() => {
     if (problem && !canRetry) moving.current = false;
     if (!moving.current || !hero || busy || problem) return;
     moving.current = false;

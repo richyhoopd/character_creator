@@ -69,6 +69,8 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   /** What the last change did, until the next one. */
   const [did, setDid] = useState<{ got: string; made?: boolean } | { rolled: string } | null>(null);
   const [making, setMaking] = useState<string | null>(null);
+  /** A thing made at this table, opened to change it, and the item of the hero it was opened from. */
+  const [changing, setChanging] = useState<{ content: string; item: string } | null>(null);
   const [saved, setSaved] = useState(() => wasSaved(id));
   useEffect(forgetSaved, []);
 
@@ -134,14 +136,14 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       case 'alignment': return (
         <Sheet title="Alignment" onClose={close}>
           <ul className="rows">
-            {ALIGNMENTS.map((a) => <li key={a.value}><Row title={a.label} picture={a.picture} pressed={c.alignment === a.value} end={c.alignment === a.value ? <Check size={20} aria-hidden /> : null} onClick={() => set(() => api.characters.update(id, { alignment: a.value }))} /></li>)}
+            {ALIGNMENTS.map((a) => <li key={a.value}><Row title={a.label} note={a.note} picture={a.picture} pressed={c.alignment === a.value} end={c.alignment === a.value ? <Check size={20} aria-hidden /> : null} onClick={() => set(() => api.characters.update(id, { alignment: a.value }))} /></li>)}
           </ul>
         </Sheet>
       );
       case 'coins': return <CoinsSheet hero={hero} onClose={close} onSet={set} />;
       case 'xp': return <XpSheet hero={hero} onClose={close} onSet={set} />;
       case 'slots': return <SlotsSheet c={c} room={sheet.slots} onClose={close} />;
-      case 'add': return <AddItem onClose={close} onWork={(work, got) => { set(work); setDid({ got }); }} />;
+      case 'add': return <AddItem onClose={close} onMake={() => setOpen({ part: 'make' })} onWork={(work, got) => { set(work); setDid({ got }); }} />;
       case 'make': return (
         <Sheet title="What do you want to make?" onClose={close}>
           <p>{`Magic or not. ${c.name} gets it as soon as you save it.`}</p>
@@ -213,7 +215,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       }
       case 'item': {
         const item = c.inventory.find((i) => i.id === open.id);
-        return item && <ItemSheet key={item.id} item={item} hero={hero} onClose={close} onWork={(work, stay) => set(work, stay)} />;
+        return item && <ItemSheet key={item.id} item={item} hero={hero} onClose={close} onWork={(work, stay) => set(work, stay)} onChange={() => { close(); setChanging({ content: item.contentId, item: item.id }); }} />;
       }
       default: {
         const ability = open.part;
@@ -232,6 +234,11 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
         setDid({ got: content.id, made: true });
       }} />
     );
+  }
+
+  if (changing) {
+    const back = () => { setOpen({ part: 'item', id: changing.item }); setChanging(null); };
+    return <Invent id={changing.content} onClose={back} onDone={() => { back(); void load(); }} />;
   }
 
   const got = did && 'got' in did && !busy ? lastOf(c, did.got) : undefined;

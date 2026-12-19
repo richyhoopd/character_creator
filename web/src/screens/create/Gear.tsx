@@ -1,4 +1,4 @@
-import { Dices, Minus, Plus } from 'lucide-react';
+import { Minus, Plus, WandSparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Content } from '../../../../shared/content';
 import type { OwnedItem } from '../../../../shared/engine/build';
@@ -137,7 +137,7 @@ function Shop({ hero: { id, character: c }, busy, only, act, frame }: StepProps)
 
   return frame(
     <div className="actions">
-      <Button icon={<Dices size={20} aria-hidden />} disabled={busy} onClick={surprise}>Surprise me</Button>
+      <Button icon={<WandSparkles size={20} aria-hidden />} disabled={busy} onClick={surprise}>Surprise me</Button>
       <Button look="main" grow busy={busy} onClick={take}>Take this gear</Button>
     </div>,
     <>

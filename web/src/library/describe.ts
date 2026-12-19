@@ -177,6 +177,13 @@ class Writer {
   // ---- By kind ----
 
   private spell(s: SpellBlock): string[] {
+    const lists = s.lists.map((l) => plain(l).toLowerCase());
+    return [...this.cast(s), `A tier ${s.tier} ${lists.length ? `${either(lists, 'and')} ` : ''}spell`,
+      ...(s.alignment ? [`Only ${s.alignment} casters can learn it`] : [])];
+  }
+
+  /** What casting it does, without who can learn it. */
+  cast(s: SpellBlock): string[] {
     const dice = s.formula && roll(s.formula);
     const whom = onWhom(s);
     const applied = effectsOf(s.applies ?? [], this.name);
@@ -188,12 +195,9 @@ class Writer {
     const both = s.outcome !== 'none' && (applied.length || linked.length) ? either([...applied, ...linked], 'and') : undefined;
     const critical = effectsOf(s.criticalApplies ?? [], this.name);
     const time = lasts(s.duration);
-    const lists = s.lists.map((l) => plain(l).toLowerCase());
     return [does, ...(both ? [both] : []),
       time ? `It lasts ${time}` : '',
-      ...(critical.length ? [`On a critical success: ${either(critical.map(lower), 'and')}`] : []),
-      `A tier ${s.tier} ${lists.length ? `${either(lists, 'and')} ` : ''}spell`,
-      ...(s.alignment ? [`Only ${s.alignment} casters can learn it`] : [])];
+      ...(critical.length ? [`On a critical success: ${either(critical.map(lower), 'and')}`] : [])];
   }
 
   private item(i: ItemBlock): string[] {
@@ -448,6 +452,21 @@ class Writer {
 export function describe(c: Content, lookup: Lookup, owned = false): string {
   const said = new Writer(c, lookup, owned).write();
   return c.text.includes(SEE_BOOK) ? `${said} ${SEE_BOOK}` : said;
+}
+
+const GIST = 140;
+
+/** What it does in one short line, to choose between entries: how its own text starts, or else what its numbers say. */
+export function gist(c: Content, lookup: Lookup): string {
+  if (c.text && !c.text.includes(SEE_BOOK)) {
+    const text = c.text.trim().replace(/\s+/g, ' ');
+    const first = /^.{20,}?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+    // A short first sentence often only says when. The next one says what.
+    const two = first.length < 70 ? /^[.!?]?\s.+?[.!?](?=\s|$)/.exec(text.slice(first.length))?.[0] ?? '' : '';
+    const said = first.length + two.length <= GIST ? first + two : first;
+    return said.length > GIST ? `${said.slice(0, GIST).replace(/[\s,;:]+\S*$/, '')}…` : said;
+  }
+  return c.spell ? sentences(new Writer(c, lookup).cast(c.spell).filter(Boolean)) : describe({ ...c, text: '' }, lookup, true);
 }
 
 /** What an opened entry says: its text, or else its description. Both when the text leaves the rules to the book. */

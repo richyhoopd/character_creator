@@ -4,7 +4,7 @@ import { rollAbilities } from '../../../shared/engine/level';
 import type { CharacterSummary } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
 import { go, to } from '../route';
-import { Button, IconButton } from '../ui/Button';
+import { Button } from '../ui/Button';
 import { fair } from '../ui/DiceInput';
 import { Empty, Loading, Notice } from '../ui/feedback';
 import { Picture } from '../ui/Picture';
@@ -78,8 +78,8 @@ export function Characters() {
   return (
     <Screen title="Characters" narrow
       end={<>
-        <a className="btn btn-quiet btn-icon" href={to(['library'])} aria-label="Library"><BookOpen aria-hidden /></a>
-        <IconButton label="Account" icon={<User />} onClick={() => setAccount(true)} />
+        <a className="worded" href={to(['library'])}><BookOpen size={24} aria-hidden /><span>Library</span></a>
+        <button type="button" className="worded" onClick={() => setAccount(true)}><User size={24} aria-hidden /><span>Account</span></button>
       </>}
       foot={heroes?.length ? (
         <div className="actions ways-foot">
@@ -109,6 +109,7 @@ export function Characters() {
           <Row title={place ? `Back to table ${place.code}` : 'Play at a table'} note={place ? 'The session goes on' : 'Join your friends, or open one'}
             picture={{ id: '', kind: 'table' }} href={place ? address(place) : to(['table'])} />
           {place && <Row title="Another table" picture={{ id: '', kind: 'table' }} href={to(['table'])} />}
+          <Row title="Make your own things" note="Weapons, spells, classes" picture={{ id: '', kind: 'weapon' }} href={to(['new'])} />
         </nav>
       )}
       {account && <AccountSheet onClose={() => setAccount(false)} />}

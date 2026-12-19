@@ -11,16 +11,17 @@ import { GrantSheet } from '../../editor/GrantForm';
 import { dieOptions, Plainly } from '../../editor/parts';
 import { inside, inWords, type FieldProblem } from '../../editor/problems';
 import { missing, type Missing } from '../../editor/ready';
+import { gist } from '../../library/describe';
 import { BLOCKS, merge, type Block, type Draft, type Question } from '../../library/merge';
 import { markSaved } from '../../library/saved';
 import { inUse, useLibrary } from '../../library/store';
-import { BLOCK, describeBlock, describeEffect, describeGrant, kindName, shortNote, type NameOf } from '../../library/words';
+import { BLOCK, describeBlock, describeEffect, describeGrant, kindName, type NameOf } from '../../library/words';
 import { ownPicture, pictureFor } from '../../pictures/pictures';
 import { go, to } from '../../route';
 import { Button, IconButton } from '../../ui/Button';
 import { ContentPicker } from '../../ui/ContentPicker';
 import { Notice } from '../../ui/feedback';
-import { Choice, FieldError, TextArea, TextField } from '../../ui/fields';
+import { Choice, FieldError, NameField, TextArea } from '../../ui/fields';
 import { Picture } from '../../ui/Picture';
 import { PicturePicker } from '../../ui/PicturePicker';
 import { Row } from '../../ui/Row';
@@ -36,6 +37,10 @@ import { followers, HANDS, handsOf, itemOf, REACH, reachOf, saidAlready, withHan
 const RULES = ['finesse', 'thrown', 'two-handed'];
 /** A copy has another id, so it carries the picture with it. */
 const withPicture = (draft: Draft, picture: string | undefined): Draft => (picture ? { ...draft, picture } : draft);
+/** An item that changes is no longer what the words of the old one say. What the app knows of it is always told. */
+const copyOf = (origin: Content): Draft => withPicture({
+  ...draftOf(origin), name: `${origin.name} copy`, ...(origin.item && !origin.text.includes(SEE_BOOK) && { text: '' }),
+}, ownPicture(origin));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const dice = (own: string | undefined) => (own && !dieOptions.some((o) => o.value === own) ? [...dieOptions, { value: own, label: own }] : dieOptions);
 const without = <T,>(list: T[], i: number) => list.filter((_, at) => at !== i);
@@ -63,7 +68,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
   const saved = entry?.content;
   const published = saved && !entry?.draft ? saved : undefined;
   // What the card starts from. It stays while the screen is open, also if the library loads again behind it.
-  const [base] = useState<Draft>(() => (saved ? draftOf(saved) : origin ? withPicture({ ...draftOf(origin), name: `${origin.name} copy` }, ownPicture(origin)) : startDraft(kind)));
+  const [base] = useState<Draft>(() => (saved ? draftOf(saved) : origin ? copyOf(origin) : startDraft(kind)));
   const [kept] = useState(() => readDraft(account.id, slot));
   const [basis] = useState(() => (kept && readBasis(account.id, slot)) || JSON.stringify(base));
   const [draft, setDraft] = useState<Draft>(kept ?? base);
@@ -98,7 +103,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
     const first = problems[0] && document.getElementById(`block-${problems[0].path.match(/^\w+/)?.[0]}`);
     if (!first) return;
     first.scrollIntoView({ block: 'start' });
-    first.querySelector<HTMLElement>('h2, input')?.focus({ preventScroll: true });
+    first.querySelector<HTMLElement>('h2, input, textarea')?.focus({ preventScroll: true });
   }, [problems.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const own = id ?? 'custom:draft';
@@ -241,12 +246,17 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
     close();
   };
   const onItem = weaponly ? 'weapon' as const : draft.item && ('item' as const);
-  const power = (key: string, title: string, note: string | undefined, open: (() => void) | undefined, remove: () => void, errors: FieldProblem[]) => (
+  const power = (key: string, title: string, of: Content | undefined, open: (() => void) | undefined, remove: () => void, errors: FieldProblem[]) => (
     <li key={key}>
-      <div className="edit-row"><Row title={title} note={note} onClick={open} /><IconButton label={`Remove ${title}`} icon={<X size={20} aria-hidden />} onClick={remove} /></div>
+      <div className="edit-row"><Row title={title} note={of && gist(of, library.lookup)} picture={of ?? { id: '', kind: 'talent' }} onClick={open} /><IconButton label={`Remove ${title}`} icon={<X size={20} aria-hidden />} onClick={remove} /></div>
       {errors.map((p) => <FieldError key={p.message}>{p.message}</FieldError>)}
     </li>
   );
+  /** Some powers come twice under one name: on the thing itself, and for whoever uses it. */
+  const powerNote = (c: Content) => [
+    c.spell ? `Tier ${c.spell.tier} spell` : c.kind === 'property' ? 'On the item' : draft.item || weaponly ? 'For who uses it' : kindName(c.kind),
+    gist(c, library.lookup),
+  ].join(': ');
   const anyPower = properties.length + (draft.effects?.length ?? 0) + (draft.grants?.length ?? 0) > 0;
 
   const plainCard = (
@@ -270,16 +280,16 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
           <h2 id="special">Anything special?</h2>
           {anyPower && (
             <ul className="rows">
-              {properties.map(({ ref, i }) => power(`p${i}`, name(ref), library.get(ref) && shortNote(library.get(ref)!.content, true), undefined,
+              {properties.map(({ ref, i }) => power(`p${i}`, name(ref), library.get(ref)?.content, undefined,
                 () => { setGone({ block: 'item', before: draft.item, text: name(ref) }); update({ item: { ...draft.item!, properties: without(draft.item!.properties, i) } }, 'item'); }, []))}
               {(draft.effects ?? []).map((e, i) => power(`e${i}`, describeEffect(e, name), undefined, () => setSheet({ effect: i }), () => changeBlock('effects')(without(draft.effects!, i), describeEffect(e, name)), inside(problems, `effects[${i}]`)))}
-              {(draft.grants ?? []).map((g, i) => power(`g${i}`, describeGrant(g, name), 'ref' in g && library.get(g.ref) ? shortNote(library.get(g.ref)!.content) : undefined, () => setSheet({ grant: i }), () => changeBlock('grants')(without(draft.grants!, i), describeGrant(g, name)), inside(problems, `grants[${i}]`)))}
+              {(draft.grants ?? []).map((g, i) => power(`g${i}`, describeGrant(g, name), 'ref' in g ? library.get(g.ref)?.content : undefined, () => setSheet({ grant: i }), () => changeBlock('grants')(without(draft.grants!, i), describeGrant(g, name)), inside(problems, `grants[${i}]`)))}
             </ul>
           )}
           {weaponly && noteOf('item')}{noteOf('effects')}{noteOf('grants')}
           <div className="actions actions-wrap">
-            <Button icon={<Plus size={20} aria-hidden />} onClick={() => setSheet('power')}>Add a power</Button>
-            <Button icon={<Sparkles size={20} aria-hidden />} onClick={() => setSheet('sentence')}>Make a new one</Button>
+            <Button icon={<Plus size={20} aria-hidden />} onClick={() => setSheet('power')}>Pick a power</Button>
+            <Button icon={<Sparkles size={20} aria-hidden />} onClick={() => setSheet('sentence')}>Make a new power</Button>
           </div>
         </section>
       )}
@@ -305,7 +315,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
           : fixable ? <Notice kind="error" actions={<Button onClick={() => fix(fixable)}>{fixable.fix!.label}</Button>}>{fixable.message}</Notice>
             : <p role="status" className="foot-problem">Not saved yet: {problems.length === 1 ? 'one thing needs' : `${problems.length} things need`} another look.</p>}</div>}
         <div className="actions">
-          {!published && <Button busy={saving === 'keep'} onClick={() => void send('keep')}>Keep for later</Button>}
+          {!published && <Button busy={saving === 'keep'} onClick={() => void send('keep')}>Finish later</Button>}
           <Button look="main" grow busy={saving === 'save'} onClick={() => void send('save')}>Save</Button>
         </div>
       </>}>
@@ -318,10 +328,11 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
             <button type="button" className="invent-picture" aria-label="Choose a picture" onClick={() => setSheet('picture')}>
               <Picture of={{ ...draft, id: own }} size="card" /><span className="invent-change"><ImagePlus size={20} aria-hidden /></span>
             </button>
-            <div id="block-name"><TextField label="Name" value={draft.name} maxLength={200} onChange={(v) => update({ name: v }, 'name')} error={problems.find((p) => p.path === 'name')?.message} autoComplete="off" /></div>
+            <div id="block-name"><NameField value={draft.name} suggested={origin && !saved ? base.name : undefined} maxLength={200} onChange={(v) => update({ name: v }, 'name')} error={problems.find((p) => p.path === 'name')?.message} /></div>
           </div>
           {rule && slug(draft.name) !== rule && <Notice>The {rule} rule only works on a property called exactly “{(saved ?? origin)!.name}”.</Notice>}
           <TextArea label="What it says" placeholder={origin?.text === SEE_BOOK ? 'Your book has the rest of the rule.' : undefined} value={draft.text} onChange={(v) => update({ text: v }, 'text')} />
+          {origin?.item && origin.text && !base.text && !draft.text && <div><Button look="quiet" onClick={() => update({ text: origin.text }, 'text')}>{`Use the words of ${origin.name}`}</Button></div>}
         </div>
         <div className="stack">
           {!advanced && plainCard}
@@ -351,7 +362,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
         </Sheet>
       )}
       {block && draft[block.block] !== undefined && <PartEditor block={block.block} draft={draft} change={changeBlock(block.block)} name={name} problems={inside(problems, block.block)} note={noteOf(block.block)} onDone={closePart} onRemove={ALWAYS[draft.kind] === block.block ? undefined : takePart} onClose={closePart} />}
-      {sheet === 'power' && <ContentPicker title="Add a power" kinds={draft.item || weaponly ? ['property', 'talent', 'class-ability', 'spell'] : ['talent', 'class-ability', 'spell']} filter={(e) => e.content.id !== own} onPick={addPower} onClose={close} />}
+      {sheet === 'power' && <ContentPicker title="Pick a power" note={powerNote} kinds={draft.item || weaponly ? ['property', 'talent', 'class-ability', 'spell'] : ['talent', 'class-ability', 'spell']} filter={(e) => e.content.id !== own} onPick={addPower} onClose={close} />}
       <Plainly value={true}>
         {inSentence && <PowerSentence key={effectAt ?? 'new'} value={stored} onWeapon={weaponly} onDone={setEffect(effectAt)} onMore={() => setSheet('other')} onClose={close} />}
         {((stored && !inSentence) || sheet === 'other') && <EffectSheet value={stored} name={name} onItem={onItem} onDone={setEffect(effectAt)} onClose={close} />}

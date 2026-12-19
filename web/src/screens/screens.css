@@ -78,7 +78,7 @@ a.chip { text-decoration: none; }
 .invent { display: grid; gap: var(--space-24); align-items: start; }
 .invent > * { min-width: 0; }
 .invent-head { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--space-16); align-items: center; }
-.invent-head .input { font: 700 var(--text-25)/1.2 var(--title); }
+.invent-head .input { font: 700 var(--text-21)/1.2 var(--title); }
 .invent-picture { position: relative; padding: 0; border: 0; border-radius: var(--radius); background: var(--stone); color: var(--bone); cursor: pointer; overflow: hidden; }
 .invent-picture .picture { width: 100%; height: auto; aspect-ratio: 1; }
 .invent-change { position: absolute; right: 6px; bottom: 6px; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 8px; background: var(--cave); }
@@ -89,7 +89,7 @@ a.chip { text-decoration: none; }
 .part-label { color: var(--ash); font-size: var(--text-14); }
 .part-value { font-weight: 600; overflow-wrap: anywhere; }
 .part-empty { color: var(--ochre); font-weight: 600; }
-.invent textarea.input { min-height: 5.5rem; }
+.invent .field:not(:has(.name-field)) textarea.input { min-height: 5.5rem; }
 .slim:empty { display: none; }
 .say { font-size: var(--text-21); line-height: 2.6; word-spacing: 0.15em; }
 .say-pick { min-height: 44px; max-width: 100%; appearance: none; padding: 0 var(--space-32) 0 var(--space-12); border: 0; border-radius: var(--radius); background: var(--ledge-lit) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23e9a93c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right var(--space-12) center; color: var(--ochre); font: inherit; font-weight: 700; line-height: 1.2; cursor: pointer; margin: 0 var(--space-4) 0 0; }
@@ -202,6 +202,9 @@ a.chip { text-decoration: none; }
 .spread-one:disabled:not([aria-pressed='true']) { opacity: 0.6; }
 /* A long list keeps its button in reach, clear of the main action. */
 .several-use { position: sticky; bottom: calc(3.75rem + var(--safe-bottom)); z-index: 1; display: grid; padding-block: var(--space-8) var(--space-16); background: var(--ledge); }
+/* A row that is tapped or focused stops clear of both. */
+.asked .rows:has(+ .several-use) > li, .asked .rows:has(+ .several-use) .row-link { scroll-margin-bottom: calc(9.5rem + var(--safe-bottom)); }
+.asked .readable > .worded { background: var(--ledge-lit); }
 .screen:not(:has(.screen-foot)) .several-use { bottom: 0; padding-bottom: calc(var(--space-16) + var(--safe-bottom)); }
 
 .purse .notice { padding: var(--space-8) 0 0; background: none; }
