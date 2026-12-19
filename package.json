@@ -16,6 +16,7 @@
     "content:fetch": "bash scripts/fetch-content.sh",
     "content:import": "tsx scripts/import-content.ts",
     "pictures:icons": "tsx scripts/pictures/icons.ts",
+    "pictures:art": "tsx scripts/pictures/art.ts",
     "pictures:check": "tsx scripts/pictures/check.ts",
     "pictures:sheets": "tsx scripts/pictures/contact-sheet.ts"
   },
@@ -46,6 +47,7 @@
     "concurrently": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "jsdom": "^31.3.0",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

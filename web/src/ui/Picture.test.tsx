@@ -39,6 +39,7 @@ describe('Picture', () => {
   it('lets an illustration fill its square, and gives an icon a ground', () => {
     const { container, rerender } = render(<Picture of={{ id: 'x', kind: 'class', picture: 'art/t4-test' }} size="hero" />);
     expect(img(container)).toHaveAttribute('src', '/pictures/art/t4-test.webp');
+    expect(img(container)).not.toHaveClass('picture-icon');
     expect(img(container)).toHaveAttribute('width');
     expect(img(container)).toHaveAttribute('height');
     expect(img(container)).not.toHaveClass('picture-icon');

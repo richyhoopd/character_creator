@@ -1,7 +1,9 @@
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { importedEntries, pictureProblems, PICTURES_DIR, readJson, type Credit } from '../../scripts/pictures/check';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { importedEntries, MAX_BYTES, pictureProblems, PICTURES_DIR, readArtSources, readJson, sharingProblems, sourceProblems, type ArtSource, type Credit } from '../../scripts/pictures/check';
+import { kindPicture, picturedKinds } from '../../web/src/pictures/pictures';
 
 const map = () => readJson<Record<string, string>>('map');
 const credits = () => readJson<Record<string, Credit>>('credits');
@@ -23,7 +25,7 @@ describe('pictureProblems', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   const ids = () => Object.keys(map());
-  const first = () => Object.values(map())[0];
+  const first = () => Object.values(map()).find((p) => p.startsWith('icons/'))!;
   const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${body}</svg>`;
   const problemsWith = (body: string) => {
     writeFileSync(join(dir, `${first()}.svg`), svg(body));
@@ -61,5 +63,137 @@ describe('pictureProblems', () => {
     ['a background rect', '<rect width="512" height="512"/>'],
   ])('reports an icon with %s', (_, body) => {
     expect(problemsWith(body)).toHaveLength(1);
+  });
+});
+
+const source = (over: Partial<ArtSource> = {}): ArtSource => ({
+  id: 'art/x', entries: ['shadowdark:a'], page: 'https://commons.wikimedia.org/wiki/File:X.jpg', file: 'https://upload.wikimedia.org/x.jpg',
+  local: 'x.jpg', title: 'X', artist: 'A. Painter', died: 1918, published: 1905, licence: 'Public domain',
+  crop: { x: 0.1, y: 0.1, size: 0.5 }, ...over,
+});
+
+describe('sourceProblems', () => {
+  const problems = (over: Partial<ArtSource>) => sourceProblems([source(over)]);
+
+  it('accepts public domain or CC0, an artist dead before 1944 and a work published before 1931', () => {
+    expect(problems({})).toEqual([]);
+    expect(problems({ licence: 'CC0' })).toEqual([]);
+    expect(problems({ licence: 'Public Domain Mark', died: 1943, published: 1930 })).toEqual([]);
+  });
+
+  it('rejects any other licence, a late death and a late publication', () => {
+    expect(problems({ licence: 'CC BY-SA 4.0' })).toHaveLength(1);
+    expect(problems({ licence: '' })).toHaveLength(1);
+    expect(problems({ died: 1944 })).toHaveLength(1);
+    expect(problems({ published: 1931 })).toHaveLength(1);
+  });
+
+  it('lets only an explicitly anonymous work, published before 1850, skip the death year', () => {
+    expect(problems({ died: null, anonymous: true, published: 1841 })).toEqual([]);
+    expect(problems({ died: null, anonymous: true, published: 1850 })).toHaveLength(1);
+    expect(problems({ died: null, published: 1841 })).toHaveLength(1);
+    expect(problems({ died: null, anonymous: false, published: 1841 })).toHaveLength(1);
+  });
+
+  it('judges an uncertain year by its latest year', () => {
+    expect(problems({ published: [1600, 1699] })).toEqual([]);
+    expect(problems({ published: [1900, 1931] })).toHaveLength(1);
+    expect(problems({ published: [1700, 1600] })).toHaveLength(1);
+  });
+
+  it('wants every field, a page and a file on https, and a crop inside the picture', () => {
+    expect(problems({ title: ' ' })).toHaveLength(1);
+    expect(problems({ page: 'http://example.org/x' })).toHaveLength(1);
+    expect(problems({ crop: { x: 0.6, y: 0, size: 0.5 } })).toHaveLength(1);
+    expect(problems({ crop: { x: 0, y: 0, size: 0 } })).toHaveLength(1);
+  });
+
+  it('names the picture each problem belongs to', () => {
+    expect(problems({ died: 1950 })[0]).toMatch(/^art\/x /);
+  });
+});
+
+describe('sharingProblems', () => {
+  const kinds: Record<string, string> = { c1: 'class', c2: 'class', a1: 'ancestry', d1: 'deity', p1: 'patron', b1: 'background', b2: 'background', b3: 'background', b4: 'background' };
+  const run = (...pictures: string[][]) => sharingProblems(pictures.map((entries, i) => source({ id: `art/p${i}`, entries })), (id) => kinds[id]);
+
+  it('lets up to three backgrounds share a picture', () => {
+    expect(run(['b1', 'b2', 'b3'], ['c1'])).toEqual([]);
+  });
+
+  it('refuses a fourth background', () => {
+    expect(run(['b1', 'b2', 'b3', 'b4'])).toHaveLength(1);
+  });
+
+  it.each([['class', ['c1', 'c2']], ['class and ancestry', ['c1', 'a1']], ['deity and background', ['d1', 'b1']], ['patron and background', ['p1', 'b1']], ['ancestry and background', ['a1', 'b1']]])(
+    'refuses %s sharing',
+    (_, entries) => expect(run(entries as string[])).toHaveLength(1),
+  );
+
+  it('refuses an entry that has two pictures, and an unknown entry', () => {
+    expect(run(['c1'], ['c1'])).toHaveLength(1);
+    expect(run(['nobody'])).toHaveLength(1);
+  });
+});
+
+describe('the illustrations', () => {
+  const sources = readArtSources();
+  const entries = importedEntries();
+  const kindOf = new Map(entries.map((e) => [e.id, e.kind]));
+
+  it('pass the rules on licence and dates', () => {
+    expect(sources.length).toBeGreaterThan(100);
+    expect(sourceProblems(sources)).toEqual([]);
+  });
+
+  it('give each class, ancestry, deity and patron its own picture, and a background at most three to share', () => {
+    expect(sharingProblems(sources, (id) => kindOf.get(id))).toEqual([]);
+    const covered = new Set(sources.flatMap((s) => s.entries));
+    const missing = entries.filter((e) => ['class', 'ancestry', 'deity', 'patron', 'background'].includes(e.kind) && !covered.has(e.id));
+    expect(missing.map((e) => e.id)).toEqual([]);
+  });
+
+  it('are what map.json and credits.json say, in files under the size limit', () => {
+    const map = readJson<Record<string, string>>('map');
+    const credits = readJson<Record<string, Credit>>('credits');
+    for (const s of sources) {
+      for (const id of s.entries) expect(map[id]).toBe(s.id);
+      expect(credits[s.id]).toMatchObject({ title: s.title, author: s.artist, source: s.page });
+      expect(credits[s.id].year).toMatch(/^\d{4}(–\d{4})?$/);
+      const file = join(PICTURES_DIR, `${s.id}.webp`);
+      expect(existsSync(file)).toBe(true);
+      expect(statSync(file).size).toBeLessThan(MAX_BYTES);
+    }
+    expect(credits['art/lady-justice'].year).toBe('1600–1699');
+    expect(readFileSync(join(PICTURES_DIR, 'art/plague-doctor.webp')).subarray(8, 12).toString()).toBe('WEBP');
+  });
+});
+
+describe('a picture for every kind', () => {
+  it('has a working default for each kind the importer makes', () => {
+    const kinds = [...new Set(importedEntries().map((e) => e.kind))];
+    expect(kinds.length).toBeGreaterThan(10);
+    for (const kind of kinds) {
+      expect(picturedKinds, kind).toContain(kind);
+      expect(existsSync(join(PICTURES_DIR, `${kindPicture(kind)}.svg`)), kind).toBe(true);
+    }
+  });
+});
+
+describe('pictureProblems on illustrations', () => {
+  it('reports a file over the size limit and a credit with no year', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pictures-'));
+    try {
+      cpSync(PICTURES_DIR, dir, { recursive: true });
+      const id = Object.values(readJson<Record<string, string>>('map')).find((p) => p.startsWith('art/'))!;
+      writeFileSync(join(dir, `${id}.webp`), Buffer.alloc(MAX_BYTES + 1));
+      const credits = readJson<Record<string, Credit>>('credits');
+      const { year: _year, ...noYear } = credits[id];
+      const ids = Object.keys(readJson<Record<string, string>>('map'));
+      expect(pictureProblems(ids, readJson('map'), { ...credits, [id]: noYear as Credit }, dir).sort())
+        .toEqual([`${id} has no complete credit`, `${id} is over the size limit`].sort());
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -1,4 +1,879 @@
 {
+ "art/alley-crone": {
+  "title": "Grimm illustration",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:024_Grimm%27s_Fairy_Tales.jpg",
+  "licence": "Public domain"
+ },
+ "art/angel-with-chain": {
+  "title": "And I Saw an Angel Coming Down from Heaven",
+  "author": "Odilon Redon",
+  "year": "1899",
+  "source": "https://www.clevelandart.org/art/1926.140.9",
+  "licence": "CC0"
+ },
+ "art/armed-guard": {
+  "title": "Knight in a doorway",
+  "author": "Henry Justice Ford",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_color_plate_facing_page_077.jpg",
+  "licence": "Public domain"
+ },
+ "art/arrested-witch": {
+  "title": "Arresting a witch",
+  "author": "Howard Pyle",
+  "year": "1883",
+  "source": "https://commons.wikimedia.org/wiki/File:ArrestingAWitch-Pyle.jpg",
+  "licence": "Public domain"
+ },
+ "art/arthurian-knight": {
+  "title": "Sir Gawaine",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Sir_Gawaine_the_Son_of_Lot,_King_of_Orkney.JPG",
+  "licence": "Public domain"
+ },
+ "art/ass-headed-weaver": {
+  "title": "Bottom transformed",
+  "author": "Arthur Rackham",
+  "year": "1908",
+  "source": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0111.png",
+  "licence": "Public domain"
+ },
+ "art/baba-yaga": {
+  "title": "Baba Yaga",
+  "author": "Ivan Bilibin",
+  "year": "1900",
+  "source": "https://commons.wikimedia.org/wiki/File:Bilibin._Baba_Yaga.jpg",
+  "licence": "Public domain"
+ },
+ "art/bear-rider": {
+  "title": "The bear and the princess",
+  "author": "John Bauer",
+  "year": "1912",
+  "source": "https://commons.wikimedia.org/wiki/File:Stackars_lilla_Basse!.jpg",
+  "licence": "Public domain"
+ },
+ "art/beggar-traveller": {
+  "title": "King Thrushbeard",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_King_Thrushbeard.jpg",
+  "licence": "Public domain"
+ },
+ "art/black-knight": {
+  "title": "How Beaumains defeated the Red Knight",
+  "author": "Arthur Rackham",
+  "year": "1917",
+  "source": "https://commons.wikimedia.org/wiki/File:317_The_Romance_of_King_Arthur.jpg",
+  "licence": "Public domain"
+ },
+ "art/black-rider": {
+  "title": "Black rider",
+  "author": "Ivan Bilibin",
+  "year": "1900",
+  "source": "https://commons.wikimedia.org/wiki/File:Ivan_Bilibin_024.jpg",
+  "licence": "Public domain"
+ },
+ "art/blacksmiths": {
+  "title": "The Blacksmith",
+  "author": "Jost Amman",
+  "year": "1568",
+  "source": "https://wellcomecollection.org/works/k6nscarv",
+  "licence": "Public Domain Mark"
+ },
+ "art/blackthorn-knight": {
+  "title": "Flora's Feast, Blackthorn",
+  "author": "Walter Crane",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:Flora%27s_feast_-_a_masque_of_flowers_1902_(125867829).jpg",
+  "licence": "Public domain"
+ },
+ "art/boniface": {
+  "title": "Bonifacius",
+  "author": "Emil Doepler",
+  "year": "1905",
+  "source": "https://commons.wikimedia.org/wiki/File:Bonifacius_by_Emil_Doepler.jpg",
+  "licence": "Public domain"
+ },
+ "art/captain-kidd": {
+  "title": "Kidd on the deck of the Adventure Galley",
+  "author": "Howard Pyle",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:Pg_084_-_Kidd_on_the_Deck_of_the_Adventure_Galley.jpg",
+  "licence": "Public domain"
+ },
+ "art/card-players": {
+  "title": "The Card Players",
+  "author": "Louis-Léopold Boilly",
+  "year": "1822",
+  "source": "https://www.metmuseum.org/art/collection/search/394897",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/catskin": {
+  "title": "Catskin",
+  "author": "Arthur Rackham",
+  "year": "1918",
+  "source": "https://commons.wikimedia.org/wiki/File:344_She_went_along,_and_went_along,_and_went_along.jpg",
+  "licence": "Public domain"
+ },
+ "art/ceres": {
+  "title": "The Mocking of Ceres",
+  "author": "Wenceslaus Hollar",
+  "year": "1646",
+  "source": "https://www.metmuseum.org/art/collection/search/360651",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/closed-eyes-fantasy": {
+  "title": "Fantasy",
+  "author": "Hugo Simberg",
+  "year": "1896",
+  "source": "https://commons.wikimedia.org/wiki/File:Hugo_Simberg_-_Fantasy_-_A_II_968-32_-_Finnish_National_Gallery.jpg",
+  "licence": "Public domain"
+ },
+ "art/dark-dancer": {
+  "title": "Sweetheart Roland",
+  "author": "Arthur Rackham",
+  "year": "1916",
+  "source": "https://commons.wikimedia.org/wiki/File:An_Illustration_of_The_Grimm%27s_Fairy_tale_2014-03-13_22-02.jpg",
+  "licence": "Public domain"
+ },
+ "art/dead-dragon": {
+  "title": "The end of the dragon",
+  "author": "Henry Justice Ford",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:Dragon_by_Henry_Justice_Ford.jpg",
+  "licence": "Public domain"
+ },
+ "art/death-and-elder": {
+  "title": "An elderly man taunted by a skeleton",
+  "author": "Tobias Stimmer",
+  "year": "1580",
+  "source": "https://wellcomecollection.org/works/f87kgrd3",
+  "licence": "Public Domain Mark"
+ },
+ "art/doctor-schnabel": {
+  "title": "Der Doctor Schnabel von Rom",
+  "author": "Paul Fuerst",
+  "year": "1656",
+  "source": "https://commons.wikimedia.org/wiki/File:Paul_F%C3%BCrst,_Der_Doctor_Schnabel_von_Rom_(coloured_version).png",
+  "licence": "Public domain"
+ },
+ "art/dragon-fight": {
+  "title": "How Sir Launcelot slew the dragon",
+  "author": "Arthur Rackham",
+  "year": "1917",
+  "source": "https://commons.wikimedia.org/wiki/File:324_The_Romance_of_King_Arthur.jpg",
+  "licence": "Public domain"
+ },
+ "art/dripping-medusa": {
+  "title": "Discomedusae (Kunstformen der Natur)",
+  "author": "Ernst Haeckel",
+  "year": "1904",
+  "source": "https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_88.jpg",
+  "licence": "Public domain"
+ },
+ "art/dwarf-smith": {
+  "title": "Mime at the anvil",
+  "author": "Arthur Rackham",
+  "year": "1911",
+  "source": "https://commons.wikimedia.org/wiki/File:MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_05.jpg",
+  "licence": "Public domain"
+ },
+ "art/enchanted-lady": {
+  "title": "The Lady of ye Lake",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Lady_of_ye_Lake.JPG",
+  "licence": "Public domain"
+ },
+ "art/ermine-queen": {
+  "title": "Queen Guenever",
+  "author": "Arthur Rackham",
+  "year": "1917",
+  "source": "https://commons.wikimedia.org/wiki/File:318_The_Romance_of_King_Arthur.jpg",
+  "licence": "Public domain"
+ },
+ "art/fairy-queen": {
+  "title": "Titania",
+  "author": "Arthur Rackham",
+  "year": "1908",
+  "source": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0065.png",
+  "licence": "Public domain"
+ },
+ "art/falconer": {
+  "title": "The Falconer",
+  "author": "Eugène Fromentin",
+  "year": "1864",
+  "source": "https://www.clevelandart.org/art/1973.7",
+  "licence": "CC0"
+ },
+ "art/fallen-angel": {
+  "title": "Satan rising from the burning lake",
+  "author": "Gustave Doré",
+  "year": "1866",
+  "source": "https://commons.wikimedia.org/wiki/File:Paradise_Lost_2.jpg",
+  "licence": "Public domain"
+ },
+ "art/father-time": {
+  "title": "December",
+  "author": "Giuseppe Maria Mitelli",
+  "year": "1691",
+  "source": "https://commons.wikimedia.org/wiki/File:Mitelli_-_Decembre_(1691).jpg",
+  "licence": "Public domain"
+ },
+ "art/fisherman": {
+  "title": "The Fisherman",
+  "author": "Jost Amman",
+  "year": "1568",
+  "source": "https://wellcomecollection.org/works/zzndnw5h",
+  "licence": "Public Domain Mark"
+ },
+ "art/forest-archers": {
+  "title": "Archers in the greenwood",
+  "author": "Henry Justice Ford",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_138.png",
+  "licence": "Public domain"
+ },
+ "art/forest-stalker": {
+  "title": "Forest troll",
+  "author": "Theodor Kittelsen",
+  "year": "1900",
+  "source": "https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Det_rusler_og_tusler_rasler_og_tasler,_1900_(Creepy,_Crawly,_Rustling,_Bustling).jpg",
+  "licence": "Public domain"
+ },
+ "art/freya": {
+  "title": "Freyja and Svipdag",
+  "author": "John Bauer",
+  "year": "1911",
+  "source": "https://commons.wikimedia.org/wiki/File:Freyja_and_Svipdag_-_John_Bauer.jpg",
+  "licence": "Public domain"
+ },
+ "art/giant-club": {
+  "title": "Grettir or Gawain seizes the giant's club",
+  "author": "Henry Justice Ford",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_230.png",
+  "licence": "Public domain"
+ },
+ "art/gladiators": {
+  "title": "Two gladiators fighting in front of an arch",
+  "author": "Master of the Die",
+  "year": "1560",
+  "source": "https://www.metmuseum.org/art/collection/search/396431",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/goldsmith": {
+  "title": "The Goldsmith",
+  "author": "Rembrandt van Rijn",
+  "year": "1655",
+  "source": "https://www.metmuseum.org/art/collection/search/392048",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/gravedigger": {
+  "title": "A gravedigger in a churchyard",
+  "author": "Hubert-François Gravelot",
+  "year": "1738",
+  "source": "https://wellcomecollection.org/works/j2vf6bru",
+  "licence": "Public Domain Mark"
+ },
+ "art/griffin": {
+  "title": "The Griffin",
+  "author": "Martin Schongauer",
+  "year": "1485",
+  "source": "https://www.clevelandart.org/art/1926.466",
+  "licence": "CC0"
+ },
+ "art/hag-of-the-mill": {
+  "title": "The Hag of the Mill",
+  "author": "Arthur Rackham",
+  "year": "1920",
+  "source": "https://commons.wikimedia.org/wiki/File:11_The_Hag_of_the_Mill_was_a_bony,_thin_pole_of_a_hag_with_odd_feet.jpg",
+  "licence": "Public domain"
+ },
+ "art/headsman": {
+  "title": "Beul met zwaard",
+  "author": "Willem de Famars Testas",
+  "year": "1896",
+  "source": "https://commons.wikimedia.org/wiki/File:Beul_met_zwaard,_RP-P-OB-19.904.jpg",
+  "licence": "CC0"
+ },
+ "art/heimdall": {
+  "title": "Heimdall on the bridge of heaven",
+  "author": "Emil Doepler",
+  "year": "1905",
+  "source": "https://commons.wikimedia.org/wiki/File:Heimdall_an_der_Himmelsbr%C3%BCcke.jpg",
+  "licence": "Public domain"
+ },
+ "art/hill-king": {
+  "title": "The mountain king",
+  "author": "John Bauer",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:King_of_the_hill_by_John_Bauer_1909.jpg",
+  "licence": "Public domain"
+ },
+ "art/hooded-profile": {
+  "title": "Head of a Bearded Man Wearing a Hood in Profile",
+  "author": "Cavaliere d'Arpino",
+  "year": "1638",
+  "source": "https://www.metmuseum.org/art/collection/search/372087",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/hungry-giant": {
+  "title": "English Fairy Tales giant",
+  "author": "Arthur Rackham",
+  "year": "1918",
+  "source": "https://commons.wikimedia.org/wiki/File:Jack_and_the_Beanstalk_Giant_-_Project_Gutenberg_eText_17034.jpg",
+  "licence": "Public domain"
+ },
+ "art/hunter-in-snow": {
+  "title": "Hunter in the snow",
+  "author": "Arthur Rackham",
+  "year": "1917",
+  "source": "https://commons.wikimedia.org/wiki/File:328_The_Romance_of_King_Arthur.jpg",
+  "licence": "Public domain"
+ },
+ "art/jabberwock": {
+  "title": "The Jabberwock",
+  "author": "John Tenniel",
+  "year": "1871",
+  "source": "https://commons.wikimedia.org/wiki/File:TheJabberwocky.png",
+  "licence": "Public domain"
+ },
+ "art/king-arthur": {
+  "title": "King Arthur",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_King_Arthur_of_Britain.JPG",
+  "licence": "Public domain"
+ },
+ "art/knife-grinder": {
+  "title": "Gagne petit",
+  "author": "Simon François Ravenet",
+  "year": "1750",
+  "source": "https://www.metmuseum.org/art/collection/search/413905",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/knight-death": {
+  "title": "Knight, Death, and the Devil",
+  "author": "Albrecht Dürer",
+  "year": "1513",
+  "source": "https://www.clevelandart.org/art/1965.231",
+  "licence": "CC0"
+ },
+ "art/lady-among-trees": {
+  "title": "The Lady Guinevere",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Lady_Guinevere.JPG",
+  "licence": "Public domain"
+ },
+ "art/lady-and-lion": {
+  "title": "The lady and the lion",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_The_Lady_and_the_Lion.jpg",
+  "licence": "Public domain"
+ },
+ "art/lady-justice": {
+  "title": "Justice",
+  "author": "Thomas Jenner",
+  "year": "1600–1699",
+  "source": "https://wellcomecollection.org/works/h8kcwwgy",
+  "licence": "Public Domain Mark"
+ },
+ "art/lamp-ghost": {
+  "title": "Ghost and Oil Lamp",
+  "author": "Tani Bun'ichi",
+  "year": "1810",
+  "source": "https://www.clevelandart.org/art/1992.71",
+  "licence": "CC0"
+ },
+ "art/last-arrow": {
+  "title": "Robin Hood shoots his last arrow",
+  "author": "Henry Justice Ford",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_354.png",
+  "licence": "Public domain"
+ },
+ "art/leviathan": {
+  "title": "The leviathan",
+  "author": "Arthur Rackham",
+  "year": "1908",
+  "source": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0073.png",
+  "licence": "Public domain"
+ },
+ "art/lion-on-watch": {
+  "title": "Lion on the Watch",
+  "author": "Jean-Léon Gérôme",
+  "year": "1885",
+  "source": "https://www.clevelandart.org/art/1945.25",
+  "licence": "CC0"
+ },
+ "art/little-prisoner": {
+  "title": "The Little Prisoner",
+  "author": "Francisco de Goya",
+  "year": "1815",
+  "source": "https://www.clevelandart.org/art/2005.280",
+  "licence": "CC0"
+ },
+ "art/loki": {
+  "title": "Loki finds Gullveig's heart",
+  "author": "John Bauer",
+  "year": "1911",
+  "source": "https://commons.wikimedia.org/wiki/File:Loki_finds_Gullveigs_Heart_-_John_Bauer.jpg",
+  "licence": "Public domain"
+ },
+ "art/lost-mind": {
+  "title": "The Lost Mind",
+  "author": "Elihu Vedder",
+  "year": "1865",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Lost_Mind_MET_CT_41524.jpg",
+  "licence": "CC0"
+ },
+ "art/lute-player": {
+  "title": "I sing of death",
+  "author": "Howard Pyle",
+  "year": "1907",
+  "source": "https://commons.wikimedia.org/wiki/File:P50,_Harper%27s_Magazine,_1907--The_Rat_Trap.jpg",
+  "licence": "Public domain"
+ },
+ "art/man-in-reeds": {
+  "title": "Grimm illustration",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:040_Grimm%27s_Fairy_Tales.jpg",
+  "licence": "Public domain"
+ },
+ "art/man-on-heath": {
+  "title": "Grimm illustration",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:022_Grimm%27s_Fairy_Tales.jpg",
+  "licence": "Public domain"
+ },
+ "art/marooned": {
+  "title": "Marooned",
+  "author": "Howard Pyle",
+  "year": "1887",
+  "source": "https://commons.wikimedia.org/wiki/File:Pg_026_-_Marooned.jpg",
+  "licence": "Public domain"
+ },
+ "art/merchant": {
+  "title": "The Merchant",
+  "author": "Jost Amman",
+  "year": "1568",
+  "source": "https://wellcomecollection.org/works/mwnd2r3b",
+  "licence": "Public Domain Mark"
+ },
+ "art/merlin-oak": {
+  "title": "Merlin under the oak",
+  "author": "Gustave Doré",
+  "year": "1868",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_10.jpg",
+  "licence": "Public domain"
+ },
+ "art/merlin-reading": {
+  "title": "Merlin",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Enchanter_Merlin.JPG",
+  "licence": "Public domain"
+ },
+ "art/merlin-secrets": {
+  "title": "Merlin and the book of secrets",
+  "author": "Gustave Doré",
+  "year": "1868",
+  "source": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_15.jpg",
+  "licence": "Public domain"
+ },
+ "art/mock-turtle": {
+  "title": "The Mock Turtle",
+  "author": "John Tenniel",
+  "year": "1865",
+  "source": "https://commons.wikimedia.org/wiki/File:Alice_par_John_Tenniel_34.png",
+  "licence": "Public domain"
+ },
+ "art/morgana": {
+  "title": "Queen Morgana le Fey",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Queen_Morgana_le_Fey.JPG",
+  "licence": "Public domain"
+ },
+ "art/mountain-troll": {
+  "title": "An old mountain troll",
+  "author": "John Bauer",
+  "year": "1904",
+  "source": "https://commons.wikimedia.org/wiki/File:Ett_gammalt_bergtroll.jpg",
+  "licence": "Public domain"
+ },
+ "art/mushroom-girl": {
+  "title": "A girl gathering mushrooms",
+  "author": "Richard Westall",
+  "year": "1802",
+  "source": "https://wellcomecollection.org/works/z3nszc26",
+  "licence": "Public Domain Mark"
+ },
+ "art/odin": {
+  "title": "Odin in the hall",
+  "author": "Emil Doepler",
+  "year": "1905",
+  "source": "https://commons.wikimedia.org/wiki/File:Odin_in_der_Halle_Wolsungs_by_Emil_Doepler.jpg",
+  "licence": "Public domain"
+ },
+ "art/old-mariner": {
+  "title": "The mariner goes away alone",
+  "author": "Gustave Doré",
+  "year": "1866",
+  "source": "https://commons.wikimedia.org/wiki/File:Der_Alte_Matrose_b_38.jpg",
+  "licence": "Public domain"
+ },
+ "art/orpheus": {
+  "title": "Orpheus Charming the Animals",
+  "author": "Marcantonio Raimondi",
+  "year": "1505",
+  "source": "https://www.clevelandart.org/art/1930.579",
+  "licence": "CC0"
+ },
+ "art/plague-doctor": {
+  "title": "Dress worn at the plague of Nimeguen",
+  "author": "Anonymous",
+  "year": "1841",
+  "source": "https://commons.wikimedia.org/wiki/File:Plague_Doctor_(The_Mirror_of_literature,_1841).png",
+  "licence": "Public domain"
+ },
+ "art/princess-and-trolls": {
+  "title": "Princess and trolls",
+  "author": "John Bauer",
+  "year": "1913",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Bauer_-_The_Princess_and_the_Trolls_-_Google_Art_Project.jpg",
+  "licence": "Public domain"
+ },
+ "art/puck-piping": {
+  "title": "Puck",
+  "author": "Arthur Rackham",
+  "year": "1908",
+  "source": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0125.png",
+  "licence": "Public domain"
+ },
+ "art/rat-thief": {
+  "title": "Samuel Whiskers with the butter",
+  "author": "Beatrix Potter",
+  "year": "1908",
+  "source": "https://commons.wikimedia.org/wiki/File:MrRat-butter.jpg",
+  "licence": "Public domain"
+ },
+ "art/reading-goblin": {
+  "title": "Goblin with a book",
+  "author": "Arthur Rackham",
+  "year": "1916",
+  "source": "https://commons.wikimedia.org/wiki/File:Allies_Fairy_Book-012.jpg",
+  "licence": "Public domain"
+ },
+ "art/reading-hermit": {
+  "title": "The hermit reading in a book",
+  "author": "Carl Spitzweg",
+  "year": "1833",
+  "source": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_(1808-1885)_-_Der_Eremit_(Einsiedler_in_einem_Buch_lesend)_(Lesender_Einsiedler)_-_1147_-_F%C3%BChrermuseum.jpg",
+  "licence": "Public domain"
+ },
+ "art/robbers": {
+  "title": "Grimm illustration",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:035_Grimm%27s_Fairy_Tales.jpg",
+  "licence": "Public domain"
+ },
+ "art/rumpelstiltskin": {
+  "title": "Rumpelstiltskin or kin",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:025_Grimm%27s_Fairy_Tales.jpg",
+  "licence": "Public domain"
+ },
+ "art/rune-casting": {
+  "title": "Losungen",
+  "author": "Emil Doepler",
+  "year": "1905",
+  "source": "https://commons.wikimedia.org/wiki/File:Losungen_by_Emil_Doepler.jpg",
+  "licence": "Public domain"
+ },
+ "art/saint-michael": {
+  "title": "The Archangel Michael Piercing the Dragon",
+  "author": "Martin Schongauer",
+  "year": "1475",
+  "source": "https://www.clevelandart.org/art/1952.99",
+  "licence": "CC0"
+ },
+ "art/satan-brooding": {
+  "title": "Satan brooding",
+  "author": "Gustave Doré",
+  "year": "1866",
+  "source": "https://commons.wikimedia.org/wiki/File:GustaveDoreParadiseLostSatanProfile.jpg",
+  "licence": "Public domain"
+ },
+ "art/satan-horde": {
+  "title": "Satan raises his host",
+  "author": "Gustave Doré",
+  "year": "1866",
+  "source": "https://commons.wikimedia.org/wiki/File:Paradise_Lost_3.jpg",
+  "licence": "Public domain"
+ },
+ "art/satyr-ivy": {
+  "title": "Satyr Mask with Hooked Horns and an Ivy Wreath",
+  "author": "François Chauveau",
+  "year": "1645",
+  "source": "https://www.metmuseum.org/art/collection/search/425537",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/satyr-oak": {
+  "title": "Satyr Mask with an Indented Snout and a Wreath of Oak Leaves",
+  "author": "François Chauveau",
+  "year": "1645",
+  "source": "https://www.metmuseum.org/art/collection/search/425529",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/satyr-right": {
+  "title": "Satyr Mask with a Crown of Ivy, Facing Right",
+  "author": "François Chauveau",
+  "year": "1645",
+  "source": "https://www.metmuseum.org/art/collection/search/425527",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/satyr-wild": {
+  "title": "Satyr Mask with a Laurel Wreath Draped Over the Horns",
+  "author": "François Chauveau",
+  "year": "1645",
+  "source": "https://www.metmuseum.org/art/collection/search/425532",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/scholar-window": {
+  "title": "The Satraps",
+  "author": "Howard Pyle",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:P694,_Harper%27s_Magazine_1909--The_Satraps.jpg",
+  "licence": "Public domain"
+ },
+ "art/scowling-king": {
+  "title": "Uther-Pendragon",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Uther-Pendragon.JPG",
+  "licence": "Public domain"
+ },
+ "art/sea-rover": {
+  "title": "The Norseman",
+  "author": "Walter Crane",
+  "year": "1893",
+  "source": "https://commons.wikimedia.org/wiki/File:Walter_Crane-Columbia%27s_Courtship-The_Norseman.jpg",
+  "licence": "Public domain"
+ },
+ "art/serpent-slayer": {
+  "title": "Knight fighting a serpent",
+  "author": "Henry Justice Ford",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_082.png",
+  "licence": "Public domain"
+ },
+ "art/shepherdess": {
+  "title": "Seated Shepherdess",
+  "author": "Jean-François Millet",
+  "year": "1875",
+  "source": "https://www.metmuseum.org/art/collection/search/371528",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/ship-carpenters": {
+  "title": "The Carpenter",
+  "author": "Jost Amman",
+  "year": "1568",
+  "source": "https://wellcomecollection.org/works/qpy35hp9",
+  "licence": "Public Domain Mark"
+ },
+ "art/skeleton-duel": {
+  "title": "The Knight, from Dance of Death",
+  "author": "Wenceslaus Hollar",
+  "year": "1651",
+  "source": "https://www.metmuseum.org/art/collection/search/361663",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/snake-tamer": {
+  "title": "Serpent drawing",
+  "author": "Francisco Goya",
+  "year": "1826",
+  "source": "https://commons.wikimedia.org/wiki/File:Goya.schlangenb%C3%A4ndiger.JPG",
+  "licence": "Public domain"
+ },
+ "art/sorcerer-with-wand": {
+  "title": "The sorcerer Ismen",
+  "author": "Jacques-Joseph Lecurieux",
+  "year": "1838",
+  "source": "https://wellcomecollection.org/works/wpge7tk7",
+  "licence": "Public Domain Mark"
+ },
+ "art/sower": {
+  "title": "The Sower",
+  "author": "Winslow Homer",
+  "year": "1878",
+  "source": "https://www.clevelandart.org/art/1942.1430",
+  "licence": "CC0"
+ },
+ "art/stargazer": {
+  "title": "The Astrologer",
+  "author": "Carl Spitzweg",
+  "year": "1863",
+  "source": "https://commons.wikimedia.org/wiki/File:Spitzweg_Carl_The_Astrologer@Kunsthalle_Hamburg.JPG",
+  "licence": "Public domain"
+ },
+ "art/stick-carrier": {
+  "title": "Irish Fairy Tales drawing",
+  "author": "Arthur Rackham",
+  "year": "1920",
+  "source": "https://commons.wikimedia.org/wiki/File:Irishfairytales01step_0239bw.jpg",
+  "licence": "Public domain"
+ },
+ "art/sunflower-queen": {
+  "title": "Flora's Feast, Sunflower",
+  "author": "Walter Crane",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:Flora%27s_feast_-_a_masque_of_flowers_1902_(125868169).jpg",
+  "licence": "Public domain"
+ },
+ "art/surgeon": {
+  "title": "The Surgeon",
+  "author": "Lucas van Leyden",
+  "year": "1524",
+  "source": "https://www.clevelandart.org/art/1963.597",
+  "licence": "CC0"
+ },
+ "art/surt": {
+  "title": "Freyr and Surt",
+  "author": "Emil Doepler",
+  "year": "1905",
+  "source": "https://commons.wikimedia.org/wiki/File:Odin_und_Fenriswolf_Freyr_und_Surt.jpg",
+  "licence": "Public domain"
+ },
+ "art/sword-in-stone": {
+  "title": "Arthur draws the sword",
+  "author": "Howard Pyle",
+  "year": "1903",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_How_Arthur_drew_forth_ye_sword.JPG",
+  "licence": "Public domain"
+ },
+ "art/three-minstrels": {
+  "title": "Minstrels",
+  "author": "Henry Shaw",
+  "year": "1843",
+  "source": "https://wellcomecollection.org/works/magz3rgs",
+  "licence": "Public Domain Mark"
+ },
+ "art/tomb-call": {
+  "title": "Awake, Groa",
+  "author": "John Bauer",
+  "year": "1911",
+  "source": "https://commons.wikimedia.org/wiki/File:Awake_Groa_Awake_Mother_-_John_Bauer.jpg",
+  "licence": "Public domain"
+ },
+ "art/tree-hunters": {
+  "title": "Grimm illustration",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:026_Grimm%27s_Fairy_Tales.jpg",
+  "licence": "Public domain"
+ },
+ "art/tree-woman": {
+  "title": "The old woman in the wood",
+  "author": "Arthur Rackham",
+  "year": "1917",
+  "source": "https://commons.wikimedia.org/wiki/File:Suddenly_the_branches_twined_round_her_and_turned_into_two_arms.jpg",
+  "licence": "Public domain"
+ },
+ "art/troll-and-witch": {
+  "title": "Witch and troll",
+  "author": "John Bauer",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:Witch_and_troll_by_John_Bauer_1909.jpg",
+  "licence": "Public domain"
+ },
+ "art/tulip-bearer": {
+  "title": "Flora's Feast, Tulip",
+  "author": "Walter Crane",
+  "year": "1902",
+  "source": "https://commons.wikimedia.org/wiki/File:Flora%27s_feast_-_a_masque_of_flowers_1902_(125867850).jpg",
+  "licence": "Public domain"
+ },
+ "art/two-friars": {
+  "title": "Irish Fairy Tales drawing",
+  "author": "Arthur Rackham",
+  "year": "1920",
+  "source": "https://commons.wikimedia.org/wiki/File:Irishfairytales01step_0372bw.jpg",
+  "licence": "Public domain"
+ },
+ "art/valkyrie-rider": {
+  "title": "Valkyrien",
+  "author": "Peter Nicolai Arbo",
+  "year": "1869",
+  "source": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_Valkyrjen_-_Nasjonalmuseet_-_NG.M.00259.jpg",
+  "licence": "Public domain"
+ },
+ "art/veiled-fungus": {
+  "title": "Basimycetes (Kunstformen der Natur)",
+  "author": "Ernst Haeckel",
+  "year": "1904",
+  "source": "https://commons.wikimedia.org/wiki/File:Haeckel_Basimycetes.jpg",
+  "licence": "Public domain"
+ },
+ "art/wanderer-staff": {
+  "title": "The Wanderer",
+  "author": "Arthur Rackham",
+  "year": "1911",
+  "source": "https://commons.wikimedia.org/wiki/File:MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_11.jpg",
+  "licence": "Public domain"
+ },
+ "art/water-elder": {
+  "title": "Undine, tenth illustration",
+  "author": "Arthur Rackham",
+  "year": "1909",
+  "source": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_1909_Undine_(10_of_15).jpg",
+  "licence": "Public domain"
+ },
+ "art/water-sprite": {
+  "title": "The Water Sprite",
+  "author": "Theodor Kittelsen",
+  "year": "1904",
+  "source": "https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_The_Water_Sprite_-_NG.M.00863_-_National_Museum_of_Art,_Architecture_and_Design.jpg",
+  "licence": "Public domain"
+ },
+ "art/witch-under-tree": {
+  "title": "Tree of mine! O tree of mine!",
+  "author": "Arthur Rackham",
+  "year": "1918",
+  "source": "https://commons.wikimedia.org/wiki/File:337_-Tree_of_mine!_O_tree_of_mine!_Have_you_seen_my_naughty_little_maid--.jpg",
+  "licence": "Public domain"
+ },
+ "art/wolf-guard": {
+  "title": "I saw a wolf standing guard",
+  "author": "J. J. Grandville",
+  "year": "1842",
+  "source": "https://commons.wikimedia.org/wiki/File:I_saw_a_wolf_standing_guard_from_Scenes_from_the_Private_and_Public_Life_of_Animals_MET_DP887699.jpg",
+  "licence": "CC0"
+ },
+ "art/wolf-howl": {
+  "title": "Wolf, from Various Animals",
+  "author": "Stefano della Bella",
+  "year": "1641",
+  "source": "https://www.metmuseum.org/art/collection/search/377372",
+  "licence": "Public Domain (Met Open Access, CC0)"
+ },
+ "art/wood-spirits": {
+  "title": "Study for \"In the Woods, Evening\"",
+  "author": "Alexandre Séon",
+  "year": "1894",
+  "source": "https://www.clevelandart.org/art/2019.77",
+  "licence": "CC0"
+ },
  "icons/acid": {
   "title": "Acid",
   "author": "Sbed",
@@ -87,12 +962,6 @@
   "title": "Archer",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/archer.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/arm-sling": {
-  "title": "Arm sling",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/arm-sling.svg",
   "licence": "CC BY 3.0"
  },
  "icons/armadillo": {
@@ -221,12 +1090,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/battle-axe.svg",
   "licence": "CC BY 3.0"
  },
- "icons/beams-aura": {
-  "title": "Beams aura",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/beams-aura.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/bear-face": {
   "title": "Bear face",
   "author": "Sparker",
@@ -237,12 +1100,6 @@
   "title": "Bear head",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/bear-head.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/beer-horn": {
-  "title": "Beer horn",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/beer-horn.svg",
   "licence": "CC BY 3.0"
  },
  "icons/beer-stein": {
@@ -281,22 +1138,10 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/big-wave.svg",
   "licence": "CC BY 3.0"
  },
- "icons/bindle": {
-  "title": "Bindle",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/bindle.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/black-knight-helm": {
   "title": "Black knight helm",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/black-knight-helm.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/blacksmith": {
-  "title": "Blacksmith",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/blacksmith.svg",
   "licence": "CC BY 3.0"
  },
  "icons/blade-bite": {
@@ -347,12 +1192,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/book-cover.svg",
   "licence": "CC BY 3.0"
  },
- "icons/book-pile": {
-  "title": "Book pile",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/book-pile.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/bookmarklet": {
   "title": "Bookmarklet",
   "author": "Lorc",
@@ -369,12 +1208,6 @@
   "title": "Bow arrow",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/bow-arrow.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/bow-string": {
-  "title": "Bow string",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/bow-string.svg",
   "licence": "CC BY 3.0"
  },
  "icons/bowie-knife": {
@@ -545,12 +1378,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/candle-skull.svg",
   "licence": "CC BY 3.0"
  },
- "icons/candles": {
-  "title": "Candles",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/candles.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/carrion": {
   "title": "Carrion",
   "author": "Lorc",
@@ -641,12 +1468,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lucasms/cloak.svg",
   "licence": "CC BY 3.0"
  },
- "icons/cloak-dagger": {
-  "title": "Cloak dagger",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/cloak-dagger.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/clover": {
   "title": "Clover",
   "author": "Lorc",
@@ -693,18 +1514,6 @@
   "title": "Conversation",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/conversation.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/cornucopia": {
-  "title": "Cornucopia",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/cornucopia.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/cow": {
-  "title": "Cow",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/cow.svg",
   "licence": "CC BY 3.0"
  },
  "icons/cracked-saber": {
@@ -761,12 +1570,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/crowbar.svg",
   "licence": "CC BY 3.0"
  },
- "icons/crown": {
-  "title": "Crown",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/crown.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/crypt-entrance": {
   "title": "Crypt entrance",
   "author": "Delapouite",
@@ -821,12 +1624,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/curvy-knife.svg",
   "licence": "CC BY 3.0"
  },
- "icons/cut-diamond": {
-  "title": "Cut diamond",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/cut-diamond.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/d12": {
   "title": "D12",
   "author": "Skoll",
@@ -845,18 +1642,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/daemon-skull.svg",
   "licence": "CC BY 3.0"
  },
- "icons/daggers": {
-  "title": "Daggers",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/daggers.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/damaged-house": {
-  "title": "Damaged house",
-  "author": "Quoting",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/quoting/damaged-house.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/dart": {
   "title": "Dart",
   "author": "Delapouite",
@@ -873,12 +1658,6 @@
   "title": "Death skull",
   "author": "Sbed",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/sbed/death-skull.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/death-zone": {
-  "title": "Death zone",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/death-zone.svg",
   "licence": "CC BY 3.0"
  },
  "icons/deer": {
@@ -903,12 +1682,6 @@
   "title": "Delicate perfume",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/delicate-perfume.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/desert": {
-  "title": "Desert",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/desert.svg",
   "licence": "CC BY 3.0"
  },
  "icons/devil-mask": {
@@ -1145,12 +1918,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/sbed/evil-wings.svg",
   "licence": "CC BY 3.0"
  },
- "icons/executioner-hood": {
-  "title": "Executioner hood",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/executioner-hood.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/explosion-rays": {
   "title": "Explosion rays",
   "author": "Lorc",
@@ -1197,12 +1964,6 @@
   "title": "Fangs",
   "author": "Skoll",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/fangs.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/farmer": {
-  "title": "Farmer",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/farmer.svg",
   "licence": "CC BY 3.0"
  },
  "icons/feather": {
@@ -1275,18 +2036,6 @@
   "title": "Fireball",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/fireball.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/fishing-pole": {
-  "title": "Fishing pole",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/fishing-pole.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/fist": {
-  "title": "Fist",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/fist.svg",
   "licence": "CC BY 3.0"
  },
  "icons/flail": {
@@ -1499,12 +2248,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/grasping-claws.svg",
   "licence": "CC BY 3.0"
  },
- "icons/grim-reaper": {
-  "title": "Grim reaper",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/grim-reaper.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/half-body-crawling": {
   "title": "Half body crawling",
   "author": "Delapouite",
@@ -1551,12 +2294,6 @@
   "title": "Hasty grave",
   "author": "Skoll",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/hasty-grave.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/haunting": {
-  "title": "Haunting",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/haunting.svg",
   "licence": "CC BY 3.0"
  },
  "icons/healing": {
@@ -1623,12 +2360,6 @@
   "title": "Heart shield",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/heart-shield.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/heart-wings": {
-  "title": "Heart wings",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/heart-wings.svg",
   "licence": "CC BY 3.0"
  },
  "icons/herbs-bundle": {
@@ -1727,12 +2458,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/hunting-horn.svg",
   "licence": "CC BY 3.0"
  },
- "icons/hut": {
-  "title": "Hut",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/hut.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/ice-shield": {
   "title": "Ice shield",
   "author": "Lorc",
@@ -1757,22 +2482,10 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/invisible.svg",
   "licence": "CC BY 3.0"
  },
- "icons/island": {
-  "title": "Island",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/island.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/jester-hat": {
   "title": "Jester hat",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/jester-hat.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/journey": {
-  "title": "Journey",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/journey.svg",
   "licence": "CC BY 3.0"
  },
  "icons/kangaroo": {
@@ -1815,12 +2528,6 @@
   "title": "Lantern flame",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/lantern-flame.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/laurels": {
-  "title": "Laurels",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/laurels.svg",
   "licence": "CC BY 3.0"
  },
  "icons/lava": {
@@ -2015,12 +2722,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/meat.svg",
   "licence": "CC BY 3.0"
  },
- "icons/meat-cleaver": {
-  "title": "Meat cleaver",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/meat-cleaver.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/meditation": {
   "title": "Meditation",
   "author": "Lorc",
@@ -2055,12 +2756,6 @@
   "title": "Mirror mirror",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/mirror-mirror.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/monk-face": {
-  "title": "Monk face",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/monk-face.svg",
   "licence": "CC BY 3.0"
  },
  "icons/monkey": {
@@ -2139,12 +2834,6 @@
   "title": "Necklace",
   "author": "Lucas",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lucasms/necklace.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/nest-eggs": {
-  "title": "Nest eggs",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/nest-eggs.svg",
   "licence": "CC BY 3.0"
  },
  "icons/night-sky": {
@@ -2291,12 +2980,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/pestle-mortar.svg",
   "licence": "CC BY 3.0"
  },
- "icons/pikeman": {
-  "title": "Pikeman",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/pikeman.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/plague-doctor-profile": {
   "title": "Plague doctor profile",
   "author": "Delapouite",
@@ -2385,12 +3068,6 @@
   "title": "Price tag",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/price-tag.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/prisoner": {
-  "title": "Prisoner",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/prisoner.svg",
   "licence": "CC BY 3.0"
  },
  "icons/psychic-waves": {
@@ -2621,12 +3298,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/scales.svg",
   "licence": "CC BY 3.0"
  },
- "icons/scalpel": {
-  "title": "Scalpel",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/scalpel.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/scarab-beetle": {
   "title": "Scarab beetle",
   "author": "Lorc",
@@ -2661,12 +3332,6 @@
   "title": "Sea serpent",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/sea-serpent.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/sea-turtle": {
-  "title": "Sea turtle",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/sea-turtle.svg",
   "licence": "CC BY 3.0"
  },
  "icons/secret-book": {
@@ -2715,12 +3380,6 @@
   "title": "Shattered glass",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/shattered-glass.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/shattered-heart": {
-  "title": "Shattered heart",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/shattered-heart.svg",
   "licence": "CC BY 3.0"
  },
  "icons/shield": {
@@ -2879,12 +3538,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/snake.svg",
   "licence": "CC BY 3.0"
  },
- "icons/snake-jar": {
-  "title": "Snake jar",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/snake-jar.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/snake-tongue": {
   "title": "Snake tongue",
   "author": "Delapouite",
@@ -2913,12 +3566,6 @@
   "title": "Soul vessel",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/soul-vessel.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/spade": {
-  "title": "Spade",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/spade.svg",
   "licence": "CC BY 3.0"
  },
  "icons/sparkles": {
@@ -3119,12 +3766,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/stone-spear.svg",
   "licence": "CC BY 3.0"
  },
- "icons/stone-tablet": {
-  "title": "Stone tablet",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/stone-tablet.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/stone-tower": {
   "title": "Stone tower",
   "author": "Lorc",
@@ -3147,12 +3788,6 @@
   "title": "Sun",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/sun.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/sun-cloud": {
-  "title": "Sun cloud",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/sun-cloud.svg",
   "licence": "CC BY 3.0"
  },
  "icons/swallower": {
@@ -3233,22 +3868,10 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/teleport.svg",
   "licence": "CC BY 3.0"
  },
- "icons/telescope": {
-  "title": "Telescope",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/telescope.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/templar-shield": {
   "title": "Templar shield",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/templar-shield.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/temptation": {
-  "title": "Temptation",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/temptation.svg",
   "licence": "CC BY 3.0"
  },
  "icons/terror": {
@@ -3267,12 +3890,6 @@
   "title": "Thor hammer",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/thor-hammer.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/thorny-vine": {
-  "title": "Thorny vine",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/thorny-vine.svg",
   "licence": "CC BY 3.0"
  },
  "icons/three-friends": {
@@ -3329,12 +3946,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/tombstone.svg",
   "licence": "CC BY 3.0"
  },
- "icons/toolbox": {
-  "title": "Toolbox",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/toolbox.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/torch": {
   "title": "Torch",
   "author": "Delapouite",
@@ -3353,22 +3964,10 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/totem-head.svg",
   "licence": "CC BY 3.0"
  },
- "icons/trade": {
-  "title": "Trade",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/trade.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/transparent-slime": {
   "title": "Transparent slime",
   "author": "Cathelineau",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/cathelineau/transparent-slime.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/tree-door": {
-  "title": "Tree door",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/tree-door.svg",
   "licence": "CC BY 3.0"
  },
  "icons/tree-face": {
@@ -3413,12 +4012,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/tripwire.svg",
   "licence": "CC BY 3.0"
  },
- "icons/triquetra": {
-  "title": "Triquetra",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/triquetra.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/triton-head": {
   "title": "Triton head",
   "author": "Lorc",
@@ -3461,12 +4054,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/two-handed-sword.svg",
   "licence": "CC BY 3.0"
  },
- "icons/uncertainty": {
-  "title": "Uncertainty",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/uncertainty.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/unlit-bomb": {
   "title": "Unlit bomb",
   "author": "Lorc",
@@ -3477,24 +4064,6 @@
   "title": "Upgrade",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/upgrade.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/viking-head": {
-  "title": "Viking head",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/viking-head.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/village": {
-  "title": "Village",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/village.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/vine-leaf": {
-  "title": "Vine leaf",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/vine-leaf.svg",
   "licence": "CC BY 3.0"
  },
  "icons/vomiting": {
@@ -3513,18 +4082,6 @@
   "title": "Vortex",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/vortex.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/walking-boot": {
-  "title": "Walking boot",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/walking-boot.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/wanted-reward": {
-  "title": "Wanted reward",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/wanted-reward.svg",
   "licence": "CC BY 3.0"
  },
  "icons/war-axe": {
@@ -3551,12 +4108,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/wasp-sting.svg",
   "licence": "CC BY 3.0"
  },
- "icons/water-drop": {
-  "title": "Water drop",
-  "author": "Sbed",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/sbed/water-drop.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/waves": {
   "title": "Waves",
   "author": "Lorc",
@@ -3567,12 +4118,6 @@
   "title": "Werewolf",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/werewolf.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/wheat": {
-  "title": "Wheat",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/wheat.svg",
   "licence": "CC BY 3.0"
  },
  "icons/whip": {
@@ -3681,12 +4226,6 @@
   "title": "Wood stick",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/wood-stick.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/world": {
-  "title": "World",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/world.svg",
   "licence": "CC BY 3.0"
  },
  "icons/yin-yang": {

@@ -1,0 +1,2425 @@
+[
+ {
+  "id": "art/odin",
+  "entries": [
+   "shadowdark:iblZelXFcIZFbPFH"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Odin_in_der_Halle_Wolsungs_by_Emil_Doepler.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/2/22/Odin_in_der_Halle_Wolsungs_by_Emil_Doepler.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "odin.jpg",
+  "title": "Odin in the hall",
+  "artist": "Emil Doepler",
+  "died": 1922,
+  "published": 1905,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.0,
+   "size": 0.85
+  }
+ },
+ {
+  "id": "art/loki",
+  "entries": [
+   "shadowdark:rlrWLhbyaJZNrbND"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Loki_finds_Gullveigs_Heart_-_John_Bauer.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Loki_finds_Gullveigs_Heart_-_John_Bauer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "loki.jpg",
+  "title": "Loki finds Gullveig's heart",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1911,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.44,
+   "y": 0.0271,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/freya",
+  "entries": [
+   "shadowdark:R6m1FzSnuw5OnSpB"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Freyja_and_Svipdag_-_John_Bauer.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/75/Freyja_and_Svipdag_-_John_Bauer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "freya.jpg",
+  "title": "Freyja and Svipdag",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1911,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.22,
+   "y": 0.0,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/arthurian-knight",
+  "entries": [
+   "shadowdark:hO7KrvqDRH6kvftJ"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Sir_Gawaine_the_Son_of_Lot,_King_of_Orkney.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/40/Arthur-Pyle_Sir_Gawaine_the_Son_of_Lot%2C_King_of_Orkney.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "arthurian-knight.jpg",
+  "title": "Sir Gawaine",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.0,
+   "size": 0.8
+  }
+ },
+ {
+  "id": "art/merlin-reading",
+  "entries": [
+   "shadowdark:035nuVkU9q2wtMPs"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Enchanter_Merlin.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/79/Arthur-Pyle_The_Enchanter_Merlin.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "merlin-reading.jpg",
+  "title": "Merlin",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.42,
+   "y": 0.0349,
+   "size": 0.52
+  }
+ },
+ {
+  "id": "art/lute-player",
+  "entries": [
+   "shadowdark:112M28Tvi2ju06BE"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:P50,_Harper%27s_Magazine,_1907--The_Rat_Trap.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/b/bc/P50%2C_Harper%27s_Magazine%2C_1907--The_Rat_Trap.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "lute-player.jpg",
+  "title": "I sing of death",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1907,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.35,
+   "y": 0.08,
+   "size": 0.63
+  }
+ },
+ {
+  "id": "art/witch-under-tree",
+  "entries": [
+   "shadowdark:KGnBAFiTiLHZJUND"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:337_-Tree_of_mine!_O_tree_of_mine!_Have_you_seen_my_naughty_little_maid--.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/2/2a/337_-Tree_of_mine%21_O_tree_of_mine%21_Have_you_seen_my_naughty_little_maid--.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "witch-under-tree.jpg",
+  "title": "Tree of mine! O tree of mine!",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1918,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.38,
+   "y": 0.38,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/fairy-queen",
+  "entries": [
+   "shadowdark:lLaLJrEcGxU4Kc1W"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0065.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Midsummernightsd00shak_0065.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "fairy-queen.jpg",
+  "title": "Titania",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1908,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.02,
+   "y": 0.06,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/tree-woman",
+  "entries": [
+   "unnatural-selection:Mb6wCLrgIP0FmxoE"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Suddenly_the_branches_twined_round_her_and_turned_into_two_arms.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Suddenly_the_branches_twined_round_her_and_turned_into_two_arms.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "tree-woman.jpg",
+  "title": "The old woman in the wood",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1917,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.12,
+   "y": 0.05,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/lady-and-lion",
+  "entries": [
+   "unnatural-selection:C60CFG4ZwzAXLNJY"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_The_Lady_and_the_Lion.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Arthur_Rackham_The_Lady_and_the_Lion.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "lady-and-lion.jpg",
+  "title": "The lady and the lion",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.02,
+   "y": 0.1,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/king-arthur",
+  "entries": [
+   "shadowdark:w3gbUH2DOBxfZPHO"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_King_Arthur_of_Britain.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Arthur-Pyle_King_Arthur_of_Britain.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "king-arthur.jpg",
+  "title": "King Arthur",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.0353,
+   "size": 0.42
+  }
+ },
+ {
+  "id": "art/rumpelstiltskin",
+  "entries": [
+   "unnatural-selection:kSucNmCaOcNvKw3y"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:025_Grimm%27s_Fairy_Tales.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/b/bf/025_Grimm%27s_Fairy_Tales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "rumpelstiltskin.jpg",
+  "title": "Rumpelstiltskin or kin",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.02,
+   "y": 0.2,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/marooned",
+  "entries": [
+   "shadowdark:kSpgj2YjbaX9Ucr3"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Pg_026_-_Marooned.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/8/80/Pg_026_-_Marooned.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "marooned.jpg",
+  "title": "Marooned",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1887,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.35,
+   "y": 0.2,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/bear-rider",
+  "entries": [
+   "unnatural-selection:g9xURoRxwZ33tpXM"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Stackars_lilla_Basse!.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Stackars_lilla_Basse%21.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "bear-rider.jpg",
+  "title": "The bear and the princess",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1912,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.0,
+   "y": 0.31,
+   "size": 0.67
+  }
+ },
+ {
+  "id": "art/hunter-in-snow",
+  "entries": [
+   "unnatural-selection:VqmXcRycu7GPp3bw",
+   "shadowdark:GSP55wqhqc1BwneQ"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:328_The_Romance_of_King_Arthur.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/5/59/328_The_Romance_of_King_Arthur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "hunter-in-snow.jpg",
+  "title": "Hunter in the snow",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1917,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.02,
+   "y": 0.7,
+   "size": 0.38
+  }
+ },
+ {
+  "id": "art/ermine-queen",
+  "entries": [
+   "shadowdark:sBbHjpCaF0iIoDNM",
+   "shadowdark:9oLzgHFxOyD7y8rx"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:318_The_Romance_of_King_Arthur.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/5/5f/318_The_Romance_of_King_Arthur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "ermine-queen.jpg",
+  "title": "Queen Guenever",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1917,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.6,
+   "y": 0.3532,
+   "size": 0.28
+  }
+ },
+ {
+  "id": "art/tomb-call",
+  "entries": [
+   "shadowdark:fKb9qljaHRlSkfQm",
+   "unnatural-selection:QAoGI3cHx2eiWmdG"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Awake_Groa_Awake_Mother_-_John_Bauer.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Awake_Groa_Awake_Mother_-_John_Bauer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "tomb-call.jpg",
+  "title": "Awake, Groa",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1911,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.0,
+   "y": 0.08,
+   "size": 1.0
+  }
+ },
+ {
+  "id": "art/sword-in-stone",
+  "entries": [
+   "shadowdark:XAvZJdWjVktu5WwW",
+   "shadowdark:SyMVhs93jQqceGEm",
+   "shadowdark:IciCrV0cEOXxV5GI"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_How_Arthur_drew_forth_ye_sword.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Arthur-Pyle_How_Arthur_drew_forth_ye_sword.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "sword-in-stone.jpg",
+  "title": "Arthur draws the sword",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.0,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/beggar-traveller",
+  "entries": [
+   "shadowdark:3DsDoOyPNZCm8NuZ",
+   "shadowdark:FFpcGx1BHYtcCje2",
+   "shadowdark:BnzYvlJv5QVk5zbz"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_King_Thrushbeard.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/3/34/Arthur_Rackham_King_Thrushbeard.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "beggar-traveller.jpg",
+  "title": "King Thrushbeard",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.13,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/arrested-witch",
+  "entries": [
+   "shadowdark:cy4Xtbwqi7AUzVSz"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:ArrestingAWitch-Pyle.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/d/d6/ArrestingAWitch-Pyle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "arrested-witch.jpg",
+  "title": "Arresting a witch",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1883,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.22,
+   "y": 0.2287,
+   "size": 0.3
+  }
+ },
+ {
+  "id": "art/mountain-troll",
+  "entries": [
+   "shadowdark:0lJ8Pj0UPsbSSUTm"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Ett_gammalt_bergtroll.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Ett_gammalt_bergtroll.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "mountain-troll.jpg",
+  "title": "An old mountain troll",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1904,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.05,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/valkyrie-rider",
+  "entries": [
+   "shadowdark:hNbUUJnD6HIda5tl"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Peter_Nicolai_Arbo_-_Valkyrjen_-_Nasjonalmuseet_-_NG.M.00259.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/5/50/Peter_Nicolai_Arbo_-_Valkyrjen_-_Nasjonalmuseet_-_NG.M.00259.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "valkyrie-rider.jpg",
+  "title": "Valkyrien",
+  "artist": "Peter Nicolai Arbo",
+  "died": 1892,
+  "published": 1869,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.03,
+   "size": 0.68
+  }
+ },
+ {
+  "id": "art/troll-and-witch",
+  "entries": [
+   "unnatural-selection:xfkfxqbY9IWptJnM"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Witch_and_troll_by_John_Bauer_1909.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/1/19/Witch_and_troll_by_John_Bauer_1909.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "troll-and-witch.jpg",
+  "title": "Witch and troll",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.47,
+   "y": 0.02,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/serpent-slayer",
+  "entries": [
+   "shadowdark:WWzTbubXXXfl2vXY"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_082.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e7/The_book_of_romance_-_b%26w_plate_facing_page_082.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "serpent-slayer.jpg",
+  "title": "Knight fighting a serpent",
+  "artist": "Henry Justice Ford",
+  "died": 1941,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.13,
+   "size": 0.68
+  }
+ },
+ {
+  "id": "art/giant-club",
+  "entries": [
+   "unnatural-selection:7BOuz2Uxp5TSGGEB",
+   "shadowdark:bwm7Abf6MxjyDm1L",
+   "unnatural-selection:fg7LijcKK5EVp76x"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_230.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/5/5d/The_book_of_romance_-_b%26w_plate_facing_page_230.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "giant-club.jpg",
+  "title": "Grettir or Gawain seizes the giant's club",
+  "artist": "Henry Justice Ford",
+  "died": 1941,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.2296,
+   "size": 0.32
+  }
+ },
+ {
+  "id": "art/reading-goblin",
+  "entries": [
+   "shadowdark:QG1lAZeLfBtXR6zh"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Allies_Fairy_Book-012.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Allies_Fairy_Book-012.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "reading-goblin.jpg",
+  "title": "Goblin with a book",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1916,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.12,
+   "y": 0.03,
+   "size": 0.72
+  }
+ },
+ {
+  "id": "art/puck-piping",
+  "entries": [
+   "shadowdark:rglUPGtBSAAG3dhK"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0125.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/48/Midsummernightsd00shak_0125.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "puck-piping.jpg",
+  "title": "Puck",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1908,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.33,
+   "size": 0.55
+  }
+ },
+ {
+  "id": "art/black-knight",
+  "entries": [
+   "shadowdark:0uVUOXKuX9xfJ600"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:317_The_Romance_of_King_Arthur.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/a1/317_The_Romance_of_King_Arthur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "black-knight.jpg",
+  "title": "How Beaumains defeated the Red Knight",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1917,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.28,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/stick-carrier",
+  "entries": [
+   "shadowdark:6LEKsG1HEw3dbo27"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Irishfairytales01step_0239bw.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Irishfairytales01step_0239bw.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "stick-carrier.jpg",
+  "title": "Irish Fairy Tales drawing",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1920,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.12,
+   "y": 0.03,
+   "size": 0.78
+  }
+ },
+ {
+  "id": "art/forest-archers",
+  "entries": [
+   "shadowdark:SIEizdu3Jv9DHY1m"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_138.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/5/5d/The_book_of_romance_-_b%26w_plate_facing_page_138.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "forest-archers.jpg",
+  "title": "Archers in the greenwood",
+  "artist": "Henry Justice Ford",
+  "died": 1941,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.35,
+   "y": 0.05,
+   "size": 0.65
+  }
+ },
+ {
+  "id": "art/man-in-reeds",
+  "entries": [
+   "shadowdark:C6wkCa2w5dlgSq7f"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:040_Grimm%27s_Fairy_Tales.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/79/040_Grimm%27s_Fairy_Tales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "man-in-reeds.jpg",
+  "title": "Grimm illustration",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.13,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/satan-brooding",
+  "entries": [
+   "unnatural-selection:2M7K5MWqvNMbDNkp"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:GustaveDoreParadiseLostSatanProfile.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/9/90/GustaveDoreParadiseLostSatanProfile.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "satan-brooding.jpg",
+  "title": "Satan brooding",
+  "artist": "Gustave Doré",
+  "died": 1883,
+  "published": 1866,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.12,
+   "y": 0.08,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/hag-of-the-mill",
+  "entries": [
+   "shadowdark:bRTH2GeVuEbWw2Dw"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:11_The_Hag_of_the_Mill_was_a_bony,_thin_pole_of_a_hag_with_odd_feet.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e7/11_The_Hag_of_the_Mill_was_a_bony%2C_thin_pole_of_a_hag_with_odd_feet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "hag-of-the-mill.jpg",
+  "title": "The Hag of the Mill",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1920,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.25,
+   "y": 0.07,
+   "size": 0.62
+  }
+ },
+ {
+  "id": "art/dark-dancer",
+  "entries": [
+   "unnatural-selection:l9TGVfQ33DEP0w7M"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:An_Illustration_of_The_Grimm%27s_Fairy_tale_2014-03-13_22-02.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/2/28/An_Illustration_of_The_Grimm%27s_Fairy_tale_2014-03-13_22-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "dark-dancer.jpg",
+  "title": "Sweetheart Roland",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1916,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.12,
+   "y": 0.0,
+   "size": 0.78
+  }
+ },
+ {
+  "id": "art/catskin",
+  "entries": [
+   "unnatural-selection:K5vpMulvJWHUl3r1",
+   "shadowdark:Ca3oriMsfAdfg7kL",
+   "shadowdark:jkZbwzeer9YNCf29"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:344_She_went_along,_and_went_along,_and_went_along.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/0/09/344_She_went_along%2C_and_went_along%2C_and_went_along.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "catskin.jpg",
+  "title": "Catskin",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1918,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.3,
+   "y": 0.27,
+   "size": 0.45
+  }
+ },
+ {
+  "id": "art/man-on-heath",
+  "entries": [
+   "shadowdark:eRi9oX0cqwQwV7tk",
+   "unnatural-selection:5UwjOlPhoKbBLl44",
+   "shadowdark:6y5G8ftyLbC52Rhb"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:022_Grimm%27s_Fairy_Tales.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/3/35/022_Grimm%27s_Fairy_Tales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "man-on-heath.jpg",
+  "title": "Grimm illustration",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.33,
+   "y": 0.42,
+   "size": 0.62
+  }
+ },
+ {
+  "id": "art/armed-guard",
+  "entries": [
+   "shadowdark:4yyHJ6PnRarj7yQh",
+   "shadowdark:LhjuWtZ2jpvhLXPd",
+   "shadowdark:UlC61DRdwHpl8dpt"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_color_plate_facing_page_077.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/b/b2/The_book_of_romance_-_color_plate_facing_page_077.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "armed-guard.jpg",
+  "title": "Knight in a doorway",
+  "artist": "Henry Justice Ford",
+  "died": 1941,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.09,
+   "size": 0.58
+  }
+ },
+ {
+  "id": "art/last-arrow",
+  "entries": [
+   "shadowdark:AENjm94YYccY8zP4"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:The_book_of_romance_-_b%26w_plate_facing_page_354.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/40/The_book_of_romance_-_b%26w_plate_facing_page_354.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "last-arrow.jpg",
+  "title": "Robin Hood shoots his last arrow",
+  "artist": "Henry Justice Ford",
+  "died": 1941,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.06,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/captain-kidd",
+  "entries": [
+   "shadowdark:4QQNmFHKVIY6aOpW"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Pg_084_-_Kidd_on_the_Deck_of_the_Adventure_Galley.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Pg_084_-_Kidd_on_the_Deck_of_the_Adventure_Galley.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "captain-kidd.jpg",
+  "title": "Kidd on the deck of the Adventure Galley",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.13,
+   "size": 0.55
+  }
+ },
+ {
+  "id": "art/robbers",
+  "entries": [
+   "shadowdark:Ss7yXzx0Z6dhKKHr",
+   "shadowdark:ub0z2It70ZytMVzS",
+   "unnatural-selection:kdwS2xnMPbsF2SnO"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:035_Grimm%27s_Fairy_Tales.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/8/88/035_Grimm%27s_Fairy_Tales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "robbers.jpg",
+  "title": "Grimm illustration",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.0,
+   "y": 0.08,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/scholar-window",
+  "entries": [
+   "shadowdark:cDYtsQeu2ZJOlvJp",
+   "shadowdark:n1JXyisxRuOLlqQd",
+   "shadowdark:bjRcNLr4JLeLs2Mi"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:P694,_Harper%27s_Magazine_1909--The_Satraps.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e5/P694%2C_Harper%27s_Magazine_1909--The_Satraps.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "scholar-window.jpg",
+  "title": "The Satraps",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.28,
+   "y": 0.11,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/two-friars",
+  "entries": [
+   "shadowdark:vDOgJXmlBAZRXvnj",
+   "shadowdark:5X2qZ9nhGItRoEbj"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Irishfairytales01step_0372bw.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Irishfairytales01step_0372bw.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "two-friars.jpg",
+  "title": "Irish Fairy Tales drawing",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1920,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.3,
+   "y": 0.04,
+   "size": 0.52
+  }
+ },
+ {
+  "id": "art/fallen-angel",
+  "entries": [
+   "shadowdark:UNZMpUhRPHKQSz9T",
+   "shadowdark:sJiI2S5M2XjFB6D1"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Paradise_Lost_2.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Paradise_Lost_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "fallen-angel.jpg",
+  "title": "Satan rising from the burning lake",
+  "artist": "Gustave Doré",
+  "died": 1883,
+  "published": 1866,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.06,
+   "size": 0.65
+  }
+ },
+ {
+  "id": "art/old-mariner",
+  "entries": [
+   "shadowdark:NIx2lDW62eRK9tLu",
+   "unnatural-selection:QMomY2CjSrWNMYNL",
+   "shadowdark:CbWJYt3JL7mvjCSG"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Der_Alte_Matrose_b_38.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Der_Alte_Matrose_b_38.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "old-mariner.jpg",
+  "title": "The mariner goes away alone",
+  "artist": "Gustave Doré",
+  "died": 1883,
+  "published": 1866,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.4,
+   "y": 0.34,
+   "size": 0.48
+  }
+ },
+ {
+  "id": "art/alley-crone",
+  "entries": [
+   "unnatural-selection:fE7wLwj9HYDlRNfA",
+   "unnatural-selection:TA2EZ47jP6aoSIkB"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:024_Grimm%27s_Fairy_Tales.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/d/d0/024_Grimm%27s_Fairy_Tales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "alley-crone.jpg",
+  "title": "Grimm illustration",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.52,
+   "y": 0.5,
+   "size": 0.48
+  }
+ },
+ {
+  "id": "art/dragon-fight",
+  "entries": [
+   "shadowdark:vMAguyr7hTGKCcMi",
+   "unnatural-selection:cq9iV4I6ej69WqHJ",
+   "unnatural-selection:m8qt15OtkE6xYSO1"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:324_The_Romance_of_King_Arthur.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/f/fe/324_The_Romance_of_King_Arthur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "dragon-fight.jpg",
+  "title": "How Sir Launcelot slew the dragon",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1917,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.35,
+   "y": 0.32,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/hungry-giant",
+  "entries": [
+   "unnatural-selection:Nu4TRNCjmhe9uWLt"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Jack_and_the_Beanstalk_Giant_-_Project_Gutenberg_eText_17034.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Jack_and_the_Beanstalk_Giant_-_Project_Gutenberg_eText_17034.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "hungry-giant.jpg",
+  "title": "English Fairy Tales giant",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1918,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.28,
+   "y": 0.08,
+   "size": 0.62
+  }
+ },
+ {
+  "id": "art/tree-hunters",
+  "entries": [
+   "shadowdark:lFoVSBNURSvYTb4U",
+   "shadowdark:FRz7qiokf1r9BcjJ"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:026_Grimm%27s_Fairy_Tales.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/d/dd/026_Grimm%27s_Fairy_Tales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "tree-hunters.jpg",
+  "title": "Grimm illustration",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.18,
+   "y": 0.1991,
+   "size": 0.36
+  }
+ },
+ {
+  "id": "art/jabberwock",
+  "entries": [
+   "unnatural-selection:rD1Ly0RfvEqPYs3P"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:TheJabberwocky.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/1/18/TheJabberwocky.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "jabberwock.jpg",
+  "title": "The Jabberwock",
+  "artist": "John Tenniel",
+  "died": 1914,
+  "published": 1871,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.2,
+   "size": 0.68
+  }
+ },
+ {
+  "id": "art/mock-turtle",
+  "entries": [
+   "unnatural-selection:UBKOD88EQklrbu07"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Alice_par_John_Tenniel_34.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Alice_par_John_Tenniel_34.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "mock-turtle.jpg",
+  "title": "The Mock Turtle",
+  "artist": "John Tenniel",
+  "died": 1914,
+  "published": 1865,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.5,
+   "y": 0.14,
+   "size": 0.45
+  }
+ },
+ {
+  "id": "art/plague-doctor",
+  "entries": [
+   "unnatural-selection:juqbS8IiGSn4cq8q"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Plague_Doctor_(The_Mirror_of_literature,_1841).png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Plague_Doctor_%28The_Mirror_of_literature%2C_1841%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "plague-doctor.jpg",
+  "title": "Dress worn at the plague of Nimeguen",
+  "artist": "Anonymous",
+  "died": null,
+  "published": 1841,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.05,
+   "y": 0.01,
+   "size": 0.65
+  },
+  "anonymous": true
+ },
+ {
+  "id": "art/doctor-schnabel",
+  "entries": [
+   "unnatural-selection:EZTqoVWmRStwyHWC"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Paul_F%C3%BCrst,_Der_Doctor_Schnabel_von_Rom_(coloured_version).png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Paul_F%C3%BCrst%2C_Der_Doctor_Schnabel_von_Rom_%28coloured_version%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "doctor-schnabel.jpg",
+  "title": "Der Doctor Schnabel von Rom",
+  "artist": "Paul Fuerst",
+  "died": 1666,
+  "published": 1656,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.34,
+   "y": 0.0857,
+   "size": 0.34
+  }
+ },
+ {
+  "id": "art/wolf-guard",
+  "entries": [
+   "shadowdark:855WNm4l1T7S8akj"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:I_saw_a_wolf_standing_guard_from_Scenes_from_the_Private_and_Public_Life_of_Animals_MET_DP887699.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/ad/I_saw_a_wolf_standing_guard_from_Scenes_from_the_Private_and_Public_Life_of_Animals_MET_DP887699.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "wolf-guard.jpg",
+  "title": "I saw a wolf standing guard",
+  "artist": "J. J. Grandville",
+  "died": 1847,
+  "published": 1842,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.28,
+   "y": 0.28,
+   "size": 0.36
+  }
+ },
+ {
+  "id": "art/rat-thief",
+  "entries": [
+   "unnatural-selection:41bla9wBE3yKsLLE"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:MrRat-butter.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/f/fc/MrRat-butter.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "rat-thief.jpg",
+  "title": "Samuel Whiskers with the butter",
+  "artist": "Beatrix Potter",
+  "died": 1943,
+  "published": 1908,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.22,
+   "y": 0.22,
+   "size": 0.62
+  }
+ },
+ {
+  "id": "art/hill-king",
+  "entries": [
+   "unnatural-selection:4rfoznOqfmA1VKU6"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:King_of_the_hill_by_John_Bauer_1909.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/a9/King_of_the_hill_by_John_Bauer_1909.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "hill-king.jpg",
+  "title": "The mountain king",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.08,
+   "y": 0.0,
+   "size": 0.7
+  }
+ },
+ {
+  "id": "art/ass-headed-weaver",
+  "entries": [
+   "unnatural-selection:emU3R9ETdMTdRlZD"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0111.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Midsummernightsd00shak_0111.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "ass-headed-weaver.jpg",
+  "title": "Bottom transformed",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1908,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.1,
+   "y": 0.13,
+   "size": 0.62
+  }
+ },
+ {
+  "id": "art/merlin-oak",
+  "entries": [
+   "unnatural-selection:luBez0cQ9fHboMrN"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_10.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Idylls_of_the_King_10.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "merlin-oak.jpg",
+  "title": "Merlin under the oak",
+  "artist": "Gustave Doré",
+  "died": 1883,
+  "published": 1868,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.48,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/merlin-secrets",
+  "entries": [
+   "shadowdark:w9GdZSr5XYNjIeeR"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Idylls_of_the_King_15.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Idylls_of_the_King_15.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "merlin-secrets.jpg",
+  "title": "Merlin and the book of secrets",
+  "artist": "Gustave Doré",
+  "died": 1883,
+  "published": 1868,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.32,
+   "y": 0.46,
+   "size": 0.45
+  }
+ },
+ {
+  "id": "art/satan-horde",
+  "entries": [
+   "shadowdark:6qeBzYJUTgrMhUcW"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Paradise_Lost_3.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Paradise_Lost_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "satan-horde.jpg",
+  "title": "Satan raises his host",
+  "artist": "Gustave Doré",
+  "died": 1883,
+  "published": 1866,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.4,
+   "y": 0.2,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/leviathan",
+  "entries": [
+   "unnatural-selection:09Ukf0fVrkvlCZqE"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Midsummernightsd00shak_0073.png",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Midsummernightsd00shak_0073.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "leviathan.jpg",
+  "title": "The leviathan",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1908,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.35,
+   "y": 0.48,
+   "size": 0.65
+  }
+ },
+ {
+  "id": "art/surt",
+  "entries": [
+   "unnatural-selection:r6OGDRwgEWYfnaf9"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Odin_und_Fenriswolf_Freyr_und_Surt.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Odin_und_Fenriswolf_Freyr_und_Surt.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "surt.jpg",
+  "title": "Freyr and Surt",
+  "artist": "Emil Doepler",
+  "died": 1922,
+  "published": 1905,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.18,
+   "y": 0.0,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/boniface",
+  "entries": [
+   "shadowdark:oZWzXx1WRLg286zD"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Bonifacius_by_Emil_Doepler.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Bonifacius_by_Emil_Doepler.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "boniface.jpg",
+  "title": "Bonifacius",
+  "artist": "Emil Doepler",
+  "died": 1922,
+  "published": 1905,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.25,
+   "y": 0.0,
+   "size": 0.53
+  }
+ },
+ {
+  "id": "art/heimdall",
+  "entries": [
+   "shadowdark:7Ay6ImjgTQAMDc0M"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Heimdall_an_der_Himmelsbr%C3%BCcke.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Heimdall_an_der_Himmelsbr%C3%BCcke.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "heimdall.jpg",
+  "title": "Heimdall on the bridge of heaven",
+  "artist": "Emil Doepler",
+  "died": 1922,
+  "published": 1905,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.0,
+   "y": 0.0,
+   "size": 0.9
+  }
+ },
+ {
+  "id": "art/rune-casting",
+  "entries": [
+   "shadowdark:xdjod5gPhNPIkLth"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Losungen_by_Emil_Doepler.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Losungen_by_Emil_Doepler.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "rune-casting.jpg",
+  "title": "Losungen",
+  "artist": "Emil Doepler",
+  "died": 1922,
+  "published": 1905,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.18,
+   "y": 0.1244,
+   "size": 0.3
+  }
+ },
+ {
+  "id": "art/lost-mind",
+  "entries": [
+   "shadowdark:6mOOO14scyeP9RHY"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:The_Lost_Mind_MET_CT_41524.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/46/The_Lost_Mind_MET_CT_41524.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "lost-mind.jpg",
+  "title": "The Lost Mind",
+  "artist": "Elihu Vedder",
+  "died": 1923,
+  "published": 1865,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.22,
+   "y": 0.25,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/stargazer",
+  "entries": [
+   "unnatural-selection:BSA4QvVuirygpSL3",
+   "unnatural-selection:AgAyyxkJm22tURaC"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Spitzweg_Carl_The_Astrologer@Kunsthalle_Hamburg.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/1/17/Spitzweg_Carl_The_Astrologer%40Kunsthalle_Hamburg.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "stargazer.jpg",
+  "title": "The Astrologer",
+  "artist": "Carl Spitzweg",
+  "died": 1885,
+  "published": 1863,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.35,
+   "y": 0.4549,
+   "size": 0.35
+  }
+ },
+ {
+  "id": "art/reading-hermit",
+  "entries": [
+   "shadowdark:XRTdSQPsvCZwW1i2"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Carl_Spitzweg_(1808-1885)_-_Der_Eremit_(Einsiedler_in_einem_Buch_lesend)_(Lesender_Einsiedler)_-_1147_-_F%C3%BChrermuseum.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/3/32/Carl_Spitzweg_%281808-1885%29_-_Der_Eremit_%28Einsiedler_in_einem_Buch_lesend%29_%28Lesender_Einsiedler%29_-_1147_-_F%C3%BChrermuseum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "reading-hermit.jpg",
+  "title": "The hermit reading in a book",
+  "artist": "Carl Spitzweg",
+  "died": 1885,
+  "published": 1833,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.3,
+   "y": 0.45,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/dead-dragon",
+  "entries": [
+   "shadowdark:BPrzA42xfky9tKJY"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Dragon_by_Henry_Justice_Ford.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/9/92/Dragon_by_Henry_Justice_Ford.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "dead-dragon.jpg",
+  "title": "The end of the dragon",
+  "artist": "Henry Justice Ford",
+  "died": 1941,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.215,
+   "y": 0.185,
+   "size": 0.17
+  }
+ },
+ {
+  "id": "art/sea-rover",
+  "entries": [
+   "shadowdark:fEWU4eBsIyUygRJG"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Walter_Crane-Columbia%27s_Courtship-The_Norseman.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Walter_Crane-Columbia%27s_Courtship-The_Norseman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "sea-rover.jpg",
+  "title": "The Norseman",
+  "artist": "Walter Crane",
+  "died": 1915,
+  "published": 1893,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.33,
+   "y": 0.0925,
+   "size": 0.38
+  }
+ },
+ {
+  "id": "art/baba-yaga",
+  "entries": [
+   "shadowdark:cQGIVxXN6caEcOWt"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Bilibin._Baba_Yaga.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/45/Bilibin._Baba_Yaga.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "baba-yaga.jpg",
+  "title": "Baba Yaga",
+  "artist": "Ivan Bilibin",
+  "died": 1942,
+  "published": 1900,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.15,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/snake-tamer",
+  "entries": [
+   "unnatural-selection:bxcglUdVicfhXHrN"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Goya.schlangenb%C3%A4ndiger.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Goya.schlangenb%C3%A4ndiger.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "snake-tamer.jpg",
+  "title": "Serpent drawing",
+  "artist": "Francisco Goya",
+  "died": 1828,
+  "published": 1826,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.28,
+   "y": 0.0806,
+   "size": 0.44
+  }
+ },
+ {
+  "id": "art/dwarf-smith",
+  "entries": [
+   "shadowdark:80h0XXptGDZvGAIZ"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_05.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/9/9b/MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "dwarf-smith.jpg",
+  "title": "Mime at the anvil",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1911,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.33,
+   "y": 0.48,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/forest-stalker",
+  "entries": [
+   "shadowdark:YiYcBAvmzIlXK53d"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Det_rusler_og_tusler_rasler_og_tasler,_1900_(Creepy,_Crawly,_Rustling,_Bustling).jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Theodor_Kittelsen_-_Det_rusler_og_tusler_rasler_og_tasler%2C_1900_%28Creepy%2C_Crawly%2C_Rustling%2C_Bustling%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "forest-stalker.jpg",
+  "title": "Forest troll",
+  "artist": "Theodor Kittelsen",
+  "died": 1914,
+  "published": 1900,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.4,
+   "y": 0.08,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/father-time",
+  "entries": [
+   "shadowdark:EpJT45EeH6ZmqoFp"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Mitelli_-_Decembre_(1691).jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/8/85/Mitelli_-_Decembre_%281691%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "father-time.jpg",
+  "title": "December",
+  "artist": "Giuseppe Maria Mitelli",
+  "died": 1718,
+  "published": 1691,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.06,
+   "size": 0.27
+  }
+ },
+ {
+  "id": "art/headsman",
+  "entries": [
+   "unnatural-selection:ngMw5w2RM3Zj8vnE"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Beul_met_zwaard,_RP-P-OB-19.904.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/77/Beul_met_zwaard%2C_RP-P-OB-19.904.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "headsman.jpg",
+  "title": "Beul met zwaard",
+  "artist": "Willem de Famars Testas",
+  "died": 1896,
+  "published": 1896,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.33,
+   "y": 0.25,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/black-rider",
+  "entries": [
+   "shadowdark:7tlVtlk1zbMQz8qF"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Ivan_Bilibin_024.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Ivan_Bilibin_024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "black-rider.jpg",
+  "title": "Black rider",
+  "artist": "Ivan Bilibin",
+  "died": 1942,
+  "published": 1900,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.4,
+   "y": 0.1756,
+   "size": 0.32
+  }
+ },
+ {
+  "id": "art/blackthorn-knight",
+  "entries": [
+   "unnatural-selection:Y2dfs3hd3K9KK4wt"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Flora%27s_feast_-_a_masque_of_flowers_1902_(125867829).jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Flora%27s_feast_-_a_masque_of_flowers_1902_%28125867829%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "blackthorn-knight.jpg",
+  "title": "Flora's Feast, Blackthorn",
+  "artist": "Walter Crane",
+  "died": 1915,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.03,
+   "y": 0.2423,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/tulip-bearer",
+  "entries": [
+   "shadowdark:mpqXJtii4nj4ukKk"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Flora%27s_feast_-_a_masque_of_flowers_1902_(125867850).jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Flora%27s_feast_-_a_masque_of_flowers_1902_%28125867850%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "tulip-bearer.jpg",
+  "title": "Flora's Feast, Tulip",
+  "artist": "Walter Crane",
+  "died": 1915,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.3,
+   "y": 0.2624,
+   "size": 0.34
+  }
+ },
+ {
+  "id": "art/sunflower-queen",
+  "entries": [
+   "unnatural-selection:QJFBrRCm5lLZrTpu"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Flora%27s_feast_-_a_masque_of_flowers_1902_(125868169).jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Flora%27s_feast_-_a_masque_of_flowers_1902_%28125868169%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "sunflower-queen.jpg",
+  "title": "Flora's Feast, Sunflower",
+  "artist": "Walter Crane",
+  "died": 1915,
+  "published": 1902,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.24,
+   "y": 0.2675,
+   "size": 0.42
+  }
+ },
+ {
+  "id": "art/lady-among-trees",
+  "entries": [
+   "unnatural-selection:zewu4OjWB0BTPG7U"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Lady_Guinevere.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/9/94/Arthur-Pyle_The_Lady_Guinevere.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "lady-among-trees.jpg",
+  "title": "The Lady Guinevere",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.0,
+   "size": 0.65
+  }
+ },
+ {
+  "id": "art/princess-and-trolls",
+  "entries": [
+   "shadowdark:rSsf27FzRRbqr5tW"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:John_Bauer_-_The_Princess_and_the_Trolls_-_Google_Art_Project.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/d/d9/John_Bauer_-_The_Princess_and_the_Trolls_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "princess-and-trolls.jpg",
+  "title": "Princess and trolls",
+  "artist": "John Bauer",
+  "died": 1918,
+  "published": 1913,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.475,
+   "y": 0.625,
+   "size": 0.1
+  }
+ },
+ {
+  "id": "art/closed-eyes-fantasy",
+  "entries": [
+   "shadowdark:2IzlwgK0gaN5dLZR"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Hugo_Simberg_-_Fantasy_-_A_II_968-32_-_Finnish_National_Gallery.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Hugo_Simberg_-_Fantasy_-_A_II_968-32_-_Finnish_National_Gallery.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "closed-eyes-fantasy.jpg",
+  "title": "Fantasy",
+  "artist": "Hugo Simberg",
+  "died": 1917,
+  "published": 1896,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.2,
+   "y": 0.12,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/wanderer-staff",
+  "entries": [
+   "unnatural-selection:N7X1fRTHh45YqjjM"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_11.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/f/fc/MU_KPB_002_Siegfried_%26_the_Twilight_of_the_Gods_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "wanderer-staff.jpg",
+  "title": "The Wanderer",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1911,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.38,
+   "y": 0.13,
+   "size": 0.35
+  }
+ },
+ {
+  "id": "art/veiled-fungus",
+  "entries": [
+   "unnatural-selection:0atDnZq1VRqsuc1w"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Haeckel_Basimycetes.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Haeckel_Basimycetes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "veiled-fungus.jpg",
+  "title": "Basimycetes (Kunstformen der Natur)",
+  "artist": "Ernst Haeckel",
+  "died": 1919,
+  "published": 1904,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.23,
+   "y": 0.2539,
+   "size": 0.54
+  }
+ },
+ {
+  "id": "art/dripping-medusa",
+  "entries": [
+   "unnatural-selection:Ngk78frfeZpIcjRz"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_88.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/7/76/Haeckel_Discomedusae_88.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "dripping-medusa.jpg",
+  "title": "Discomedusae (Kunstformen der Natur)",
+  "artist": "Ernst Haeckel",
+  "died": 1919,
+  "published": 1904,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.15,
+   "y": 0.2701,
+   "size": 0.65
+  }
+ },
+ {
+  "id": "art/water-sprite",
+  "entries": [
+   "shadowdark:Kw1FhdDLUUjdqpLw"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_The_Water_Sprite_-_NG.M.00863_-_National_Museum_of_Art,_Architecture_and_Design.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Theodor_Kittelsen_-_The_Water_Sprite_-_NG.M.00863_-_National_Museum_of_Art%2C_Architecture_and_Design.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "water-sprite.jpg",
+  "title": "The Water Sprite",
+  "artist": "Theodor Kittelsen",
+  "died": 1914,
+  "published": 1904,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.4,
+   "y": 0.1198,
+   "size": 0.25
+  }
+ },
+ {
+  "id": "art/water-elder",
+  "entries": [
+   "unnatural-selection:inE7RzFS7JtGNhIq"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur_Rackham_1909_Undine_(10_of_15).jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/4/47/Arthur_Rackham_1909_Undine_%2810_of_15%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "water-elder.jpg",
+  "title": "Undine, tenth illustration",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1909,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.56,
+   "y": 0.3015,
+   "size": 0.38
+  }
+ },
+ {
+  "id": "art/enchanted-lady",
+  "entries": [
+   "shadowdark:MWFmtBqh0WrZG8sn",
+   "unnatural-selection:VFMzwnvyira64780"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_The_Lady_of_ye_Lake.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Arthur-Pyle_The_Lady_of_ye_Lake.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "enchanted-lady.jpg",
+  "title": "The Lady of ye Lake",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.28,
+   "y": 0.0348,
+   "size": 0.45
+  }
+ },
+ {
+  "id": "art/scowling-king",
+  "entries": [
+   "unnatural-selection:m5kS3Ltfxl91AQrE"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Uther-Pendragon.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Arthur-Pyle_Uther-Pendragon.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "scowling-king.jpg",
+  "title": "Uther-Pendragon",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.25,
+   "y": 0.0268,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/morgana",
+  "entries": [
+   "unnatural-selection:GwHxR7AcNv2CW0uV"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Arthur-Pyle_Queen_Morgana_le_Fey.JPG",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Arthur-Pyle_Queen_Morgana_le_Fey.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "morgana.jpg",
+  "title": "Queen Morgana le Fey",
+  "artist": "Howard Pyle",
+  "died": 1911,
+  "published": 1903,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.28,
+   "y": 0.0356,
+   "size": 0.45
+  }
+ },
+ {
+  "id": "art/falconer",
+  "entries": [
+   "shadowdark:nFz0c666A4wUcBNS"
+  ],
+  "page": "https://www.clevelandart.org/art/1973.7",
+  "file": "https://openaccess-cdn.clevelandart.org/1973.7/1973.7_web.jpg",
+  "local": "falconer.jpg",
+  "title": "The Falconer",
+  "artist": "Eugène Fromentin",
+  "died": 1876,
+  "published": 1864,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.2,
+   "y": 0.08,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/angel-with-chain",
+  "entries": [
+   "unnatural-selection:uhfCIm3zVEEox6Vi"
+  ],
+  "page": "https://www.clevelandart.org/art/1926.140.9",
+  "file": "https://openaccess-cdn.clevelandart.org/1926.140.9/1926.140.9_web.jpg",
+  "local": "angel-with-chain.jpg",
+  "title": "And I Saw an Angel Coming Down from Heaven",
+  "artist": "Odilon Redon",
+  "died": 1916,
+  "published": 1899,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.05,
+   "y": 0.15,
+   "size": 0.88
+  }
+ },
+ {
+  "id": "art/lion-on-watch",
+  "entries": [
+   "shadowdark:oT5Urxeq9eAeXJZf"
+  ],
+  "page": "https://www.clevelandart.org/art/1945.25",
+  "file": "https://openaccess-cdn.clevelandart.org/1945.25/1945.25_web.jpg",
+  "local": "lion-on-watch.jpg",
+  "title": "Lion on the Watch",
+  "artist": "Jean-Léon Gérôme",
+  "died": 1904,
+  "published": 1885,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.45,
+   "y": 0.22,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/saint-michael",
+  "entries": [
+   "unnatural-selection:3E7kWnL8BtFhzcJM"
+  ],
+  "page": "https://www.clevelandart.org/art/1952.99",
+  "file": "https://openaccess-cdn.clevelandart.org/1952.99/1952.99_web.jpg",
+  "local": "saint-michael.jpg",
+  "title": "The Archangel Michael Piercing the Dragon",
+  "artist": "Martin Schongauer",
+  "died": 1491,
+  "published": 1475,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.1,
+   "y": 0.02,
+   "size": 0.82
+  }
+ },
+ {
+  "id": "art/lady-justice",
+  "entries": [
+   "shadowdark:p91vJhT8FXvb2mLj"
+  ],
+  "page": "https://wellcomecollection.org/works/h8kcwwgy",
+  "file": "https://iiif.wellcomecollection.org/image/V0007638EL/full/1280,/0/default.jpg",
+  "local": "lady-justice.jpg",
+  "title": "Justice",
+  "artist": "Thomas Jenner",
+  "died": 1673,
+  "published": [
+   1600,
+   1699
+  ],
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.18,
+   "y": 0.1667,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/fisherman",
+  "entries": [
+   "unnatural-selection:Px20GxHDZ7rjQRap",
+   "shadowdark:FZnDY1pVzHEIQt0A"
+  ],
+  "page": "https://wellcomecollection.org/works/zzndnw5h",
+  "file": "https://iiif.wellcomecollection.org/image/V0040540ETL/full/1280,/0/default.jpg",
+  "local": "fisherman.jpg",
+  "title": "The Fisherman",
+  "artist": "Jost Amman",
+  "died": 1591,
+  "published": 1568,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.03,
+   "y": 0.25,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/mushroom-girl",
+  "entries": [
+   "unnatural-selection:dJGx4UdjdN3KxDIN",
+   "shadowdark:1CgMEWzO7oYmtAJI",
+   "shadowdark:QGPfVeAbnZGwj9S7"
+  ],
+  "page": "https://wellcomecollection.org/works/z3nszc26",
+  "file": "https://iiif.wellcomecollection.org/image/V0025650/full/1280,/0/default.jpg",
+  "local": "mushroom-girl.jpg",
+  "title": "A girl gathering mushrooms",
+  "artist": "Richard Westall",
+  "died": 1836,
+  "published": 1802,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.06,
+   "y": 0.17,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/gravedigger",
+  "entries": [
+   "unnatural-selection:rnjanhH3pjOVsv2G",
+   "unnatural-selection:zj4hOK0NkZ1irZxH",
+   "unnatural-selection:ZZzNFVyjMJgfcv2u"
+  ],
+  "page": "https://wellcomecollection.org/works/j2vf6bru",
+  "file": "https://iiif.wellcomecollection.org/image/V0042162/full/1280,/0/default.jpg",
+  "local": "gravedigger.jpg",
+  "title": "A gravedigger in a churchyard",
+  "artist": "Hubert-François Gravelot",
+  "died": 1773,
+  "published": 1738,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.18,
+   "y": 0.33,
+   "size": 0.55
+  }
+ },
+ {
+  "id": "art/blacksmiths",
+  "entries": [
+   "shadowdark:jYVGhsymvvgZpLEI",
+   "shadowdark:TpcMjA90euBpch0M"
+  ],
+  "page": "https://wellcomecollection.org/works/k6nscarv",
+  "file": "https://iiif.wellcomecollection.org/image/V0040545ETR/full/1280,/0/default.jpg",
+  "local": "blacksmiths.jpg",
+  "title": "The Blacksmith",
+  "artist": "Jost Amman",
+  "died": 1591,
+  "published": 1568,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.08,
+   "y": 0.18,
+   "size": 0.88
+  }
+ },
+ {
+  "id": "art/goldsmith",
+  "entries": [
+   "shadowdark:2bf6cUSTzdI7CMHE"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/392048",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP814906.jpg",
+  "local": "goldsmith.jpg",
+  "title": "The Goldsmith",
+  "artist": "Rembrandt van Rijn",
+  "died": 1669,
+  "published": 1655,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.22,
+   "y": 0.25,
+   "size": 0.58
+  }
+ },
+ {
+  "id": "art/ship-carpenters",
+  "entries": [
+   "shadowdark:81vgneJwN31fxsLt"
+  ],
+  "page": "https://wellcomecollection.org/works/qpy35hp9",
+  "file": "https://iiif.wellcomecollection.org/image/V0040544ETL/full/1280,/0/default.jpg",
+  "local": "ship-carpenters.jpg",
+  "title": "The Carpenter",
+  "artist": "Jost Amman",
+  "died": 1591,
+  "published": 1568,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.45,
+   "y": 0.15,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/sower",
+  "entries": [
+   "shadowdark:gZV06HJiZrGHre14"
+  ],
+  "page": "https://www.clevelandart.org/art/1942.1430",
+  "file": "https://openaccess-cdn.clevelandart.org/1942.1430/1942.1430_web.jpg",
+  "local": "sower.jpg",
+  "title": "The Sower",
+  "artist": "Winslow Homer",
+  "died": 1910,
+  "published": 1878,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.28,
+   "y": 0.15,
+   "size": 0.38
+  }
+ },
+ {
+  "id": "art/little-prisoner",
+  "entries": [
+   "shadowdark:p76Dlv53bXSev2Vp",
+   "unnatural-selection:8kuuorEFGhiF2bXZ"
+  ],
+  "page": "https://www.clevelandart.org/art/2005.280",
+  "file": "https://openaccess-cdn.clevelandart.org/2005.280/2005.280_web.jpg",
+  "local": "little-prisoner.jpg",
+  "title": "The Little Prisoner",
+  "artist": "Francisco de Goya",
+  "died": 1828,
+  "published": 1815,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.12,
+   "y": 0.2,
+   "size": 0.8
+  }
+ },
+ {
+  "id": "art/surgeon",
+  "entries": [
+   "shadowdark:WPurxk1YhBu4ZwzW",
+   "unnatural-selection:eSOVVu0mSLKoTU1g",
+   "shadowdark:Ek0cVNauz71yiuNN"
+  ],
+  "page": "https://www.clevelandart.org/art/1963.597",
+  "file": "https://openaccess-cdn.clevelandart.org/1963.597/1963.597_web.jpg",
+  "local": "surgeon.jpg",
+  "title": "The Surgeon",
+  "artist": "Lucas van Leyden",
+  "died": 1533,
+  "published": 1524,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.12,
+   "y": 0.08,
+   "size": 0.75
+  }
+ },
+ {
+  "id": "art/sorcerer-with-wand",
+  "entries": [
+   "shadowdark:waXnHdAHSHSo0dQI"
+  ],
+  "page": "https://wellcomecollection.org/works/wpge7tk7",
+  "file": "https://iiif.wellcomecollection.org/image/V0025864ER/full/1280,/0/default.jpg",
+  "local": "sorcerer-with-wand.jpg",
+  "title": "The sorcerer Ismen",
+  "artist": "Jacques-Joseph Lecurieux",
+  "died": 1867,
+  "published": 1838,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.36,
+   "y": 0.2166,
+   "size": 0.34
+  }
+ },
+ {
+  "id": "art/card-players",
+  "entries": [
+   "unnatural-selection:c80fHxOqIaEBE0KH"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/394897",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP874355.jpg",
+  "local": "card-players.jpg",
+  "title": "The Card Players",
+  "artist": "Louis-Léopold Boilly",
+  "died": 1845,
+  "published": 1822,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.21,
+   "y": 0.1851,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/death-and-elder",
+  "entries": [
+   "unnatural-selection:JbmNWLCMh7INqi4M"
+  ],
+  "page": "https://wellcomecollection.org/works/f87kgrd3",
+  "file": "https://iiif.wellcomecollection.org/image/V0049728EL/full/1280,/0/default.jpg",
+  "local": "death-and-elder.jpg",
+  "title": "An elderly man taunted by a skeleton",
+  "artist": "Tobias Stimmer",
+  "died": 1584,
+  "published": 1580,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.12,
+   "y": 0.12,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/merchant",
+  "entries": [
+   "shadowdark:vWVStctij50sm35u"
+  ],
+  "page": "https://wellcomecollection.org/works/mwnd2r3b",
+  "file": "https://iiif.wellcomecollection.org/image/V0040540EBR/full/1280,/0/default.jpg",
+  "local": "merchant.jpg",
+  "title": "The Merchant",
+  "artist": "Jost Amman",
+  "died": 1591,
+  "published": 1568,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.08,
+   "y": 0.15,
+   "size": 0.85
+  }
+ },
+ {
+  "id": "art/knife-grinder",
+  "entries": [
+   "unnatural-selection:5sVFK1cCwaRWiQec"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/413905",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP826702.jpg",
+  "local": "knife-grinder.jpg",
+  "title": "Gagne petit",
+  "artist": "Simon François Ravenet",
+  "died": 1774,
+  "published": 1750,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.15,
+   "y": 0.2,
+   "size": 0.7
+  }
+ },
+ {
+  "id": "art/shepherdess",
+  "entries": [
+   "shadowdark:bVjstfOGFSqWbzlf"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/371528",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP827591.jpg",
+  "local": "shepherdess.jpg",
+  "title": "Seated Shepherdess",
+  "artist": "Jean-François Millet",
+  "died": 1875,
+  "published": 1875,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.25,
+   "y": 0.15,
+   "size": 0.65
+  }
+ },
+ {
+  "id": "art/griffin",
+  "entries": [
+   "unnatural-selection:TV3CszAhYOB49QdS"
+  ],
+  "page": "https://www.clevelandart.org/art/1926.466",
+  "file": "https://openaccess-cdn.clevelandart.org/1926.466/1926.466_web.jpg",
+  "local": "griffin.jpg",
+  "title": "The Griffin",
+  "artist": "Martin Schongauer",
+  "died": 1491,
+  "published": 1485,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.35,
+   "y": 0.04,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/orpheus",
+  "entries": [
+   "unnatural-selection:Qng10FTYOEnl185f"
+  ],
+  "page": "https://www.clevelandart.org/art/1930.579",
+  "file": "https://openaccess-cdn.clevelandart.org/1930.579/1930.579_web.jpg",
+  "local": "orpheus.jpg",
+  "title": "Orpheus Charming the Animals",
+  "artist": "Marcantonio Raimondi",
+  "died": 1534,
+  "published": 1505,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.02,
+   "y": 0.28,
+   "size": 0.86
+  }
+ },
+ {
+  "id": "art/skeleton-duel",
+  "entries": [
+   "unnatural-selection:kUC1nuAWkHT5Ipj1"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/361663",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP822859.jpg",
+  "local": "skeleton-duel.jpg",
+  "title": "The Knight, from Dance of Death",
+  "artist": "Wenceslaus Hollar",
+  "died": 1677,
+  "published": 1651,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.45,
+   "y": 0.2,
+   "size": 0.5
+  }
+ },
+ {
+  "id": "art/knight-death",
+  "entries": [
+   "unnatural-selection:H49iA883JOyMYJFl"
+  ],
+  "page": "https://www.clevelandart.org/art/1965.231",
+  "file": "https://openaccess-cdn.clevelandart.org/1965.231/1965.231_web.jpg",
+  "local": "knight-death.jpg",
+  "title": "Knight, Death, and the Devil",
+  "artist": "Albrecht Dürer",
+  "died": 1528,
+  "published": 1513,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.33,
+   "y": 0.1,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/satyr-wild",
+  "entries": [
+   "shadowdark:5fPrD7qhcNYXxmgD"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/425532",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP837352.jpg",
+  "local": "satyr-wild.jpg",
+  "title": "Satyr Mask with a Laurel Wreath Draped Over the Horns",
+  "artist": "François Chauveau",
+  "died": 1676,
+  "published": 1645,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.08,
+   "y": 0.0684,
+   "size": 0.84
+  }
+ },
+ {
+  "id": "art/satyr-right",
+  "entries": [
+   "unnatural-selection:pnXQVuYf1sh9yPaL"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/425527",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP837349.jpg",
+  "local": "satyr-right.jpg",
+  "title": "Satyr Mask with a Crown of Ivy, Facing Right",
+  "artist": "François Chauveau",
+  "died": 1676,
+  "published": 1645,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.08,
+   "y": 0.0539,
+   "size": 0.84
+  }
+ },
+ {
+  "id": "art/satyr-ivy",
+  "entries": [
+   "unnatural-selection:ZHUaMC402Z7FhoBh",
+   "shadowdark:gSggHQgdLa8BDO5U",
+   "unnatural-selection:Qb0BykOgCXhQ6dau"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/425537",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP837345.jpg",
+  "local": "satyr-ivy.jpg",
+  "title": "Satyr Mask with Hooked Horns and an Ivy Wreath",
+  "artist": "François Chauveau",
+  "died": 1676,
+  "published": 1645,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.08,
+   "y": 0.1629,
+   "size": 0.84
+  }
+ },
+ {
+  "id": "art/satyr-oak",
+  "entries": [
+   "unnatural-selection:r1DeIIOMnuJECv67"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/425529",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP837351.jpg",
+  "local": "satyr-oak.jpg",
+  "title": "Satyr Mask with an Indented Snout and a Wreath of Oak Leaves",
+  "artist": "François Chauveau",
+  "died": 1676,
+  "published": 1645,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.08,
+   "y": 0.0555,
+   "size": 0.84
+  }
+ },
+ {
+  "id": "art/three-minstrels",
+  "entries": [
+   "shadowdark:Ev3IVBU0Sb7Fcwib",
+   "shadowdark:HC6jelhcQuBrysjO"
+  ],
+  "page": "https://wellcomecollection.org/works/magz3rgs",
+  "file": "https://iiif.wellcomecollection.org/image/V0040362/full/1280,/0/default.jpg",
+  "local": "three-minstrels.jpg",
+  "title": "Minstrels",
+  "artist": "Henry Shaw",
+  "died": 1873,
+  "published": 1843,
+  "licence": "Public Domain Mark",
+  "crop": {
+   "x": 0.38,
+   "y": 0.2796,
+   "size": 0.36
+  }
+ },
+ {
+  "id": "art/wolf-howl",
+  "entries": [
+   "unnatural-selection:MOb9IBPzqkhTSDjP",
+   "shadowdark:Nz2sB1nyv4ebWXoF",
+   "unnatural-selection:3RdnqDPoFsTNN1Gd"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/377372",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP817762.jpg",
+  "local": "wolf-howl.jpg",
+  "title": "Wolf, from Various Animals",
+  "artist": "Stefano della Bella",
+  "died": 1664,
+  "published": 1641,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.15,
+   "y": 0.2385,
+   "size": 0.36
+  }
+ },
+ {
+  "id": "art/gladiators",
+  "entries": [
+   "shadowdark:Ox27sOstCqZfKIBI"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/396431",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP824474.jpg",
+  "local": "gladiators.jpg",
+  "title": "Two gladiators fighting in front of an arch",
+  "artist": "Master of the Die",
+  "died": 1560,
+  "published": 1560,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.16,
+   "y": 0.2025,
+   "size": 0.34
+  }
+ },
+ {
+  "id": "art/lamp-ghost",
+  "entries": [
+   "shadowdark:r1j3fFsxwgxvIqxl"
+  ],
+  "page": "https://www.clevelandart.org/art/1992.71",
+  "file": "https://openaccess-cdn.clevelandart.org/1992.71/1992.71_web.jpg",
+  "local": "lamp-ghost.jpg",
+  "title": "Ghost and Oil Lamp",
+  "artist": "Tani Bun'ichi",
+  "died": 1818,
+  "published": 1810,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.25,
+   "y": 0.3236,
+   "size": 0.4
+  }
+ },
+ {
+  "id": "art/ceres",
+  "entries": [
+   "shadowdark:FhDBOHUircue27aV"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/360651",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP822917.jpg",
+  "local": "ceres.jpg",
+  "title": "The Mocking of Ceres",
+  "artist": "Wenceslaus Hollar",
+  "died": 1677,
+  "published": 1646,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.33,
+   "y": 0.2698,
+   "size": 0.26
+  }
+ },
+ {
+  "id": "art/hooded-profile",
+  "entries": [
+   "unnatural-selection:aXwk1gB6RLkKWjdM",
+   "shadowdark:qzrK4PvIPTaOCViF"
+  ],
+  "page": "https://www.metmuseum.org/art/collection/search/372087",
+  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP865138.jpg",
+  "local": "hooded-profile.jpg",
+  "title": "Head of a Bearded Man Wearing a Hood in Profile",
+  "artist": "Cavaliere d'Arpino",
+  "died": 1640,
+  "published": 1638,
+  "licence": "Public Domain (Met Open Access, CC0)",
+  "crop": {
+   "x": 0.04,
+   "y": 0.0322,
+   "size": 0.6
+  }
+ },
+ {
+  "id": "art/wood-spirits",
+  "entries": [
+   "unnatural-selection:OUq1rrg94D5Sq18D"
+  ],
+  "page": "https://www.clevelandart.org/art/2019.77",
+  "file": "https://openaccess-cdn.clevelandart.org/2019.77/2019.77_web.jpg",
+  "local": "wood-spirits.jpg",
+  "title": "Study for \"In the Woods, Evening\"",
+  "artist": "Alexandre Séon",
+  "died": 1917,
+  "published": 1894,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.56,
+   "y": 0.1752,
+   "size": 0.4
+  }
+ }
+]

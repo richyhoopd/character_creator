@@ -47,7 +47,7 @@ a.chip { text-decoration: none; }
 /* ---- Credits ---- */
 .credit { display: flex; align-items: center; gap: var(--space-12); min-height: 4.25rem; content-visibility: auto; contain-intrinsic-size: auto 4.25rem; }
 .credit-link { display: flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
-.credit-licence { flex: none; font-size: var(--text-14); }
+.credit-licence { font-size: var(--text-14); color: var(--ash); }
 
 /* ---- Editor ---- */
 .block { display: grid; gap: var(--space-12); padding-top: var(--space-12); scroll-margin-top: 5rem; }
@@ -115,6 +115,7 @@ a.chip { text-decoration: none; }
   .hero-who .picture { width: 48px; height: 48px; }
   /* The class sits on the corner of the ancestry, on the ground of the page so the two stay apart. */
   .hero-who .picture { grid-row: 1; grid-column: 1; }
+  .hero-words ~ .picture:not(.picture-icon) { padding: 2px; box-sizing: border-box; }
   .hero-words ~ .picture { --picture-room: 2px; align-self: end; justify-self: end; width: 24px; height: 24px; border-radius: 6px 0 var(--radius) 0; background: var(--cave); }
   .hero-name { min-height: var(--control); margin: 0; padding: 0 var(--space-8); font-size: var(--text-21); }
   .hero-name span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

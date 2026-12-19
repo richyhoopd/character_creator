@@ -19,7 +19,11 @@ describe('Credits', () => {
       expect(row).toHaveTextContent(c.author);
       const links = [...row.querySelectorAll('a')].map((a) => a.getAttribute('href'));
       expect(links[0]).toBe(c.source);
-      expect(links[1]).toMatch(/^https:\/\/creativecommons\.org\//);
+      expect(row).toHaveTextContent(c.licence);
+      if (id.startsWith('art/')) {
+        expect(row).toHaveTextContent(String((c as { year?: string }).year));
+        expect(links).toHaveLength(1);
+      } else expect(links[1]).toMatch(/^https:\/\/creativecommons\.org\//);
     }
     expect(screen.getByText(/recoloured/)).toHaveTextContent(/background/);
   });
