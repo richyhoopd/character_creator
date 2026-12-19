@@ -1,0 +1,110 @@
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { entry } from '../../shared/engine/test-content';
+import { buildApp } from '../app';
+import { browser, signedIn, storeImported, type Browser } from '../test/api';
+import { createTestDb, truncateAll } from '../test/test-db';
+
+const db = createTestDb();
+let app: FastifyInstance;
+let ana: Browser;
+let bram: Browser;
+
+const silvered = { kind: 'property', name: 'Humming', text: 'It hums.', tags: ['odd'] };
+
+beforeAll(async () => { app = await buildApp({ db }); });
+beforeEach(async () => {
+  await truncateAll(db);
+  await storeImported(db, [
+    entry('core:sword', { kind: 'weapon', name: 'Sword', source: 'shadowdark', tags: ['blade', 'steel'] }),
+    entry('core:axe', { kind: 'weapon', name: 'Axe 100%', source: 'shadowdark', tags: ['steel'] }),
+    entry('core:elf', { kind: 'ancestry', name: 'Elf', source: 'shadowdark' }),
+  ]);
+  ana = await signedIn(app, 'Ana');
+  bram = await signedIn(app, 'Bram');
+});
+afterAll(async () => { await app.close(); await db.$client.end(); });
+
+const names = (res: { body: { content: { name: string } }[] }) => res.body.map((e) => e.content.name);
+
+describe('reading the library', () => {
+  it('needs a sign-in', async () => {
+    const nobody = browser(app);
+    for (const res of [await nobody.get('/api/content'), await nobody.get('/api/content/core:elf'), await nobody.post('/api/content', silvered)]) {
+      expect(res.status).toBe(401);
+      expect(res.body.error.code).toBe('NOT_SIGNED_IN');
+    }
+  });
+
+  it('filters by kind, tag and name', async () => {
+    expect(names(await ana.get('/api/content'))).toEqual(['Axe 100%', 'Elf', 'Sword']);
+    expect(names(await ana.get('/api/content?kind=weapon'))).toEqual(['Axe 100%', 'Sword']);
+    expect(names(await ana.get('/api/content?tag=steel&tag=blade'))).toEqual(['Sword']);
+    expect(names(await ana.get('/api/content?kind=&tag=&q=SWO'))).toEqual(['Sword']);
+    expect(names(await ana.get('/api/content?q=%25'))).toEqual(['Axe 100%']);
+    expect(names(await ana.get('/api/content?q=_'))).toEqual([]);
+  });
+
+  it('gives one entry, or 404', async () => {
+    expect((await ana.get('/api/content/core:elf')).body).toMatchObject({ content: { id: 'core:elf' }, custom: false, mine: false, archived: false });
+    expect((await ana.get('/api/content/core:none')).status).toBe(404);
+  });
+});
+
+describe('custom content', () => {
+  it('is stored with an ID, source and owner of its own, whatever was sent', async () => {
+    const res = await ana.post('/api/content', { ...silvered, id: 'core:elf', source: 'shadowdark' });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ content: { ...silvered, source: 'custom' }, custom: true, mine: true, archived: false });
+    expect(res.body.content.id).toMatch(/^custom:/);
+    expect((await ana.get('/api/content/core:elf')).body.content.name).toBe('Elf');
+    expect((await bram.get(`/api/content/${res.body.content.id}`)).body).toMatchObject({ custom: true, mine: false });
+    expect(names(await bram.get('/api/content?kind=property'))).toEqual(['Humming']);
+  });
+
+  it('is changed and archived by its owner only', async () => {
+    const { body } = await ana.post('/api/content', silvered);
+    const url = `/api/content/${body.content.id}`;
+    expect((await bram.put(url, silvered)).status).toBe(403);
+    expect((await bram.del(url)).status).toBe(403);
+
+    const changed = await ana.put(url, { ...body.content, name: 'Buzzing', tags: ['new'] });
+    expect(changed.status).toBe(200);
+    expect(changed.body.content).toMatchObject({ id: body.content.id, name: 'Buzzing' });
+    expect(names(await ana.get('/api/content?tag=new&q=buzz'))).toEqual(['Buzzing']);
+    expect(names(await ana.get('/api/content?tag=odd'))).toEqual([]);
+
+    expect((await ana.del(url)).status).toBe(204);
+    expect(names(await ana.get('/api/content?kind=property'))).toEqual([]);
+    expect((await ana.get(url)).body).toMatchObject({ archived: true, content: { name: 'Buzzing' } });
+  });
+
+  it('never changes imported content', async () => {
+    const { body } = await ana.get('/api/content/core:elf');
+    expect((await ana.put('/api/content/core:elf', { ...body.content, name: 'Mine' })).status).toBe(403);
+    expect((await ana.del('/api/content/core:elf')).status).toBe(403);
+    expect((await ana.get('/api/content/core:elf')).body).toEqual(body);
+    expect((await ana.put('/api/content/core:none', silvered)).status).toBe(404);
+    expect((await ana.del('/api/content/core:none')).status).toBe(404);
+  });
+
+  it('says where the mistakes are', async () => {
+    const missing = await ana.post('/api/content', { ...silvered, grants: [{ ref: 'core:none' }], hitDie: '1dd' });
+    expect(missing.status).toBe(422);
+    expect(missing.body.error.code).toBe('INVALID_CONTENT');
+    expect(missing.body.errors.map((e: { path: string }) => e.path).sort()).toEqual(['grants[0].ref', 'hitDie']);
+    for (const bad of [[], 'text', { ...silvered, nonsense: 1 }, { name: 'x' }]) expect((await ana.post('/api/content', bad)).status).toBe(422);
+
+    const a = (await ana.post('/api/content', silvered)).body.content;
+    const b = (await ana.post('/api/content', { ...silvered, name: 'B', grants: [{ ref: a.id }] })).body.content;
+    const loop = await ana.put(`/api/content/${a.id}`, { ...a, grants: [{ ref: b.id }] });
+    expect(loop.status).toBe(422);
+    expect(loop.body.errors[0].path).toBe('grants[0]');
+    expect((await ana.get(`/api/content/${a.id}`)).body.content).toEqual(a);
+  });
+
+  it('refuses text the database cannot hold', async () => {
+    const res = await ana.post('/api/content', { ...silvered, text: 'a\u0000b' });
+    expect(res.status).toBe(400);
+  });
+});

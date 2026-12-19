@@ -6,3 +6,5 @@ export function createDb(url: string) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+/** The database or a transaction on it. */
+export type Queryable = Omit<Db, '$client'>;
