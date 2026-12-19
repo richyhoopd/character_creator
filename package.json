@@ -13,7 +13,10 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "content:fetch": "bash scripts/fetch-content.sh",
-    "content:import": "tsx scripts/import-content.ts"
+    "content:import": "tsx scripts/import-content.ts",
+    "pictures:icons": "tsx scripts/pictures/icons.ts",
+    "pictures:check": "tsx scripts/pictures/check.ts",
+    "pictures:sheets": "tsx scripts/pictures/contact-sheet.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",

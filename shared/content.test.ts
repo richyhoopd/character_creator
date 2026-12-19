@@ -22,6 +22,18 @@ describe('contentSchema', () => {
     expect(contentSchema.safeParse(make('a')).success).toBe(true);
   });
 
+  it('accepts a picture id', () => {
+    for (const picture of ['icons/crossed-swords', 'art/half-orc-2']) {
+      expect(contentSchema.safeParse({ ...make('a'), picture }).success, picture).toBe(true);
+    }
+  });
+
+  it('refuses a picture that is a link, a path or a file name', () => {
+    for (const picture of ['https://example.org/x.svg', '//example.org/x', 'icons/../secret', 'icons/a/b', '/icons/a', 'icons/a.svg', 'icons/', 'photos/a', 'icons/A', 'icons/a\n', `icons/${'a'.repeat(200)}`, '']) {
+      expect(contentSchema.safeParse({ ...make('a'), picture }).success, picture).toBe(false);
+    }
+  });
+
   it('accepts an ancestry with a spellcasting block', () => {
     const c = make('elf', {
       kind: 'ancestry',

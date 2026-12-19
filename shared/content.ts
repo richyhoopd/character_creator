@@ -80,6 +80,8 @@ export type TableBlock = { formula: string; rows: { from: number; to: number; te
 
 export type Content = {
   id: string; kind: string; name: string; source: string; text: string; tags: string[];
+  /** 'icons/<name>' or 'art/<name>'. Only for screens: no rule reads it. */
+  picture?: string;
   effects?: Effect[]; grants?: Grant[]; proficiency?: Proficiency; hitDie?: string; spellcasting?: Spellcasting;
   languages?: Languages; titles?: Title[]; item?: ItemBlock; spell?: SpellBlock; action?: ActionBlock; table?: TableBlock;
 };
@@ -137,6 +139,7 @@ const orderedError = { message: '"from" must not be above "to"', path: ['to'] };
 
 const contentShape = {
   id: str(), kind: str(), name: str(), source: str(), text: z.string().max(MAX_TEXT), tags: list(str()),
+  picture: z.string().max(100).regex(/^(icons|art)\/[a-z0-9-]+$/).optional(),
   effects: list(effectSchema).optional(),
   grants: list(grantSchema).optional(),
   proficiency: z.strictObject({
