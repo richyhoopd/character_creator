@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entry, lookupOf, owned } from '../test-content';
-import { context, dice, done, last, pick, play, request } from './test-play';
+import { context, dice, done, idOf, last, pick, play, request } from './test-play';
 import { InvalidInput, NotUsable } from './types';
 
 const str = { abilities: { str: 14, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } };
@@ -44,6 +44,16 @@ describe('ability check', () => {
     const enabled = checks.str.map((s) => s.id);
     expect(play(ctx(), request('check', 'str'))[0]).toMatchObject({ dice: [{ count: 1, sides: 20 }] });
     expect(play(ctx(), request('check', 'str', { options: { enabled } }))[0]).toMatchObject({ dice: [{ count: 2, sides: 20, keep: 'high' }, { count: 1, sides: 4 }] });
+  });
+
+  it('Thievery: one d20 with the switch off, two with it on, and the step names it', () => {
+    const thief = context({ character: { sources: [idOf('Thievery', 'effects')] } });
+    const [off] = play(thief, request('check', 'dex'));
+    expect(off).toMatchObject({ dice: [{ count: 1, sides: 20 }] });
+    expect(off).not.toHaveProperty('advantage');
+    const enabled = thief.sheet.checks.dex.map((s) => s.id);
+    expect(enabled).toHaveLength(1);
+    expect(play(thief, request('check', 'dex', { options: { enabled } }))[0]).toMatchObject({ dice: [{ count: 2, sides: 20, keep: 'high' }], advantage: [{ label: 'Thievery', value: 1 }] });
   });
 
   it('shows hit points that depend on a situation', () => {

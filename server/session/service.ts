@@ -449,11 +449,14 @@ export function createSessions({ db, now, isConnected }: Deps) {
     });
     const mine = pending.filter((p) => p.participantId === me.id);
     const open = mine.find((p) => !p.state.due) ?? mine[0];
+    const due = mine.filter((p) => p.state.due)
+      .map(({ state: { actionId, action } }) => ({ actionId, step: action.step, spellId: spellIn(action.request.subject) }));
     return {
       participantId: me.id, character: me.character, sheet: sheetOf(table, me), state: me.state,
       effects: effects.filter((row) => row.targetId === me.id).map(shown),
       casting: effects.filter((row) => row.casterId === me.id).map(shown),
       ...(open && { pending: { actionId: open.state.actionId, step: open.state.action.step } }),
+      ...(due.length > 0 && { due }),
     };
   }
 

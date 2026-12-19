@@ -145,3 +145,21 @@ it('somebody who only runs the game sees the table and ends it with its code', a
   await tap('End it');
   expect(sentAs('session:end')).toEqual([{ code: 'ABCD' }]);
 });
+
+it('a focus check waits at the top of the game: it opens, closes and opens again, and the rest still works', async () => {
+  const focus = { actionId: 'focus-p1-0a1b2c3d', step: { ...d20(2), title: 'Keep focus on Hush', advantage: [{ label: 'Lucky charm', op: 'add' as const, value: 1 }] }, spellId: 'hush' };
+  line.reply = ({ message }) => (message === 'turn:end' ? { ok: false, error: { code: 'FOCUS_DUE', message: 'Roll to keep focus before you end your turn' } } : { ok: true });
+  // What a phone gets after it is opened again: the main screen, not the check.
+  await sit(table({ me: me({ pending: focus, due: [focus] }) }));
+  await tap(/^HP 6/);
+  expect(await screen.findByRole('heading', { name: 'Hit points' })).toBeVisible();
+  await tap('Close');
+  await tap('End my turn');
+  expect(await screen.findByText(/Roll to keep focus/)).toBeVisible();
+  await tap(/^Keep focus on/);
+  expect(await screen.findByText('Advantage from Lucky charm.')).toBeVisible();
+  await tap('Close');
+  await tap(/^Keep focus on/);
+  await type('1', '4', 'Next', '9');
+  expect(sentAs('action:advance')).toEqual([{ actionId: focus.actionId, stepId: 'hit', input: { dice: [14, 9] } }]);
+});

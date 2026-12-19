@@ -6,10 +6,11 @@ import { ASH, CREATION, LIBRARY } from '../test/heroes';
 import { entry, fakeServer } from '../test/server';
 
 const KEEN = entry('t:keen', 'Keen edge', { effects: [{ key: 'roll.attack.damage.all', op: 'add', value: 2, scope: 'this' }] });
+const NOVICE = entry('t:novice', 'Level 0', { kind: 'class', tags: ['level-0'] });
 const item = (id: string, contentId: string, over: Partial<OwnedItem> = {}): OwnedItem =>
   ({ id, contentId, mods: [], quantity: 1, grip: null, broken: false, stashed: false, ...over });
 const open = (over: Partial<CharacterData> = {}, path = '#/characters/ash') => {
-  const server = fakeServer({ content: [...LIBRARY, ...CREATION, KEEN], characters: { ash: { ...ASH, ...over } } });
+  const server = fakeServer({ content: [...LIBRARY, ...CREATION, KEEN, NOVICE], characters: { ash: { ...ASH, ...over } } });
   location.hash = path;
   render(<App />);
   return server;
@@ -17,6 +18,13 @@ const open = (over: Partial<CharacterData> = {}, path = '#/characters/ash') => {
 const tap = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
 const sheet = () => within(screen.getByRole('dialog'));
 const sent = (server: { requests: string[] }, what: string) => server.requests.filter((r) => r.includes(what)).length;
+
+it('shows a level 0 hero without gear the way to level 1', async () => {
+  open({ level: 0, sources: ['t:novice', 't:folk', 't:past'], choices: {}, hpGains: [], gp: 0, sp: 0, cp: 0, inventory: [] });
+  const link = await screen.findByRole('link', { name: 'Level up to 1' });
+  expect(link).toHaveAttribute('href', '#/characters/ash/level-up');
+  expect(screen.queryByRole('button', { name: 'Choose the rest for me' })).toBeNull();
+});
 
 it('asks what to put away, and puts away only that', async () => {
   const server = open({ inventory: [item('i1', 't:club', { grip: 'one' }), item('i2', 'c:maul'), item('i3', 'c:coat', { grip: 'worn' })] });

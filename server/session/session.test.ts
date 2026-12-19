@@ -557,6 +557,22 @@ describe('focus', () => {
       await ana.until((x) => !!x.view.me.pending && x.view.me.pending.actionId !== actionId);
     });
 
+  it('waits while the caster does other things, and stays in view beside an action left open', async () => {
+    const { all: [ana] } = await table('Ana');
+    await ana.cast('hush', [BRAM]);
+    await ana.endTurn();
+    await ana.until((x) => x.view.me.due?.length === 1);
+    expect(ana.view.me.due).toMatchObject([{ actionId: ana.view.me.pending!.actionId, spellId: 'hush', step: { title: 'Keep focus on Hush' } }]);
+    await ana.ok('self:adjust', { actionId: newId(), hp: -1 });
+    const check = newId();
+    await ana.ok('action:start', { actionId: check, request: { type: 'check', subject: 'str', targets: [] } });
+    await ana.until((x) => x.view.me.pending?.actionId === check);
+    expect(ana.view.me.due).toHaveLength(1);
+    await ana.ok('effect:dismiss', { actionId: newId(), effectId: ana.view.me.casting[0]!.id });
+    await ana.until((x) => !x.view.me.due);
+    await ana.endTurn();
+  });
+
   it('ends the effect on every target when it fails', async () => {
     const { all: [ana, ben, cleo] } = await table('Ana', 'Ben', 'Cleo');
     await ana.cast('halo', [on(ben), on(cleo), BRAM]);
