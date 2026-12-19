@@ -170,8 +170,19 @@ export class Changes {
     this.end((row) => row.roundsLeft !== null && row.roundsLeft <= 0);
   }
 
-  /** Ends what the clock has ended. */
-  expire = () => this.end((row) => row.expiresAt !== null && row.expiresAt.getTime() <= this.now);
+  /** Ends what the clock has ended: effects, and lights that have burned up. */
+  expire() {
+    this.end((row) => row.expiresAt !== null && row.expiresAt.getTime() <= this.now);
+    for (const { id, name, state } of this.table.people.filter(isPlayer)) {
+      const out = state.lights.filter((light) => Date.parse(light.endsAt) <= this.now);
+      if (!out.length) continue;
+      this.setState(id, { lights: state.lights.filter((light) => !out.includes(light)) });
+      for (const { label } of out) {
+        this.lines.push(`${name}'s ${label} has gone out.`);
+        this.notify(id, 'applied', `Your ${label} has gone out.`);
+      }
+    }
+  }
 
   // ---- What an action decided ----
 

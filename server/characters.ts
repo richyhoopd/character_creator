@@ -72,13 +72,17 @@ export async function storeCharacter(tx: Queryable, id: string, before: Characte
   await saveInventory(tx, id, before.inventory, after.inventory);
 }
 
-/** Runs `change` on the character and stores the result. What `change` throws leaves everything as it was. */
+/** Runs `change` on the character and stores the result, then `stored` in the same transaction. What they throw leaves everything as it was. */
 export async function changeCharacter(
   db: Db, accountId: string, id: string, change: (c: CharacterData, lookup: ContentLookup) => CharacterData,
+  stored?: (tx: Queryable, before: CharacterData, after: CharacterData, lookup: ContentLookup) => Promise<void>,
 ): Promise<CharacterView> {
   return db.transaction(async (tx) => {
     const before = await loadCharacter(tx, accountId, id, true);
-    await storeCharacter(tx, id, before, change(before, await contentLookup(tx, [before])));
+    const lookup = await contentLookup(tx, [before]);
+    const after = change(before, lookup);
+    await storeCharacter(tx, id, before, after);
+    await stored?.(tx, before, after, lookup);
     return viewCharacter(tx, accountId, id);
   });
 }

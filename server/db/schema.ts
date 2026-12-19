@@ -11,6 +11,8 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { SessionSummary } from '../../shared/protocol';
+import type { Baseline } from '../session/summary';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
 
@@ -94,6 +96,9 @@ export const sessions = pgTable(
     status: text('status').notNull().default('lobby'),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
+    // when a phone was last known to be connected; a session nobody comes back to ends by itself
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    summary: jsonb('summary').$type<SessionSummary>(),
   },
   (t) => [check('sessions_status_ck', sql`${t.status} in ('lobby', 'active', 'ended')`)],
 );
@@ -110,6 +115,8 @@ export const participants = pgTable(
     characterId: uuid('character_id').references(() => characters.id),
     live: boolean('live').notNull().default(true),
     state: jsonb('state').notNull().default(sql`'{}'::jsonb`),
+    // what the character had when the session began, for the summary at the end
+    baseline: jsonb('baseline').$type<Baseline>(),
   },
   (t) => [
     // one live participation per character; endSession clears `live` in the same transaction

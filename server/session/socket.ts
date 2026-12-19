@@ -9,18 +9,21 @@ import { ApiError, refusalFor } from '../errors';
 import type { Delivery } from './changes';
 import { createSessions, type Caller, type Result, type Seat } from './service';
 
-type Data = { account: Account; seat?: Seat };
+/** `hosting`: the open sessions this account had made when the phone connected. */
+type Data = { account: Account; seat?: Seat; hosting: string[] };
 type Phone = Socket<ClientEvents, ServerEvents, Record<string, never>, Data>;
 type Handlers = { [M in SessionMessage]: (phone: Phone, input: z.output<(typeof sessionMessages)[M]>) => Promise<Result<SessionAnswers[M]>> };
 
 /** A phone that goes to sleep is noticed within about twice this time. */
 const PING_MS = 5000;
-const CLOCK_MS = 10_000;
 
 const personRoom = (participantId: string) => `participant:${participantId}`;
 const tableRoom = (sessionId: string) => `session:${sessionId}`;
+/** Hosts without a seat. */
+const hostRoom = (sessionId: string) => `host:${sessionId}`;
 
-export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
+/** Returns what to call when a session was changed from somewhere else. */
+export function attachSockets(app: FastifyInstance, db: Db, now: () => number, clockMs: number): (sessionId: string) => void {
   const io = new Server<ClientEvents, ServerEvents, Record<string, never>, Data>(app.server, {
     serveClient: false, maxHttpBufferSize: 64 * 1024, pingInterval: PING_MS, pingTimeout: PING_MS,
   });
@@ -55,8 +58,12 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
       while (turn.again && !closing) {
         turn.again = false;
         const seated = [...(rooms.get(tableRoom(sessionId)) ?? [])].flatMap((id) => io.of('/').sockets.get(id)?.data.seat ?? []);
-        if (!seated.length) break;
-        for (const [id, view] of await sessions.views(sessionId, seated.map((s) => s.participantId))) io.to(personRoom(id)).emit('session:view', view);
+        if (!seated.length && !rooms.has(hostRoom(sessionId))) break;
+        const views = await sessions.views(sessionId, seated.map((s) => s.participantId));
+        for (const [id, view] of views.seated) io.to(personRoom(id)).emit('session:view', view);
+        io.to(hostRoom(sessionId)).emit('session:view', views.host);
+        // That was the last one. The host may go on to make another session.
+        if (views.host.session.status === 'ended') io.in(hostRoom(sessionId)).socketsLeave(hostRoom(sessionId));
       }
     } finally {
       showing.delete(sessionId);
@@ -72,21 +79,33 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
 
   const callerOf = ({ data: { account, seat } }: Phone): Caller => ({ accountId: account.id, seat });
 
+  async function stand(phone: Phone) {
+    const { seat } = phone.data;
+    if (!seat) return;
+    phone.data.seat = undefined;
+    await phone.leave(personRoom(seat.participantId));
+    await phone.leave(tableRoom(seat.sessionId));
+    track(show(seat.sessionId));
+  }
+
   async function sit(phone: Phone, seat: Seat) {
-    const { seat: old } = phone.data;
     // It can have gone while the database was answering.
     if (!phone.connected) return;
-    if (old && old.participantId !== seat.participantId) {
-      await phone.leave(personRoom(old.participantId));
-      await phone.leave(tableRoom(old.sessionId));
-      track(show(old.sessionId));
-    }
+    if (phone.data.seat?.participantId !== seat.participantId) await stand(phone);
+    for (const room of phone.rooms) if (room.startsWith('host:')) await phone.leave(room);
     phone.data.seat = seat;
     await phone.join([personRoom(seat.participantId), tableRoom(seat.sessionId)]);
   }
 
   const handlers: Handlers = {
-    'session:create': (phone) => sessions.create(phone.data.account.id),
+    'session:create': async (phone) => {
+      const result = await sessions.create(phone.data.account.id);
+      const { seat } = phone.data;
+      // Whoever is still playing keeps seeing that session.
+      if (seat && await sessions.hasEnded(seat.sessionId)) await stand(phone);
+      if (!phone.data.seat && phone.connected) await phone.join(hostRoom(result.answer.sessionId));
+      return result;
+    },
     'session:join': async (phone, input) => {
       const result = await sessions.join(phone.data.account.id, input);
       await sit(phone, result.answer);
@@ -123,9 +142,10 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
   }
 
   io.use((phone, next) => {
-    accountFrom(db, phone.handshake.headers.cookie, now()).then((account) => {
+    accountFrom(db, phone.handshake.headers.cookie, now()).then(async (account) => {
       if (!account) return next(new Error('NOT_SIGNED_IN'));
       phone.data.account = account;
+      phone.data.hosting = await sessions.hostedBy(account.id);
       next();
     }).catch((error: unknown) => next(new Error(refusalFor(error).code)));
   });
@@ -134,6 +154,10 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
     for (const message of Object.keys(sessionMessages) as SessionMessage[]) {
       phone.on(message, ((...args: unknown[]) => { if (!closing) track(handle(phone, message, args)); }) as never);
     }
+    for (const sessionId of phone.data.hosting) {
+      void phone.join(hostRoom(sessionId));
+      if (!closing) track(show(sessionId));
+    }
     phone.on('disconnect', () => {
       if (phone.data.seat && !closing) track(show(phone.data.seat.sessionId));
     });
@@ -141,16 +165,32 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
 
   // ---- The clock, and closing ----
 
-  const clock = setInterval(() => {
-    for (const room of rooms.keys()) {
-      const sessionId = room.startsWith('session:') && room.slice('session:'.length);
-      if (sessionId) track(sessions.expire(sessionId).then((notices) => {
-        if (!notices) return;
-        deliver(notices);
-        track(show(sessionId));
-      }));
+  async function look(sessionId: string, at: number) {
+    await sessions.seen(sessionId, at);
+    const notices = await sessions.expire(sessionId);
+    if (!notices) return;
+    deliver(notices);
+    track(show(sessionId));
+  }
+
+  let ticking = false;
+  async function tick() {
+    if (ticking) return;
+    ticking = true;
+    try {
+      // One time for all of it: a session that was seen in this round cannot be forgotten in it.
+      const at = now();
+      const here = new Set([...rooms.keys()].flatMap((room) => /^(?:session|host):(.*)$/.exec(room)?.[1] ?? []));
+      // One that fails must not stop the clock for the others, but it must not count as forgotten either.
+      const looked = await Promise.allSettled([...here].map((id) => look(id, at)));
+      const failed = looked.filter((l) => l.status === 'rejected');
+      for (const { reason } of failed) refusalFor(reason);
+      if (!failed.length && !closing) for (const id of await sessions.endForgotten(at)) track(show(id));
+    } finally {
+      ticking = false;
     }
-  }, CLOCK_MS);
+  }
+  const clock = setInterval(() => track(tick()), clockMs);
   clock.unref();
 
   // The app closes the HTTP server itself. The database may be closed as soon as the app is.
@@ -161,4 +201,6 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
     io.engine.close();
     while (work.size) await Promise.all(work);
   });
+
+  return (sessionId) => { if (!closing) track(show(sessionId)); };
 }

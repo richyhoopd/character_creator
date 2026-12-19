@@ -9,10 +9,11 @@ import { contentLookup } from '../content';
 import type { Queryable } from '../db/client';
 import { activeEffects, participants, pendingActions, sessions } from '../db/schema';
 import { notFound } from '../errors';
+import type { Baseline } from './summary';
 
 export type SessionRow = typeof sessions.$inferSelect;
 /** `character` and `state` are there for everybody who plays with a phone. */
-export type Person = { id: string; name: string; accountId: string | null; characterId: string | null; character?: CharacterData; state?: SessionState };
+export type Person = { id: string; name: string; accountId: string | null; characterId: string | null; baseline?: Baseline | null; character?: CharacterData; state?: SessionState };
 export type Player = Person & { character: CharacterData; state: SessionState };
 export type Running = Omit<typeof activeEffects.$inferSelect, 'effects'> & { effects: Effect[] };
 /** `due`: a focus check that has to be answered before the turn can end. */
@@ -42,9 +43,9 @@ export async function openTable(tx: Queryable, sessionId: string, lock: boolean)
     characters.set(p.id, await loadCharacter(tx, p.accountId!, p.characterId!, lock));
   }
   const query = tx.select().from(participants).where(here).orderBy(asc(participants.id));
-  const people = (await (lock ? query.for('update') : query)).map(({ id, name, accountId, characterId, state }): Person => {
+  const people = (await (lock ? query.for('update') : query)).map(({ id, name, accountId, characterId, baseline, state }): Person => {
     const character = characters.get(id);
-    return { id, name, accountId, characterId, ...(character && { character, state: state as SessionState }) };
+    return { id, name, accountId, characterId, baseline, ...(character && { character, state: state as SessionState }) };
   });
   const effects = await tx.select().from(activeEffects).where(eq(activeEffects.sessionId, sessionId))
     .orderBy(asc(activeEffects.targetName), asc(activeEffects.sourceContentId), asc(activeEffects.id)) as Running[];

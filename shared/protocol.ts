@@ -152,11 +152,17 @@ export const sessionMessages = {
 export type SessionMessage = keyof typeof sessionMessages;
 export type SessionInput<M extends SessionMessage> = z.input<(typeof sessionMessages)[M]>;
 
+/** What a session changed for good. `xp` counts what was spent on levels too. `items` are ready to show: "-1 Torch", "Shield broke". */
+export type SessionSummary = {
+  characters: { characterId: string; name: string; xp: number; gp: number; sp: number; cp: number; items: string[]; died: boolean }[];
+};
+
 export type SessionAnswers = {
   [M in SessionMessage]:
     M extends 'session:create' ? { sessionId: string; code: string }
     : M extends 'session:join' ? { sessionId: string; participantId: string }
     : M extends 'session:add-person' ? { participantId: string }
+    : M extends 'session:end' ? SessionSummary
     : M extends 'action:start' | 'action:advance' ? { step: Step }
     : M extends 'self:status' ? { hp: number }
     : object;
@@ -166,15 +172,19 @@ export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: { code: s
 export type ActiveEffect = {
   id: string; sourceId: string; targetName: string; casterName: string; effects: Effect[]; roundsLeft?: number; expiresAt?: string; focus: boolean;
 };
-/** `effects`: the ones on me. `casting`: the ones I made, on anybody. The sheet already counts `effects`. */
+/**
+ * `me` is there for everybody with a seat. A host without one gets the rest. `effects`: the ones on me. `casting`: the
+ * ones I made, on anybody. The sheet already counts `effects`. `summary`: once the session has ended.
+ */
 export type SessionView = {
   session: { id: string; code: string; status: string };
   participants: { id: string; name: string; hasPhone: boolean; connected: boolean; status?: string }[];
-  me: {
+  me?: {
     participantId: string; character: CharacterData; sheet: Sheet; state: SessionState; effects: ActiveEffect[]; casting: ActiveEffect[];
     pending?: { actionId: string; step: Step };
   };
   log: { at: string; text: string }[];
+  summary?: SessionSummary;
 };
 /** received: somebody did this to you. applied: it is on the other phone. say: read this aloud. */
 export type Notice = { kind: 'received' | 'applied' | 'say'; text: string };

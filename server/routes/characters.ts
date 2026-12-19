@@ -15,6 +15,7 @@ import { blank, complete, completeExisting, settle } from '../creation';
 import type { Db } from '../db/client';
 import { characters, content, inventory, participants } from '../db/schema';
 import { ApiError, notFound } from '../errors';
+import { keepUp, liveSession } from '../session/live';
 
 type ById = { Params: { id: string } };
 type ByItem = { Params: { id: string; itemId: string } };
@@ -33,7 +34,18 @@ function hold(c: CharacterData, itemId: string, grip: 'worn' | 'one' | 'two', lo
   return result.inventory;
 }
 
-export function characterRoutes(app: FastifyInstance, db: Db) {
+/** `changed` hears which session a character is in when they change. */
+export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionId: string) => void) {
+  /** `rolled`: this is a roll for hit points. */
+  async function change(accountId: string, id: string, how: Parameters<typeof changeCharacter>[3], rolled = false) {
+    let sessionId: string | undefined;
+    const view = await changeCharacter(db, accountId, id, how, async (tx, before, after, lookup) => {
+      sessionId = await keepUp(tx, id, before, after, lookup, rolled);
+    });
+    if (sessionId) changed(sessionId);
+    return view;
+  }
+
   app.get('/api/characters', async (req): Promise<CharacterSummary[]> => {
     const rows = await db.select().from(characters).where(eq(characters.accountId, accountOf(req).id))
       .orderBy(sql`lower(${characters.name})`, asc(characters.id));
@@ -56,7 +68,7 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
 
   app.patch<ById>('/api/characters/:id', async (req) => {
     const { random, ...input } = characterPatch.parse(req.body);
-    return changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) => {
+    return change(accountOf(req).id, req.params.id, (c, lookup) => {
       mustBeOffered(input.sources, lookup);
       mustBeOffered(input.extraSpells, lookup);
       const notSpell = input.extraSpells?.find((id) => !lookup.get(id)?.spell);
@@ -82,8 +94,8 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
 
   app.post<ById>('/api/characters/:id/choices', async (req) => {
     const { path, picked } = choiceInput.parse(req.body);
-    return changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) =>
-      settle(c, applyChoice(c, path, picked, lookup), lookup));
+    return change(accountOf(req).id, req.params.id, (c, lookup) =>
+      settle(c, applyChoice(c, path, picked, lookup), lookup), path.startsWith('hp/'));
   });
 
   app.get<ById>('/api/characters/:id/level-up', async (req) => {
@@ -94,15 +106,15 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
 
   app.post<ById>('/api/characters/:id/level-up', async (req) => {
     const { fromLevel, ...input } = levelUpInput.parse(req.body);
-    return changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) => {
+    return change(accountOf(req).id, req.params.id, (c, lookup) => {
       if (c.level !== fromLevel) throw new ApiError(409, 'LEVEL_CHANGED', `This character is now level ${c.level}`);
       return levelUp(c, lookup, input).character;
-    });
+    }, true);
   });
 
   /** Adds in the database, so requests sent together all count, and changes nothing if any balance would go below 0. */
-  const add = async (accountId: string, id: string, amounts: { xp?: number; gp?: number; sp?: number; cp?: number }) =>
-    db.transaction(async (tx) => {
+  const add = async (accountId: string, id: string, amounts: { xp?: number; gp?: number; sp?: number; cp?: number }) => {
+    const { view, sessionId } = await db.transaction(async (tx) => {
       await loadCharacter(tx, accountId, id);
       const changes = (Object.entries(sent(amounts)) as ['xp' | 'gp' | 'sp' | 'cp', number][])
         .map(([key, delta]) => ({ key, next: sql<number>`${characters[key]} + ${delta}::int` }));
@@ -110,8 +122,11 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
         .where(and(eq(characters.id, id), eq(characters.accountId, accountId), ...changes.map(({ next }) => gte(next, 0))))
         .returning({ id: characters.id });
       if (!changed.length) throw new ApiError(409, 'NOT_ENOUGH', `There is not enough ${changes.map(({ key }) => key).join(', ')}`);
-      return viewCharacter(tx, accountId, id);
+      return { view: await viewCharacter(tx, accountId, id), sessionId: await liveSession(tx, id) };
     });
+    if (sessionId) changed(sessionId);
+    return view;
+  };
 
   app.post<ById>('/api/characters/:id/xp', async (req) =>
     add(accountOf(req).id, req.params.id, { xp: xpInput.parse(req.body).delta }));
@@ -120,7 +135,7 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
 
   app.post<ById>('/api/characters/:id/items', async (req, reply) => {
     const { contentId, mods = [], quantity = 1, stashed = false } = newItem.parse(req.body);
-    const view = await changeCharacter(db, accountOf(req).id, req.params.id, (c, lookup) => {
+    const view = await change(accountOf(req).id, req.params.id, (c, lookup) => {
       mustBeOffered([contentId, ...mods], lookup);
       if (!lookup.get(contentId)?.item) throw new ApiError(422, 'NOT_AN_ITEM', `"${contentId}" is not an item`);
       const item: OwnedItem = { id: randomUUID(), contentId, mods, quantity, grip: null, broken: false, stashed };
@@ -138,7 +153,7 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
   app.patch<ByItem>('/api/characters/:id/items/:itemId', async (req) => {
     const input = itemPatch.parse(req.body);
     const { id, itemId } = req.params;
-    return changeCharacter(db, accountOf(req).id, id, (c, lookup) => {
+    return change(accountOf(req).id, id, (c, lookup) => {
       const old = ownedItem(c, itemId);
       mustBeOffered(input.mods, lookup);
       const item: OwnedItem = { ...old, ...sent(input), ...(input.stashed && { grip: null }) };
@@ -151,7 +166,7 @@ export function characterRoutes(app: FastifyInstance, db: Db) {
 
   app.delete<ByItem>('/api/characters/:id/items/:itemId', async (req) => {
     const { id, itemId } = req.params;
-    return changeCharacter(db, accountOf(req).id, id, (c) => {
+    return change(accountOf(req).id, id, (c) => {
       const item = ownedItem(c, itemId);
       return { ...c, inventory: c.inventory.filter((i) => i !== item) };
     });

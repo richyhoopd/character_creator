@@ -6,6 +6,9 @@ import type { ActionRequest, TargetRef } from '../../shared/engine/actions/types
 import type { Ack, ClientEvents, Notice, ServerEvents, SessionAnswers, SessionInput, SessionMessage, SessionView } from '../../shared/protocol';
 import type { Browser } from './api';
 
+/** What somebody with a seat is shown. */
+type Seated = SessionView & { me: NonNullable<SessionView['me']> };
+
 let made = 0;
 export const newId = () => `action-${String(++made).padStart(6, '0')}`;
 
@@ -23,7 +26,8 @@ export class Phone {
     this.socket.on('notice', (notice) => { this.notices.push(notice); this.waiting.forEach((check) => check()); });
   }
 
-  get view(): SessionView { return this.views.at(-1)!; }
+  /** The last one. A host without a seat has no `me` in it: look at `views` for those. */
+  get view(): Seated { return this.views.at(-1) as Seated; }
   get id(): string { return this.view.me.participantId; }
   said = (kind: Notice['kind']) => this.notices.filter((n) => n.kind === kind).map((n) => n.text);
 
@@ -32,7 +36,7 @@ export class Phone {
     return new Promise((resolve, reject) => {
       const late = setTimeout(() => {
         this.waiting.delete(check);
-        reject(new Error(`Never happened: ${what}\nnotices: ${JSON.stringify(this.notices)}\nstate: ${JSON.stringify(this.view?.me.state)}`));
+        reject(new Error(`Never happened: ${what}\nnotices: ${JSON.stringify(this.notices)}\nstate: ${JSON.stringify(this.view?.me?.state)}`));
       }, 4000);
       const check = () => {
         if (!what(this)) return;

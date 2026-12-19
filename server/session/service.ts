@@ -1,21 +1,22 @@
 // Everything that happens in a session. Each write is one transaction that locks the session and everybody in it (see
 // LOCK ORDER in ../characters.ts), and leaves a row in `session_log` that answers the same message if it comes again.
 import { randomInt, randomUUID } from 'node:crypto';
-import { and, desc, eq, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import {
   advanceAction, NotUsable, startAction, type ActionContext, type ActionRequest, type ActionState, type Light, type Mutation, type SessionState, type Step,
 } from '../../shared/engine/actions';
 import type { CharacterData } from '../../shared/engine/build';
 import { deriveSheet } from '../../shared/engine/derive';
-import type { ActiveEffect, sessionMessages, SessionView } from '../../shared/protocol';
+import type { ActiveEffect, sessionMessages, SessionSummary, SessionView } from '../../shared/protocol';
 import { loadCharacter } from '../characters';
 import { contentLookup } from '../content';
 import type { Db, Queryable } from '../db/client';
-import { activeEffects, participants, sessionLog, sessions } from '../db/schema';
+import { activeEffects, participants, pendingActions, sessionLog, sessions } from '../db/schema';
 import { ApiError, notFound } from '../errors';
 import { Changes, sameName, spellIn, type Delivery } from './changes';
 import { isPlayer, openTable, saveTable, sessionRow, sheetOf, type Pending, type Player, type Running, type SessionRow, type Table } from './store';
+import { entryFor, takeStock } from './summary';
 
 /** The place of a socket: which participant it speaks for. */
 export type Seat = { sessionId: string; participantId: string };
@@ -30,6 +31,10 @@ type Deps = { db: Db; now: () => number; isConnected: (participantId: string) =>
 type LogEntry = { participantId?: string; text?: string };
 
 const MAX_PEOPLE = 30;
+/** A session ends by itself after this long without a phone, so that a forgotten one does not keep its characters. */
+const FORGOTTEN_MS = 12 * 3600_000;
+/** How exactly it is known when a phone was last there. */
+const SEEN_MS = 60_000;
 const LOG_SHOWN = 50;
 const SUMMARY_SHOWN = 200;
 /** No I, L or O: they are read aloud and typed in. */
@@ -132,8 +137,8 @@ export function createSessions({ db, now, isConnected }: Deps) {
     const used = new Set((await tx.select({ code: sessions.code }).from(sessions).where(ne(sessions.status, 'ended'))).map((s) => s.code));
     let code: string;
     do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (used.has(code));
-    const [row] = await tx.insert(sessions).values({ code, hostAccountId: accountId }).returning({ id: sessions.id });
-    return { answer: { sessionId: row!.id, code }, notices: [] };
+    const [row] = await tx.insert(sessions).values({ code, hostAccountId: accountId, lastSeenAt: new Date(now()) }).returning({ id: sessions.id });
+    return { answer: { sessionId: row!.id, code }, notices: [], sessionId: row!.id };
   });
 
   const join = (accountId: string, { code, characterId }: Input<'session:join'>): Promise<Result<Seat>> => db.transaction(async (tx) => {
@@ -142,20 +147,28 @@ export function createSessions({ db, now, isConnected }: Deps) {
     const character = await loadCharacter(tx, accountId, characterId, true).catch((error: unknown) => {
       throw error instanceof ApiError ? forbidden('That is not your character') : error;
     });
+    await tx.update(sessions).set({ lastSeenAt: new Date(now()) }).where(eq(sessions.id, session.id));
     const people = await tx.select().from(participants).where(eq(participants.sessionId, session.id));
     const mine = people.find((p) => p.characterId === characterId);
     if (mine) return { answer: { sessionId: session.id, participantId: mine.id }, notices: [] };
 
-    const [elsewhere] = await tx.select({ id: participants.id }).from(participants)
-      .where(and(eq(participants.characterId, characterId), participants.live));
-    if (elsewhere) throw alreadyPlaying();
+    const [elsewhere] = await tx.select().from(participants).where(and(eq(participants.characterId, characterId), participants.live));
+    // Death ends a session for that character, and only that session.
+    const died = (elsewhere?.state as SessionState | undefined)?.status === 'died';
+    if (elsewhere && !died) throw alreadyPlaying();
     if (people.length >= MAX_PEOPLE) throw new ApiError(409, 'SESSION_FULL', `A session has room for ${MAX_PEOPLE} people`);
-    const hpMax = deriveSheet(character, await contentLookup(tx, [character])).hpMax.value;
+    const lookup = await contentLookup(tx, [character]);
+    const hpMax = deriveSheet(character, lookup).hpMax.value;
     if (hpMax < 1) throw notReady(character);
+    const baseline = takeStock(character, lookup);
+    if (elsewhere) {
+      const done = entryFor({ characterId, name: elsewhere.name, died }, elsewhere.baseline, character, lookup);
+      await tx.update(participants).set({ live: false, baseline: { ...(elsewhere.baseline ?? baseline), done } }).where(eq(participants.id, elsewhere.id));
+    }
     let name = character.name;
     for (let n = 2; people.some((p) => sameName(p.name, name)); n++) name = `${character.name} (${n})`;
     const [row] = await tx.insert(participants)
-      .values({ sessionId: session.id, name, accountId, characterId, state: fresh(hpMax) }).returning({ id: participants.id });
+      .values({ sessionId: session.id, name, accountId, characterId, state: fresh(hpMax), baseline }).returning({ id: participants.id });
     return { answer: { sessionId: session.id, participantId: row!.id }, notices: [] };
   });
   const notReady = ({ name }: { name: string }) => new ApiError(409, 'NOT_READY', `${name} has no hit points yet. Finish the character first`);
@@ -175,6 +188,7 @@ export function createSessions({ db, now, isConnected }: Deps) {
       const hpMax = sheetOf(c.table, person).hpMax.value;
       if (hpMax < 1) throw notReady(person);
       c.setState(person.id, fresh(hpMax));
+      await tx.update(participants).set({ baseline: takeStock(person.character, c.table.lookup) }).where(eq(participants.id, person.id));
     }
     await tx.update(sessions).set({ status: 'active', startedAt: new Date(now()) }).where(eq(sessions.id, c.table.session.id));
     return { answer: {}, text: 'The session starts.' };
@@ -182,10 +196,24 @@ export function createSessions({ db, now, isConnected }: Deps) {
 
   const end = (caller: Caller, { code }: Input<'session:end'>) => running(caller, code, async ({ table: { session } }, tx) => {
     if (session.hostAccountId !== caller.accountId) throw forbidden('Only the person who made the session can end it');
-    await tx.update(sessions).set({ status: 'ended', endedAt: new Date(now()) }).where(eq(sessions.id, session.id));
-    await tx.update(participants).set({ live: false }).where(eq(participants.sessionId, session.id));
-    return { answer: {}, text: 'The session has ended.' };
+    return { answer: await endSession(tx, session.id), text: 'The session has ended.' };
   });
+
+  /** Everything permanent is stored already. This says what it was, drops the rest and lets the characters go. */
+  async function endSession(tx: Queryable, sessionId: string): Promise<SessionSummary> {
+    const { people, lookup } = await openTable(tx, sessionId, true);
+    const characters = people.flatMap((p) => {
+      if (p.baseline?.done) return [p.baseline.done];
+      if (!isPlayer(p) || !p.characterId) return [];
+      return [entryFor({ characterId: p.characterId, name: p.name, died: p.state.status === 'died' }, p.baseline ?? null, p.character, lookup)];
+    }).sort((a, b) => a.name.localeCompare(b.name));
+    const summary = { characters };
+    await tx.update(sessions).set({ status: 'ended', endedAt: new Date(now()), summary }).where(eq(sessions.id, sessionId));
+    await tx.update(participants).set({ live: false }).where(eq(participants.sessionId, sessionId));
+    await tx.delete(activeEffects).where(eq(activeEffects.sessionId, sessionId));
+    if (people.length) await tx.delete(pendingActions).where(inArray(pendingActions.participantId, people.map((p) => p.id)));
+    return summary;
+  }
 
   // ---- Actions ----
 
@@ -324,7 +352,7 @@ export function createSessions({ db, now, isConnected }: Deps) {
 
   const toggleLight = (seat: Seat, { actionId, itemId }: Input<'light:toggle'>) => playing(seat, actionId, 'only', (c, me) => {
     mustBeUp(me);
-    const burning = me.state.lights.filter((l) => Date.parse(l.endsAt) > now());
+    const burning = me.state.lights;
     const lit = burning.find((l) => l.itemId === itemId);
     if (lit) {
       c.setState(me.id, { lights: burning.filter((l) => l !== lit) });
@@ -345,9 +373,11 @@ export function createSessions({ db, now, isConnected }: Deps) {
 
   /** Ends what ran out while nobody did anything. Undefined when there was nothing to end. */
   async function expire(sessionId: string): Promise<Delivery[] | undefined> {
-    const [over] = await db.select({ id: activeEffects.id }).from(activeEffects).innerJoin(sessions, eq(sessions.id, activeEffects.sessionId))
-      .where(and(eq(sessions.id, sessionId), eq(sessions.status, 'active'), isNotNull(activeEffects.expiresAt), lte(activeEffects.expiresAt, new Date(now()))))
-      .limit(1);
+    const at = new Date(now()).toISOString();
+    const [over] = await db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, sessionId), eq(sessions.status, 'active'), sql`(
+      exists (select 1 from ${activeEffects} e where e.session_id = ${sessionId} and e.expires_at <= ${at}::timestamptz)
+      or exists (select 1 from ${participants} p, jsonb_array_elements(p.state->'lights') light
+        where p.session_id = ${sessionId} and (light->>'endsAt')::timestamptz <= ${at}::timestamptz))`));
     if (!over) return undefined;
     return db.transaction(async (tx) => {
       const table = await openTable(tx, sessionId, true);
@@ -360,20 +390,58 @@ export function createSessions({ db, now, isConnected }: Deps) {
     });
   }
 
+  /** There is a phone in this session at `at`. */
+  const seen = (sessionId: string, at: number) => db.update(sessions).set({ lastSeenAt: new Date(at) })
+    .where(and(eq(sessions.id, sessionId), ne(sessions.status, 'ended'), lte(sessions.lastSeenAt, new Date(at - SEEN_MS))));
+
+  /** Ends the sessions that had no phone for 12 hours at `at`, and says which. */
+  async function endForgotten(at: number): Promise<string[]> {
+    const forgotten = and(ne(sessions.status, 'ended'), lte(sessions.lastSeenAt, new Date(at - FORGOTTEN_MS)));
+    const ended: string[] = [];
+    for (const { id } of await db.select({ id: sessions.id }).from(sessions).where(forgotten)) {
+      await db.transaction(async (tx) => {
+        // Again with the lock: somebody may just have come back.
+        const [still] = await tx.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, id), forgotten)).for('update');
+        if (!still) return;
+        await endSession(tx, id);
+        await writeLog(tx, id, randomUUID(), 'only', {}, { text: 'The session has ended: nobody was here for 12 hours.' });
+        ended.push(id);
+      });
+    }
+    return ended;
+  }
+
   // ---- What each phone shows ----
 
-  /** The views of these participants, all from the same moment. */
-  const views = (sessionId: string, ids: string[]): Promise<Map<string, SessionView>> => db.transaction(async (tx) => {
+  /** The open sessions this account made. */
+  const hostedBy = async (accountId: string): Promise<string[]> =>
+    (await db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.hostAccountId, accountId), ne(sessions.status, 'ended')))).map((s) => s.id);
+
+  const hasEnded = async (sessionId: string) => (await sessionRow(db, sessionId, false)).status === 'ended';
+
+  /** What these participants see, and a host without a seat, all from the same moment. */
+  const views = (sessionId: string, ids: string[]): Promise<{ host: SessionView; seated: Map<string, SessionView> }> => db.transaction(async (tx) => {
     const table = await openTable(tx, sessionId, false);
     const rows = await tx.select({ at: sessionLog.at, entry: sessionLog.entry }).from(sessionLog)
       .where(and(eq(sessionLog.sessionId, sessionId), sql`${sessionLog.entry}->>'text' <> ''`))
       .orderBy(desc(sessionLog.at), desc(sessionLog.id)).limit(LOG_SHOWN);
     const log = rows.reverse().map(({ at, entry }) => ({ at: at.toISOString(), text: (entry as LogEntry).text! }));
-    return new Map(table.people.filter(isPlayer).filter((p) => ids.includes(p.id)).map((p) => [p.id, viewFor(table, p, log)]));
+    const seated = table.people.filter(isPlayer).filter((p) => ids.includes(p.id));
+    return { host: viewFor(table, log), seated: new Map(seated.map((p) => [p.id, { ...viewFor(table, log), me: mineOf(table, p) }])) };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 
-  function viewFor(table: Table, me: Player, log: SessionView['log']): SessionView {
-    const { session: { id, code, status }, people, effects, pending } = table;
+  function viewFor({ session: { id, code, status, summary }, people }: Table, log: SessionView['log']): SessionView {
+    return {
+      session: { id, code, status },
+      participants: people.map((p) => ({ id: p.id, name: p.name, hasPhone: !!p.accountId, connected: isConnected(p.id), ...(p.state && { status: p.state.status }) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+      log,
+      ...(summary && { summary }),
+    };
+  }
+
+  function mineOf(table: Table, me: Player): SessionView['me'] {
+    const { people, effects, pending } = table;
     const shown = (row: Running): ActiveEffect => ({
       id: row.id, sourceId: row.sourceContentId, targetName: row.targetName, casterName: people.find((p) => p.id === row.casterId)!.name,
       effects: row.effects, focus: row.focus,
@@ -382,19 +450,16 @@ export function createSessions({ db, now, isConnected }: Deps) {
     const mine = pending.filter((p) => p.participantId === me.id);
     const open = mine.find((p) => !p.state.due) ?? mine[0];
     return {
-      session: { id, code, status },
-      participants: people.map((p) => ({ id: p.id, name: p.name, hasPhone: !!p.accountId, connected: isConnected(p.id), ...(p.state && { status: p.state.status }) }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-      me: {
-        participantId: me.id, character: me.character, sheet: sheetOf(table, me), state: me.state,
-        effects: effects.filter((row) => row.targetId === me.id).map(shown),
-        casting: effects.filter((row) => row.casterId === me.id).map(shown),
-        ...(open && { pending: { actionId: open.state.actionId, step: open.state.action.step } }),
-      },
-      log,
+      participantId: me.id, character: me.character, sheet: sheetOf(table, me), state: me.state,
+      effects: effects.filter((row) => row.targetId === me.id).map(shown),
+      casting: effects.filter((row) => row.casterId === me.id).map(shown),
+      ...(open && { pending: { actionId: open.state.actionId, step: open.state.action.step } }),
     };
   }
 
-  return { create, join, addPerson, start, end, startStep, advance, endTurn, dismiss, adjust, setStatus, toggleLight, expire, views, applyMutations };
+  return {
+    create, join, addPerson, start, end, startStep, advance, endTurn, dismiss, adjust, setStatus, toggleLight, expire, seen, endForgotten, hostedBy, hasEnded, views, applyMutations,
+    endSession,
+  };
 }
 export type Sessions = ReturnType<typeof createSessions>;

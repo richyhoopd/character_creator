@@ -23,6 +23,7 @@ const spell = (name: string, over: Partial<NonNullable<Content['spell']>>): Cont
 });
 const armor = [{ key: 'attributes.ac.value', op: 'add' as const, value: 2 }];
 const imported = [
+  entry('commoner', { kind: 'class', name: 'Commoner', tags: ['level-0'] }),
   entry('mage', { kind: 'class', name: 'Mage', hitDie: 'd8', spellcasting: { ability: 'int', list: 'mage', known: {} } }),
   spell('Warding Word', { duration: { type: 'rounds', value: 5 }, target: 'many', applies: armor }),
   spell('Spark', { formula: '1d6', outcome: 'damage' }),
@@ -31,6 +32,8 @@ const imported = [
   spell('Halo', { duration: { type: 'focus' }, target: 'many', applies: armor }),
   spell('Glow', { duration: { type: 'minutes', value: 10 }, applies: armor }),
   entry('torch', { kind: 'gear', name: 'Torch', item: { ...item, light: { minutes: 60, near: 1 } } }),
+  entry('buckler', { kind: 'gear', name: 'Buckler', item }),
+  entry('rope', { kind: 'gear', name: 'Rope', item }),
 ].map((c) => JSON.parse(JSON.stringify(c)));
 const spells = imported.filter((c) => c.spell).map((c) => c.id);
 
@@ -39,9 +42,18 @@ beforeEach(async () => {
   people.clear();
   await truncateAll(db);
   await storeImported(db, imported);
-  app = await buildApp({ db, now: () => Date.now() + clock });
-  await app.listen({ host: '127.0.0.1', port: 0 });
+  await serve();
 });
+async function serve(clockMs?: number) {
+  app = await buildApp({ db, now: () => Date.now() + clock, ...(clockMs && { clockMs }) });
+  await app.listen({ host: '127.0.0.1', port: 0 });
+}
+/** The server stops and starts again. Everybody has to connect again. */
+async function restart(clockMs?: number) {
+  for (const p of phones.splice(0)) p.close();
+  await app.close();
+  await serve(clockMs);
+}
 // Closing waits for what the app is still doing, so nothing of one test runs into the next.
 afterEach(async () => {
   for (const phone of phones.splice(0)) phone.close();
@@ -61,7 +73,7 @@ async function phone(name: string): Promise<Phone> {
   return open(new Phone(app, who, made.body.id));
 }
 const open = (p: Phone) => { phones.push(p); return p; };
-const join = async (p: Phone, code: string) => { await p.ok('session:join', { code, characterId: p.characterId }); await p.until((x) => !!x.view); };
+const join = async (p: Phone, code: string) => { await p.ok('session:join', { code, characterId: p.characterId }); await p.until((x) => !!x.view?.me && x.view.session.code === code); };
 
 /** A started session with one phone for each name. */
 async function table(...names: string[]) {
@@ -127,7 +139,7 @@ describe('a session', () => {
     expect((await db.select().from(participants)).map((p) => p.live)).toEqual([false, false]);
     expect(await ben.refused('turn:end', { actionId: newId() })).toBe('SESSION_ENDED');
     expect((await ben.who!.del(`/api/characters/${ben.characterId}`)).status).toBe(204);
-    expect(await ana.refused('session:join', { code, characterId: ana.characterId })).not.toBe('ok');
+    expect(await ana.refused('session:join', { code, characterId: ana.characterId })).toBe('SESSION_ENDED');
     const next = await ana.ok('session:create', {});
     await join(ana, next.code);
   });
@@ -162,6 +174,46 @@ describe('a session', () => {
       await ana.until((x) => x.view.session.code === next.code && x.view.session.status === 'lobby');
     });
 
+    it('is shown to the host without anybody\'s sheet, also after a reload, and to no stranger', async () => {
+      const { gm, code, sessionId } = await hosted();
+      await gm.until((x) => x.views.length > 0);
+      const ana = await phone('Ana');
+      await join(ana, code);
+      const stranger = await phone('Stranger');
+      await gm.ok('session:start', {});
+      await gm.until((x) => x.view.session.status === 'active');
+
+      gm.close();
+      const back = hostPhone();
+      await back.until((x) => x.views.length > 0);
+      expect(back.view).toEqual({
+        session: { id: sessionId, code, status: 'active' },
+        participants: [{ id: ana.id, name: 'Ana', hasPhone: true, connected: true, status: 'up' }],
+        log: [{ at: expect.any(String), text: 'The session starts.' }],
+      });
+      await ana.ok('self:status', { actionId: newId(), status: 'down' });
+      await back.until((x) => x.view.participants[0]!.status === 'down');
+      expect(back.views.every((v) => !('me' in v))).toBe(true);
+
+      const { ok: _, ...summary } = await back.ok('session:end', {});
+      await back.until((x) => x.view.session.status === 'ended');
+      expect(back.view.summary).toEqual(summary);
+      expect(await stranger.refused('turn:end', { actionId: newId() })).toBe('FORBIDDEN');
+      expect(stranger.views).toEqual([]);
+    });
+
+    it('is shown as a player to a host who takes a seat', async () => {
+      const ana = await phone('Ana');
+      const { code } = await ana.ok('session:create', {});
+      await ana.until((x) => x.views.length > 0);
+      expect(ana.view.me).toBeUndefined();
+      await join(ana, code);
+      const seated = ana.views.length;
+      await ana.ok('session:start', {});
+      await ana.until((x) => x.view.session.status === 'active');
+      expect(ana.views.slice(seated).every((v) => !!v.me)).toBe(true);
+    });
+
     it('obeys nobody else as a host', async () => {
       const { gm, code } = await hosted();
       const [ana, ben] = [await phone('Ana'), await phone('Ben')];
@@ -194,6 +246,207 @@ describe('a session', () => {
       await ana.ok('session:end', {});
       expect((await db.select().from(sessions)).map((row) => row.status)).toEqual(['ended', 'ended']);
     });
+  });
+});
+
+describe('a session that ends', () => {
+  const statusOf = async (code: string) => (await db.select().from(sessions).where(eq(sessions.code, code)))[0]?.status;
+
+  it('keeps what is permanent, says what changed, and the next one starts fresh', async () => {
+    const ana = await phone('Ana');
+    const at = `/api/characters/${ana.characterId}`;
+    await ana.who!.post(`${at}/coins`, { gp: 3, sp: 5 });
+    await ana.who!.post(`${at}/items`, { contentId: 'torch', quantity: 3 });
+    const shield = (await ana.who!.post(`${at}/items`, { contentId: 'buckler' })).body.character.inventory.find((i: { contentId: string }) => i.contentId === 'buckler').id;
+    const ben = await phone('Ben');
+    const { code } = await ana.ok('session:create', {});
+    await join(ana, code);
+    await join(ben, code);
+    await ana.ok('session:start', {});
+    await ana.until((x) => x.view.session.status === 'active');
+
+    await ana.ok('self:adjust', { actionId: newId(), xp: 4, gp: -2, sp: 1, luck: 2 });
+    const torch = ana.view.me.character.inventory.find((i) => i.contentId === 'torch')!.id;
+    await ana.ok('light:toggle', { actionId: newId(), itemId: torch });
+    await ana.who!.patch(`${at}/items/${shield}`, { broken: true });
+    await ana.who!.post(`${at}/items`, { contentId: 'rope', quantity: 2 });
+    await ana.cast('spark', [BRAM], [3]);
+    await ana.cast('warding-word', [on(ana)]);
+    await ana.ok('self:adjust', { actionId: newId(), hp: -6 });
+    await ben.ok('self:status', { actionId: newId(), status: 'died' });
+
+    const { ok: _, ...summary } = await ana.ok('session:end', {});
+    const nothing = { xp: 0, gp: 0, sp: 0, cp: 0, items: [], died: false };
+    expect(summary).toEqual({ characters: [
+      { ...nothing, characterId: ana.characterId, name: 'Ana', xp: 4, gp: -2, sp: 1, items: ['+2 Rope', '-1 Torch', 'Buckler broke'] },
+      { ...nothing, characterId: ben.characterId, name: 'Ben', died: true },
+    ] });
+    await ben.until((x) => x.view.session.status === 'ended');
+    expect(ben.view.summary).toEqual(summary);
+
+    const next = await ana.ok('session:create', {});
+    await join(ana, next.code);
+    // Died in the first one: that does not carry over.
+    await join(ben, next.code);
+    await ana.ok('session:start', {});
+    for (const p of [ana, ben]) {
+      await p.until((x) => x.view.session.status === 'active');
+      expect(p.view.me.state).toEqual({ hp: 10, status: 'up', lostSpells: [], uses: {}, luck: 0, lights: [] });
+      expect(p.view.me.effects).toEqual([]);
+      expect(p.view.summary).toBeUndefined();
+    }
+    expect(ana.view.me.character).toMatchObject({ xp: 4, gp: 1, sp: 6 });
+    const bag = ana.view.me.character.inventory.map((i) => [i.contentId, i.quantity, i.broken]).sort();
+    expect(bag).toEqual([['buckler', 1, true], ['rope', 2, false], ['torch', 2, false]]);
+  });
+
+  it('frees a character for another session only when it is over, or when the character has died', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    const other = await phone('Other');
+    const second = (await other.ok('session:create', {})).code;
+    expect(await ben.refused('session:join', { code: second, characterId: ben.characterId })).toBe('ALREADY_PLAYING');
+    await ben.ok('self:adjust', { actionId: newId(), gp: 2 });
+    await ben.ok('self:status', { actionId: newId(), status: 'died' });
+    await join(ben, second);
+    expect(ben.view.me.state).toMatchObject({ hp: 10, status: 'up' });
+    await ben.who!.post(`/api/characters/${ben.characterId}/coins`, { gp: 50 });
+    expect(await ana.refused('session:join', { code: second, characterId: ana.characterId })).toBe('ALREADY_PLAYING');
+
+    // What Ben earned elsewhere after dying here is not part of this one.
+    const { characters } = await ana.ok('session:end', { code });
+    expect(characters.map((c) => [c.name, c.gp, c.died])).toEqual([['Ana', 0, false], ['Ben', 2, true]]);
+    await join(ana, second);
+    expect(await ben.refused('session:join', { code, characterId: ben.characterId })).toBe('SESSION_ENDED');
+  });
+
+  it('survives a restart of the server: same HP, effects and open step', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    await ana.cast('warding-word', [on(ben)]);
+    await ben.ok('self:adjust', { actionId: newId(), hp: -3 });
+    await ben.until((x) => hp(x) === 7 && ac(x) === 13);
+    const last = await ben.upToLast({ type: 'spell', subject: 'spark', targets: [on(ana)] }, [15], [4]);
+    await ben.until((x) => x.view.me.pending?.step.type === 'roll' && x.view.me.pending.step.id === last.stepId);
+    const { me } = ben.view;
+
+    await restart();
+    const [ana2, ben2] = [await returns(ana, code), await returns(ben, code)];
+    expect(ben2.view.me).toEqual(me);
+    await ben2.ok('action:advance', last);
+    await ana2.until((x) => hp(x) === 6);
+  });
+
+  it('ends by itself after 12 hours without anybody connected', async () => {
+    await restart(20);
+    const { code: old, all: [ana] } = await table('Ana');
+    const { code: played, all: [ben] } = await table('Ben');
+    const lobby = (await (await phone('Cleo')).ok('session:create', {})).code;
+    const cleo = phones.at(-1)!;
+    const dan = await phone('Dan');
+    const recent = (await dan.ok('session:create', {})).code;
+    await ana.ok('self:adjust', { actionId: newId(), xp: 3 });
+    ana.close();
+    await expect.poll(() => db.select().from(sessions).then((all) => all.length)).toBe(4);
+    clock += 2 * 3600_000;
+    await join(dan, recent);
+    dan.close();
+    clock += 10 * 3600_000 + 60_000;
+
+    await expect.poll(() => statusOf(old), { timeout: 4000 }).toBe('ended');
+    expect(await Promise.all([played, lobby, recent].map(statusOf))).toEqual(['active', 'lobby', 'lobby']);
+    // The host of the lobby was connected all the time, without a seat.
+    cleo.close();
+    clock += 13 * 3600_000;
+    await expect.poll(() => statusOf(lobby), { timeout: 4000 }).toBe('ended');
+    expect(await statusOf(played)).toBe('active');
+
+    const back = open(new Phone(app, ana.who, ana.characterId));
+    expect(await back.refused('session:join', { code: old, characterId: ana.characterId })).toBe('SESSION_ENDED');
+    await join(back, played);
+    await ben.until((x) => x.view.participants.length === 2);
+    expect((await db.select().from(sessions).where(eq(sessions.code, old)))[0]?.summary).toMatchObject({ characters: [{ name: 'Ana', xp: 3 }] });
+  });
+});
+
+describe('the clock of the server', () => {
+  it('ends an effect and puts out a light while nobody does anything', async () => {
+    await restart(20);
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const added = await ana.who!.post(`/api/characters/${ana.characterId}/items`, { contentId: 'torch' });
+    await ana.ok('light:toggle', { actionId: newId(), itemId: added.body.character.inventory[0].id });
+    await ana.cast('glow', [on(ben)]);
+    await ana.until((x) => x.view.me.state.lights.length === 1);
+    await ben.until((x) => ac(x) === 13);
+
+    clock += 10 * 60_000;
+    await ben.until((x) => ac(x) === 11);
+    expect(ana.view.me.state.lights).toHaveLength(1);
+    clock += 49 * 60_000;
+    // Something that did happen after the new time, so the light was looked at and left.
+    await ana.endTurn();
+    await ana.until((x) => x.view.log.at(-1)!.text === 'Ana ends the turn.');
+    expect(ana.view.me.state.lights).toHaveLength(1);
+    expect(ana.said('applied')).not.toContain('Your Torch has gone out.');
+
+    clock += 60_000;
+    await ana.until((x) => x.view.me.state.lights.length === 0);
+    expect(ana.said('applied').filter((t) => t === 'Your Torch has gone out.')).toHaveLength(1);
+    expect(ben.notices.map((n) => n.text)).not.toContain('Your Torch has gone out.');
+  });
+});
+
+describe('a change from the character page during a session', () => {
+  it('is shown at the table at once', async () => {
+    const { all: [ana] } = await table('Ana', 'Ben');
+    await ana.who!.post(`/api/characters/${ana.characterId}/coins`, { gp: 5 });
+    await ana.until((x) => x.view.me.character.gp === 5);
+    await ana.who!.post(`/api/characters/${ana.characterId}/items`, { contentId: 'torch' });
+    await ana.until((x) => x.view.me.character.inventory.length === 1);
+  });
+
+  it('raises the maximum and the current HP by the roll on a level-up', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const at = `/api/characters/${ana.characterId}`;
+    await ana.who!.post(`${at}/xp`, { delta: 12 });
+    await ana.ok('self:adjust', { actionId: newId(), hp: -6 });
+    expect((await ana.who!.post(`${at}/level-up`, { fromLevel: 1, hpDice: [5] })).status).toBe(200);
+    await ana.until((x) => x.view.me.sheet.hpMax.value === 15);
+    expect(hp(ana)).toBe(9);
+    // Another roll typed in for the same level corrects it.
+    await ana.who!.post(`${at}/choices`, { path: 'hp/2', picked: ['3'] });
+    await ana.until((x) => x.view.me.sheet.hpMax.value === 13);
+    expect(hp(ana)).toBe(7);
+
+    // Somebody who is down gets the maximum, and still has to press Back up.
+    await ben.who!.post(`/api/characters/${ben.characterId}/xp`, { delta: 10 });
+    await ben.ok('self:status', { actionId: newId(), status: 'down' });
+    await ben.who!.post(`/api/characters/${ben.characterId}/level-up`, { fromLevel: 1, hpDice: [5] });
+    await ben.until((x) => x.view.me.sheet.hpMax.value === 15);
+    expect(ben.view.me.state).toMatchObject({ hp: 0, status: 'down' });
+
+    // XP spent on the level was still earned here.
+    const { characters } = await ana.ok('session:end', {});
+    expect(characters.map((c) => c.xp)).toEqual([12, 10]);
+  });
+
+  it('replaces the HP of level 0 at level 1', async () => {
+    const who = await signedIn(app, 'Zed');
+    const made = await who.post('/api/characters', { name: 'Zed', abilities, alignment: 'neutral', sources: ['commoner'] });
+    const zed = open(new Phone(app, who, made.body.id));
+    await join(zed, (await zed.ok('session:create', {})).code);
+    await zed.ok('session:start', {});
+    await zed.ok('self:adjust', { actionId: newId(), hp: -1 });
+    await zed.until((x) => hp(x) === 1);
+    expect(zed.view.me.sheet.hpMax.value).toBe(2);
+    await who.post(`/api/characters/${zed.characterId}/level-up`, { fromLevel: 0, hpDice: [5], newClass: 'mage' });
+    await zed.until((x) => x.view.me.character.level === 1);
+    expect([hp(zed), zed.view.me.sheet.hpMax.value]).toEqual([7, 7]);
+  });
+
+  it('never leaves more HP than the maximum', async () => {
+    const { all: [ana] } = await table('Ana');
+    await ana.who!.post(`/api/characters/${ana.characterId}/choices`, { path: 'hp/1', picked: ['2'] });
+    await ana.until((x) => x.view.me.sheet.hpMax.value === 4);
+    expect(hp(ana)).toBe(4);
   });
 });
 
