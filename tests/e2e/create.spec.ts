@@ -73,6 +73,50 @@ test('choosing it all yourself is never a dead end', async ({ page }) => {
   expect(await heroes(page)).toHaveLength(1);
 });
 
+test('the hero stays in sight while the page scrolls', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  const bar = [heroName(page), page.getByRole('button', { name: /^Hit points/ }), page.getByRole('button', { name: /^Armor class/ }),
+    ...['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'].map((a) => page.getByRole('button', { name: new RegExp(`^${a}`) }))];
+  const last = page.getByRole('button', { name: 'Remove hero' });
+  const inSight = async (scrolled: number) => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight)).toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(scrolled);
+    for (const part of bar) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+      const box = (await part.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      // In the viewport is not enough: the title or a row may lie over it.
+      await part.tap({ trial: true, timeout: 2000 });
+    }
+    await last.tap({ timeout: 2000 });
+    await expect(page.getByRole('dialog', { name: /^Remove / })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  // Unfinished, with the main action at the bottom, and then finished.
+  await expect(heroName(page)).toBeVisible();
+  await inSight(40);
+  await page.getByRole('button', { name: 'Choose the rest for me' }).tap();
+  await expect(page.getByRole('heading', { name: 'Attacks' })).toBeVisible();
+  await inSight(300);
+  // Going back up by keyboard, the focused row is never under the bar.
+  const foot = await page.evaluate(() => document.querySelector('.hero-bar')!.getBoundingClientRect().bottom);
+  await last.focus();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const top = await page.evaluate(() => (document.activeElement!.closest('.hero-parts') ? document.activeElement!.getBoundingClientRect().top : null));
+    if (top !== null) expect(top).toBeGreaterThanOrEqual(foot);
+  }
+  // What opens lies over the bar, not under it.
+  await page.getByRole('button', { name: /^Ancestry/ }).tap();
+  await page.getByRole('button', { name: 'Change ancestry' }).tap();
+  await page.getByRole('dialog').getByRole('searchbox').tap();
+  await expect(page.getByRole('dialog').getByRole('searchbox')).toBeFocused();
+});
+
 test('nothing has a line around it', async ({ page }) => {
   await signIn(page);
   await expect(page.getByRole('button', { name: /^Make one for me/ })).toBeVisible();

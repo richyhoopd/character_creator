@@ -9,7 +9,7 @@ import { originOf } from './draft';
 
 export type BarPart = 'name' | 'hp' | 'ac' | Ability;
 
-/** Who the hero is and the numbers everyone asks for. Each one opens what it is made of. */
+/** Who the hero is and the numbers everyone asks for. Each one opens what it is made of. It stays in sight while the page scrolls. */
 export function HeroBar({ hero: { character: c, sheet }, onPart }: { hero: CharacterView; onPart: (part: BarPart) => void }) {
   const { lookup } = useLibrary();
   const ancestry = originOf(c, 'ancestry', lookup);
@@ -20,17 +20,17 @@ export function HeroBar({ hero: { character: c, sheet }, onPart }: { hero: Chara
       <div className="hero-who">
         <Picture of={ancestry ?? { id: '', kind: 'ancestry' }} size={96} />
         <div className="hero-words">
-          <button type="button" className="hero-name" aria-label={`Name ${c.name}`} onClick={() => onPart('name')}>{c.name}</button>
-          <p className="quiet">{who ? `${who}, level\u00a0${c.level}` : `Level ${c.level}`}</p>
+          <button type="button" className="hero-name" aria-label={`Name ${c.name}`} onClick={() => onPart('name')}><span>{c.name}</span></button>
+          <p className="quiet hero-kin">{who ? `${who}, level\u00a0${c.level}` : `Level ${c.level}`}</p>
         </div>
         {charClass && <Picture of={charClass} size={48} />}
       </div>
       <div className="hero-numbers">
         <button type="button" className="number" aria-label={`Hit points ${sheet.hpMax.value}`} onClick={() => onPart('hp')}>
-          <span className="number-value">{sheet.hpMax.value}</span><span className="number-label">Hit points</span>
+          <span className="number-value">{sheet.hpMax.value}</span><span className="number-label">HP</span>
         </button>
         <button type="button" className="number" aria-label={`Armor class ${sheet.ac.value}`} onClick={() => onPart('ac')}>
-          <span className="number-value">{sheet.ac.value}</span><span className="number-label">Armor class</span>
+          <span className="number-value">{sheet.ac.value}</span><span className="number-label">AC</span>
         </button>
       </div>
       <div className="hero-abilities">
