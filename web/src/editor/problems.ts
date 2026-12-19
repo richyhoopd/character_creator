@@ -5,7 +5,7 @@ export type FieldProblem = { path: string; message: string };
 /** The server names entries by ID and speaks of types. People get names and something to do. */
 export function inWords(message: string, name: NameOf, known: (id: string) => boolean): string {
   const loop = /^"([^"]+)" grants itself/.test(message);
-  const named = message.replace(/"([^"]+)"/g, (all, id: string) => (known(id) ? `“${name(id)}”` : all.replace(/^"|"$/g, (_, i: number) => (i ? '”' : '“'))));
+  const named = message.replace(' grants itself', ' gives itself').replace(/"([^"]+)"/g, (all, id: string) => (known(id) ? `“${name(id)}”` : all.replace(/^"|"$/g, (_, i: number) => (i ? '”' : '“'))));
   // A loop ends where it starts; once is enough.
   if (loop) return `${named.replace(/ → [^→]*$/, '')}. Remove this line, or change the other entry first.`;
   if (/^Formula/.test(message)) return named.replace(/^Formula/, 'The formula');

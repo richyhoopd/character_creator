@@ -33,7 +33,7 @@ const KIND: Record<string, [one: string, many: string]> = {
   talent: ['Talent', 'Talents'], 'class-ability': ['Class ability', 'Class abilities'],
   spell: ['Spell', 'Spells'], weapon: ['Weapon', 'Weapons'], armor: ['Armor', 'Armor'], gear: ['Gear', 'Gear'],
   deity: ['Deity', 'Deities'], patron: ['Patron', 'Patrons'], language: ['Language', 'Languages'],
-  condition: ['Condition', 'Conditions'], 'spell-effect': ['Spell effect', 'Spell effects'], effect: ['Other effect', 'Other effects'],
+  condition: ['Condition', 'Conditions'], 'spell-effect': ['Spell result', 'Spell results'], effect: ['Lasting change', 'Lasting changes'],
   property: ['Item property', 'Item properties'], table: ['Table', 'Tables'],
 };
 export const KINDS = Object.keys(KIND);
@@ -137,7 +137,7 @@ function amount(value: Effect['value']): { text: string; known: boolean } {
 /** "+2 to Armor Class". */
 export function describeEffect(e: Effect, name: NameOf): string {
   const reading = readKey(e.key);
-  const when = `${e.scope === 'this' && reading?.reach !== 'this' ? ', only with this item' : ''}${e.when ? `, only with “${e.when}”` : ''}`;
+  const when = `${e.scope === 'this' && reading?.reach !== 'this' ? ', only with this item' : ''}${e.when ? ', but only at certain times' : ''}`;
   if (!reading) return `A special change${when}`;
   const { type } = reading;
   const { text, known } = amount(e.value);
@@ -269,7 +269,7 @@ function item(i: ItemBlock, name: NameOf): string[] {
     said.push(`${weapon.melee && weapon.ranged ? 'Melee and ranged' : weapon.ranged ? 'Ranged' : 'Melee'} weapon, ${weapon.range} range${hands && `, ${hands}`}`);
   }
   if (armor) {
-    said.push(armor.shield || armor.base === null ? `${signed(armor.modifier)} to Armor Class while held`
+    said.push(armor.shield || armor.base === null ? `${signed(armor.modifier)} to Armor Class while ${armor.shield ? 'held' : 'worn'}`
       : `Armor Class ${armor.base + armor.modifier}${armor.ability ? ` plus ${ABILITY[armor.ability]}` : ''} while worn`);
   }
   if (i.properties.length) said.push(capital(i.properties.map(name).join(', ')));

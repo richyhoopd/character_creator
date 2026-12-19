@@ -50,7 +50,7 @@ describe('describe', () => {
     ['talent', 'Petrifying Gaze', 'It has a limited number of uses before a rest. Comes with the Basilisk Warrior class.'],
     ['class-ability', 'Petrifying Gaze', 'A special ability. It has a limited number of uses before a rest. Comes with the Basilisk Warrior class.'],
     ['class-ability', 'Ignore All Damage', 'A special ability. It has a limited number of uses before a rest.'],
-    ['class-ability', 'Relentless', 'A special ability. It calls for a roll of 1d20 plus the Constitution modifier; 18 or more works. It has a limited number of uses before a rest. Comes with the Pit Fighter class.'],
+    ['class-ability', 'Relentless', 'A special ability. It calls for a roll of 1d20 plus the Constitution bonus; 18 or more works. It has a limited number of uses before a rest. Comes with the Pit Fighter class.'],
     ['spell', 'Cure Wounds', 'Heals one target up close, more as the caster grows. A tier 1 priest spell.'],
     ['language', 'Burrower', 'One of the common languages. A character who knows it understands others who use it.'],
   ])('says only what the data settles: %s %s', (kind, name, said) => {

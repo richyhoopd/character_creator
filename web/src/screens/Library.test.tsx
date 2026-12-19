@@ -51,7 +51,7 @@ it('shows what an entry changes on one of my characters', async () => {
   location.hash = '#/library/s%3Aring';
   render(<App />);
   expect(await screen.findByText('+1 to Armor Class')).toBeInTheDocument();
-  await tap('Try it on a character');
+  await tap('Try it on a hero');
   await tap(/Brakka/);
   const row = await screen.findByRole('button', { name: /Armor Class.*10.*11/ });
   fireEvent.click(row);
@@ -72,7 +72,7 @@ it('keeps the library on the screen when a reload fails', async () => {
   expect(screen.queryByText('No answer from the table')).toBeNull();
 
   server.offline = false;
-  server.entries.set('s:9', { content: entry('s:9', 'Firefly'), custom: false, mine: false, archived: false });
+  server.entries.set('s:9', { content: entry('s:9', 'Firefly'), custom: false, mine: false, archived: false, draft: false });
   document.dispatchEvent(new Event('visibilitychange'));
   expect(await screen.findByRole('link', { name: /Firefly/ })).toBeInTheDocument();
 });
@@ -114,7 +114,7 @@ it('says so when the character already has the entry', async () => {
   fakeServer({ content: [entry('s:elf', 'Elf', { kind: 'ancestry' })], characters: { c1: person('Brakka', { sources: ['s:elf'] }) } });
   location.hash = '#/library/s%3Aelf';
   render(<App />);
-  await tap('Try it on a character');
+  await tap('Try it on a hero');
   expect(await screen.findByText(/already has this/)).toBeInTheDocument();
 });
 

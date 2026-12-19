@@ -42,6 +42,8 @@ export type ContentEntry = {
   /** Made by the account asking, which is the only one that can change it. */
   mine: boolean;
   archived: boolean;
+  /** Not finished: only its owner is told about it, and no picker offers it. */
+  draft: boolean;
 };
 
 // ---- Characters ----

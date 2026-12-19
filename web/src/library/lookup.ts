@@ -22,6 +22,6 @@ export function lookupOver(contents: Content[], offered: (c: Content) => boolean
 /** The same order the server uses, so a character resolves the same way here and there: imported first, then by ID. */
 export function lookupOfEntries(entries: ContentEntry[]): Lookup {
   const sorted = [...entries].sort((a, b) => Number(a.custom) - Number(b.custom) || (a.content.id < b.content.id ? -1 : 1));
-  const archived = new Set(entries.filter((e) => e.archived).map((e) => e.content.id));
-  return lookupOver(sorted.map((e) => e.content), (c) => !archived.has(c.id));
+  const hidden = new Set(entries.filter((e) => e.archived || e.draft).map((e) => e.content.id));
+  return lookupOver(sorted.map((e) => e.content), (c) => !hidden.has(c.id));
 }

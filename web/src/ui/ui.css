@@ -138,7 +138,7 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 
 .picture-picker { display: grid; gap: var(--space-24); }
 .picture-picker > * { min-width: 0; }
-.picture-find { position: sticky; top: calc(-1 * var(--space-8)); z-index: 1; padding: var(--space-8) 0; background: var(--cave); }
+.picture-find { position: sticky; top: calc(-1 * var(--space-8)); z-index: 1; padding: var(--space-8) 0; background: var(--stone); }
 .picture-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-8); }
 .picture-button { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius); background: var(--ledge); cursor: pointer; }
 .picture-button .picture { --picture-room: 12%; width: 100%; height: auto; background: none; }
@@ -191,10 +191,16 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 /* ---- Sheet: rises over the screen on a phone, sits in the middle on a wide one ---- */
 .sheet {
   position: fixed; inset: auto 0 0; width: 100%; max-width: 36rem; max-height: calc(100dvh - var(--safe-top) - var(--space-24)); margin: 0 auto; padding: 0;
-  border: 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--cave); color: var(--bone); box-shadow: var(--shadow-sheet);
+  border: 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--stone); color: var(--bone); box-shadow: var(--shadow-sheet);
   overflow: hidden; overscroll-behavior: contain;
 }
 .sheet[open] { display: flex; flex-direction: column; animation: rise var(--light) var(--ease); }
+.sheet :is(.row-link, .card, .number, .notice) { background: var(--ledge); }
+.sheet :is(.row-link, .card):active { background: var(--ledge-lit); }
+@media (hover: hover) { .sheet :is(a, button):is(.row-link, .card):hover { background: var(--ledge-lit); } }
+/* Never two layers: a sheet steps aside for the one it opened. */
+.sheet:has(dialog[open]) { visibility: hidden; }
+.sheet .sheet { visibility: visible; }
 .sheet-tall { height: calc(100dvh - var(--safe-top) - var(--space-24)); }
 .sheet::backdrop { background: rgb(10 7 5 / 0.7); animation: fade var(--light) var(--ease); }
 @keyframes rise { from { translate: 0 32px; opacity: 0; } }

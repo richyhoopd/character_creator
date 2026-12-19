@@ -1,4 +1,4 @@
-import { asc, sql } from 'drizzle-orm';
+import { asc, eq, or, sql } from 'drizzle-orm';
 import type { Content } from '../shared/content';
 import type { CharacterData, Lookup } from '../shared/engine/build';
 import type { Queryable } from './db/client';
@@ -14,10 +14,12 @@ export type ContentLookup = Lookup & { offered(id: string): boolean };
 /**
  * All content, for the engine. Archived entries are still found by ID, but a search leaves them out unless one of
  * `characters` already has them: its sheet stays as it was and nobody else is offered them.
+ * Drafts are not there at all, except those of the account `draftsOf`.
  */
-export async function contentLookup(db: Queryable, characters: CharacterData[] = []): Promise<ContentLookup> {
+export async function contentLookup(db: Queryable, characters: CharacterData[] = [], draftsOf?: string): Promise<ContentLookup> {
   // Imported first, then by ID: the order has to be the same each time.
   const rows = await db.select({ id: content.id, data: content.data, archived: content.archived }).from(content)
+    .where(or(eq(content.draft, false), draftsOf ? eq(content.ownerId, draftsOf) : undefined))
     .orderBy(sql`${content.ownerId} is not null`, asc(content.id));
   const named = new Set(characters.flatMap(namedBy));
   const byId = new Map(rows.map((r) => [r.id, r.data as Content]));

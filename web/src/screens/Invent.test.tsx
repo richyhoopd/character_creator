@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from '../App';
+import { KINDS } from '../library/words';
 import { entry, fakeServer } from '../test/server';
 
 const tap = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
 const type = async (label: string, value: string) => fireEvent.change(await screen.findByLabelText(label), { target: { value } });
 const block = (name: string) => within(screen.getByRole('region', { name }));
 const pick = async (name: RegExp) => fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name }));
+/** The whole entry, with its raw parts, is behind one closed section. */
+const advanced = async () => { if (screen.queryByRole('button', { name: 'Advanced', expanded: true }) === null) await tap('Advanced'); };
 const addBlock = async (name: RegExp) => { await tap('Add a block'); await pick(name); };
 
 const tough = entry('s:tough', 'Toughness');
@@ -21,8 +24,10 @@ it('creates a class with a hit die and something it gives, and lists it', async 
   location.hash = '#/library';
   render(<App />);
   fireEvent.click(await screen.findByRole('link', { name: 'Create' }));
+  await tap('Class');
+  await tap(/^Start empty/);
   await type('Name', 'Warden');
-  await type('Type', 'class');
+  await advanced();
   await addBlock(/^Hit die/);
   fireEvent.click(block('Hit die').getByRole('radio', { name: 'd8' }));
   await addBlock(/^What it gives/);
@@ -43,6 +48,7 @@ it('adds spellcasting to an ancestry', async () => {
   location.hash = '#/library/s%3Aelf';
   render(<App />);
   fireEvent.click(await screen.findByRole('link', { name: 'Make a copy' }));
+  await advanced();
   await addBlock(/^Spellcasting/);
   const spells = block('Spellcasting');
   fireEvent.change(spells.getByLabelText('Casts with'), { target: { value: 'cha' } });
@@ -56,9 +62,10 @@ it('adds spellcasting to an ancestry', async () => {
 
 it('starts from a Wizard and a Fighter and asks which hit die to keep', async () => {
   const server = fakeServer({ content });
-  location.hash = '#/new';
+  location.hash = '#/new?kind=talent&empty=1';
   render(<App />);
-  await tap('Start from something that exists');
+  await advanced();
+  await tap('Combine with something that exists');
   await pick(/^Wizard/);
   await pick(/^Fighter/);
   await pick(/^Use 2/);
@@ -78,12 +85,13 @@ it('shows the server\'s message beside the block and keeps the form when a grant
   location.hash = '#/edit/custom%3Aoath';
   render(<App />);
   await type('Name', 'Blood oath, renewed');
+  await advanced();
   await addBlock(/^What it gives/);
   fireEvent.click(block('What it gives').getByRole('button', { name: 'Add' }));
   await pick(/^One thing/);
   await pick(/Old vow/);
   await tap('Save');
-  await waitFor(() => expect(block('What it gives').getByRole('alert')).toHaveTextContent('“Blood oath, renewed” grants itself through “Old vow”'));
+  await waitFor(() => expect(block('What it gives').getByRole('alert')).toHaveTextContent('“Blood oath, renewed” gives itself through “Old vow”'));
   expect(screen.getByLabelText('Name')).toHaveValue('Blood oath, renewed');
   expect(screen.getByLabelText('What it says')).toHaveValue('Sworn at night');
   expect(block('What it gives').getByText('Gives Old vow')).toBeInTheDocument();
@@ -91,7 +99,7 @@ it('shows the server\'s message beside the block and keeps the form when a grant
 
 it('brings back what was typed after leaving without saving', async () => {
   fakeServer({ content });
-  location.hash = '#/new';
+  location.hash = '#/new?kind=talent&empty=1';
   const first = render(<App />);
   await type('Name', 'Half an idea');
   first.unmount();
@@ -105,6 +113,7 @@ it('warns that characters lose choices when something saved is removed, and can 
   fakeServer({ content, mine: [entry('custom:oath', 'Blood oath', { grants: [{ ref: 's:tough' }, { ref: 's:grit' }] })] });
   location.hash = '#/edit/custom%3Aoath';
   render(<App />);
+  await advanced();
   await tap('Remove: Gives Toughness');
   expect(block('What it gives').getByText(/may have to choose again/)).toBeInTheDocument();
   await tap('Undo');
@@ -115,9 +124,10 @@ it('warns that characters lose choices when something saved is removed, and can 
 
 it('names effects in plain words, with raw keys only under Advanced', async () => {
   const server = fakeServer({ content });
-  location.hash = '#/new';
+  location.hash = '#/new?kind=talent&empty=1';
   render(<App />);
   await type('Name', 'Shield of dawn');
+  await advanced();
   await addBlock(/^Bonuses and changes/);
   fireEvent.click(block('Bonuses and changes').getByRole('button', { name: 'Add' }));
   expect(screen.queryByLabelText('Key')).toBeNull();
@@ -132,9 +142,10 @@ it('names effects in plain words, with raw keys only under Advanced', async () =
 
 it('says that a tag of its own makes a language', async () => {
   fakeServer({ content });
-  location.hash = '#/new';
+  location.hash = '#/new?kind=talent&empty=1';
   render(<App />);
   await type('Name', 'Old Giant');
+  await advanced();
   await tap('Add a tag');
   await pick(/^common/);
   expect(await screen.findByText(/offered as a common language/)).toBeInTheDocument();
@@ -191,6 +202,7 @@ const edit = async () => {
   location.hash = '#/edit/custom%3Afull';
   render(<App />);
   await screen.findByLabelText('What it says');
+  await advanced();
   return {
     saved: async () => {
       await tap('Save');
@@ -280,9 +292,10 @@ it('shows every stored value that is out of the ordinary', async () => {
 
 const newEntry = async (kind: string, name: string) => {
   const server = fakeServer({ content: world });
-  location.hash = `#/new?kind=${kind}`;
+  location.hash = `#/new?kind=${kind}&empty=1`;
   render(<App />);
   await type('Name', name);
+  await advanced();
   return async () => { await tap('Save'); await screen.findByRole('heading', { name }); return [...server.entries.values()].at(-1)!.content; };
 };
 
@@ -317,6 +330,8 @@ it('says so when the dice of a duration are missing, and does not send them', as
 
 it('never writes over the spells known at another level', async () => {
   const saved = await newEntry('class', 'Hexer');
+  await addBlock(/^Hit die/);
+  fireEvent.click(block('Hit die').getByRole('radio', { name: 'd8' }));
   await addBlock(/^Spellcasting/);
   const spells = block('Spellcasting');
   change(spells, 'Learns from', 'wizard');
@@ -397,7 +412,7 @@ it('offers a bonus on a weapon for that weapon only, and can open it to the othe
 it('says that it is saved and offers to try it, once', async () => {
   await (await newEntry('gear', 'Rope of zz'))();
   expect(screen.getByText('Saved. Everyone can find it in the library.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Try it on a character' })).toHaveClass('btn-main');
+  expect(screen.getByRole('button', { name: 'Try it on a hero' })).toHaveClass('btn-main');
   fireEvent.click(screen.getByRole('link', { name: 'Back' }));
   fireEvent.click(await screen.findByRole('link', { name: /Rope of zz/ }));
   expect(await screen.findByRole('heading', { name: 'Rope of zz' })).toBeInTheDocument();
@@ -406,9 +421,10 @@ it('says that it is saved and offers to try it, once', async () => {
 
 it('shows pictures when picking something to give', async () => {
   fakeServer({ content });
-  location.hash = '#/new';
+  location.hash = '#/new?kind=talent&empty=1';
   render(<App />);
-  await tap('Start from something that exists');
+  await advanced();
+  await tap('Combine with something that exists');
   const img = (await within(await screen.findByRole('dialog')).findByRole('button', { name: /Wizard/ })).querySelector('img');
   expect(img).toHaveAttribute('alt', '');
   expect(img).toHaveAttribute('width', '48');
@@ -416,9 +432,10 @@ it('shows pictures when picking something to give', async () => {
 
 it('saves the picture picked for a homemade entry and shows it', async () => {
   const server = fakeServer({ content });
-  location.hash = '#/new';
+  location.hash = '#/new?kind=talent&empty=1';
   render(<App />);
   await type('Name', 'Moonblade');
+  await type('What it says', 'It hums.');
   await tap(/picture/i);
   await pick(/^Crossed swords$/);
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -438,4 +455,103 @@ it('starts a copy with the picture of the original', async () => {
   await tap('Save');
   await screen.findByRole('heading', { name: 'Wizard copy' });
   expect([...server.entries.values()].at(-1)!.content).toMatchObject({ picture: 'icons/crossed-swords' });
+});
+
+// ---- The card ----
+
+const sword = entry('s:sword', 'Longsword', { kind: 'weapon', item: { costCp: 900, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [], weapon: { melee: true, ranged: false, range: 'close', oneHanded: 'd8', base: 'longsword' } } });
+const last = (server: ReturnType<typeof fakeServer>) => [...server.entries.values()].at(-1)!;
+
+it('makes a weapon from a similar one, with a bonus for this item only', async () => {
+  const server = fakeServer({ content: [...content, sword] });
+  location.hash = '#/new';
+  render(<App />);
+  await tap('Weapon');
+  await tap(/^Longsword/);
+  await type('Name', 'Moonblade');
+  await tap('Add a power');
+  await tap(/^Make a new one/);
+  await pick(/^Done|^Add/);
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Moonblade' });
+  const { content: made, draft } = last(server);
+  expect(draft).toBe(false);
+  expect(made).toMatchObject({ kind: 'weapon', item: sword.item, effects: [{ op: 'add', value: 1, scope: 'this' }] });
+});
+
+it('uses none of the words of the system on any card', async () => {
+  for (const kind of KINDS) {
+    fakeServer({ content: world, mine: [{ ...full, id: `custom:${kind}`, kind, name: 'Thing', text: 'Old words' }] });
+    for (const hash of [`#/new?kind=${kind}&empty=1`, `#/edit/custom%3A${kind}`]) {
+      location.hash = hash;
+      const { unmount } = render(<App />);
+      await screen.findByLabelText('Name');
+      expect(document.body.textContent, hash).not.toMatch(/\b(block|grant|effect|scope|tag|modifier)(s|ed)?\b/i);
+      unmount();
+    }
+  }
+});
+
+it('refuses a class without a hit die, and finishes it in one tap', async () => {
+  const server = fakeServer({ content });
+  location.hash = '#/new?kind=class&empty=1';
+  render(<App />);
+  await type('Name', 'Warden');
+  await type('What it says', 'Keeps watch.');
+  await tap('Save');
+  expect(await screen.findByText('A class needs a hit die.')).toBeInTheDocument();
+  expect(server.entries.size).toBe(content.length);
+  await tap('Use d6');
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Warden' });
+  expect(last(server).content.hitDie).toBe('d6');
+});
+
+it('refuses something that does nothing, and gives it something in one tap', async () => {
+  const server = fakeServer({ content });
+  location.hash = '#/new?kind=talent&empty=1';
+  render(<App />);
+  await type('Name', 'Idle');
+  await tap('Save');
+  expect(await screen.findByText(/It does nothing yet/)).toBeInTheDocument();
+  expect(server.entries.size).toBe(content.length);
+  await tap('Give +1 to attack rolls');
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Idle' });
+});
+
+it('keeps something unfinished through a reload, out of the list, and finishes it later', async () => {
+  const server = fakeServer({ content });
+  location.hash = '#/new?kind=class&empty=1';
+  const first = render(<App />);
+  await type('Name', 'Half a class');
+  await tap('Keep for later');
+  await waitFor(() => expect(last(server)).toMatchObject({ draft: true, content: { name: 'Half a class' } }));
+  first.unmount();
+  location.hash = '#/library';
+  render(<App />);
+  const unfinished = within(await screen.findByRole('region', { name: 'Not finished yet' }));
+  expect(screen.getAllByRole('link', { name: /Half a class/ })).toHaveLength(1);
+  fireEvent.click(unfinished.getByRole('link', { name: /Half a class/ }));
+  expect(await screen.findByLabelText('Name')).toHaveValue('Half a class');
+  await type('What it says', 'Done now.');
+  await tap('Save');
+  await tap('Use d6');
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Half a class' });
+  expect(last(server).draft).toBe(false);
+});
+
+// Two shapes that were saved before anything was asked for.
+it.each([
+  entry('custom:odd-class', 'Odd class', { kind: 'class', text: 'asdasdas', tags: ['ancestry'] }),
+  entry('custom:odd-weapon', 'Odd weapon', { kind: 'weapon', text: 'Old', tags: ['ranged', 'rare'], languages: { fixed: [], common: 0, rare: 0, choose: { count: 1, from: ['s:common'] } }, spellcasting: { ability: 'int', list: 'wizard', known: { 1: { 1: 2 } } } }),
+])('opens and saves $name with nothing lost, though it lacks what is asked today', async (old) => {
+  const server = fakeServer({ content: world, mine: [old] });
+  location.hash = `#/edit/${encodeURIComponent(old.id)}`;
+  render(<App />);
+  await type('Name', 'Renamed');
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Renamed' });
+  expect(server.entries.get(old.id)!.content).toEqual({ ...old, source: 'custom', name: 'Renamed' });
 });

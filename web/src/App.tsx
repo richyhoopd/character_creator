@@ -5,7 +5,7 @@ import { api, ApiError, messageOf, onSignedOut } from './api';
 import { LibraryProvider, useLibraryState } from './library/store';
 import { go, to, useRoute } from './route';
 import { Characters } from './screens/Characters';
-import { ContentEditor } from './screens/ContentEditor';
+import { Invent } from './screens/Invent';
 import { Credits } from './screens/Credits';
 import { Hero } from './screens/Hero';
 import { Library } from './screens/Library';
@@ -34,7 +34,7 @@ function Screens() {
   }
   if (editing) {
     const from = query.get('from') ?? undefined;
-    return <ContentEditor key={`${area}|${id ?? ''}|${from ?? ''}`} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} />;
+    return <Invent key={`${area}|${id ?? ''}|${from ?? ''}|${query.toString()}`} empty={query.has('empty')} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} />;
   }
   if (area === 'library') return <Library id={id} query={query} />;
   if (area === 'characters' && id && isStep(step)) return <Create key={`create|${id}`} id={id} step={step} only={query.has('only')} />;

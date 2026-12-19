@@ -1,0 +1,1 @@
+ALTER TABLE "content" ADD COLUMN "draft" boolean DEFAULT false NOT NULL;

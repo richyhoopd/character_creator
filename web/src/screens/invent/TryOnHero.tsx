@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
-import type { Content } from '../../../shared/content';
-import type { CharacterData } from '../../../shared/engine/build';
-import { api, messageOf } from '../api';
-import { Button } from '../ui/Button';
-import { Loading, Notice } from '../ui/feedback';
-import { NumberWithParts } from '../ui/NumberWithParts';
-import { Row } from '../ui/Row';
-import { Sheet } from '../ui/Sheet';
-import { PLAIN, preview, type Preview } from './preview';
-import { useLibrary } from './store';
-import { kindName, many } from './words';
+import type { Content } from '../../../../shared/content';
+import type { CharacterData } from '../../../../shared/engine/build';
+import { api, messageOf } from '../../api';
+import { Button } from '../../ui/Button';
+import { Loading, Notice } from '../../ui/feedback';
+import { NumberWithParts } from '../../ui/NumberWithParts';
+import { Row } from '../../ui/Row';
+import { Sheet } from '../../ui/Sheet';
+import { PLAIN, preview, type Preview } from '../../library/preview';
+import { useLibrary } from '../../library/store';
+import { kindName, many } from '../../library/words';
 
 type Who = { id: string; name: string; note: string };
-const NOBODY: Who = { id: '', name: 'A plain character', note: 'Level 1, every ability at 10, nothing on' };
+const NOBODY: Who = { id: '', name: 'A plain hero', note: 'Level 1, every ability at 10, nothing on' };
 
 function Result({ result }: { result: Preview }) {
   const { changes, gains, losses, choices, problems } = result;
@@ -34,7 +34,7 @@ function Result({ result }: { result: Preview }) {
 }
 
 /** What an entry changes on one of my characters. Nothing is saved. */
-export function TryIt({ content, onClose }: { content: Content; onClose: () => void }) {
+export function TryOnHero({ content, onClose }: { content: Content; onClose: () => void }) {
   const library = useLibrary();
   const [people, setPeople] = useState<Who[] | null>(null);
   const [who, setWho] = useState<Who | null>(null);
@@ -74,10 +74,10 @@ export function TryIt({ content, onClose }: { content: Content; onClose: () => v
   }
 
   return (
-    <Sheet title={who ? `${content.name || `This ${kindName(content.kind).toLowerCase()}`} on ${who.id ? who.name : 'a plain character'}` : 'Try it on a character'} onClose={onClose}
-      foot={who && people && people.length > 0 && <div className="actions"><Button grow onClick={() => { setWho(null); setCharacter(null); }}>Try another character</Button></div>}>
+    <Sheet title={who ? `${content.name || `This ${kindName(content.kind).toLowerCase()}`} on ${who.id ? who.name : 'a plain hero'}` : 'Try it on a hero'} onClose={onClose}
+      foot={who && people && people.length > 0 && <div className="actions"><Button grow onClick={() => { setWho(null); setCharacter(null); }}>Try another hero</Button></div>}>
       {error ? <Notice kind="error" actions={<Button onClick={() => setTries(tries + 1)}>Try again</Button>}>{error}</Notice>
-        : !people || (who && !character) ? <Loading what="your characters" />
+        : !people || (who && !character) ? <Loading what="your heroes" />
           : !who ? (
             <ul className="rows">
               {[...people, NOBODY].map((p) => <li key={p.id}><Row title={p.name} note={p.note} onClick={() => setWho(p)} /></li>)}
@@ -85,8 +85,8 @@ export function TryIt({ content, onClose }: { content: Content; onClose: () => v
           ) : (
             <>
               {result?.how && <p>{result.how}.</p>}
-              {broken ? <Notice kind="error">This cannot be worked out on {who.id ? who.name : 'a plain character'}. Try another character.</Notice> : <Result result={result!} />}
-              <p className="quiet">Only a preview: nothing is saved on the character.</p>
+              {broken ? <Notice kind="error">This cannot be worked out on {who.id ? who.name : 'a plain hero'}. Try another hero.</Notice> : <Result result={result!} />}
+              <p className="quiet">Only a preview: nothing is saved on the hero.</p>
             </>
           )}
     </Sheet>

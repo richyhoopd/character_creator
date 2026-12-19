@@ -17,6 +17,15 @@ export function readDraft(account: string, of: string): Draft | null {
 }
 
 /** Storage may be full or switched off: the form still works, only without this safety net. */
+/** What the entry was like when the unsaved changes were begun, to tell if it was saved elsewhere since. */
+export const readBasis = (account: string, of: string): string | null => { try { return localStorage.getItem(`${slot(account, of)}|basis`); } catch { return null; } };
+export function keepBasis(account: string, of: string, basis: string | null): void {
+  try {
+    if (basis) localStorage.setItem(`${slot(account, of)}|basis`, basis);
+    else localStorage.removeItem(`${slot(account, of)}|basis`);
+  } catch { /* Without storage there is nothing to compare. */ }
+}
+
 export function keepDraft(account: string, of: string, draft: Draft | null): void {
   try {
     if (draft) localStorage.setItem(slot(account, of), JSON.stringify(draft));

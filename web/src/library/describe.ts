@@ -57,7 +57,7 @@ function oneEffect(e: Effect, name: (id: string) => string): string {
   const end = e.when ? ', but only at certain times' : '';
   const ability = /@abilities\.(\w+)\.mod/.exec(formula)?.[1] as keyof typeof ABILITY | undefined;
   return describeEffect({ ...e, when: undefined }, name)
-    .replace(/^Adds an amount worked out from the character to (.*)$/, ability && ABILITY[ability] ? `Adds the ${ABILITY[ability]} modifier to $1${/^max\(.*, ?0\)$/.test(formula) ? ', when it is positive' : ''}` : 'A bonus to $1')
+    .replace(/^Adds an amount worked out from the character to (.*)$/, ability && ABILITY[ability] ? `Adds the ${ABILITY[ability]} bonus to $1${/^max\(.*, ?0\)$/.test(formula) ? ', when it is positive' : ''}` : 'A bonus to $1')
     .replace('an amount worked out from the character', 'an amount that depends on the character')
     .replace(/^Adds an amount that grows with level to (.*)$/, 'A bonus to $1 that grows with level').replace('Extra damage dice, an amount that grows', 'Extra damage dice that grow')
     .replace(/^\+\d+ to (\w+) die$/, 'A bigger $1 die')
@@ -136,7 +136,7 @@ function weaponHits({ weapon }: ItemBlock, bothHands: boolean, holder: boolean):
 function armorGives({ armor }: ItemBlock, name: string): string[] {
   if (!armor) return [];
   if (armor.shield || armor.base === null) return armor.modifier ? [`${armor.modifier > 0 ? '+' : '−'}${Math.abs(armor.modifier)} to Armor Class while ${armor.shield || /shield/i.test(name) ? 'held' : 'worn'}, so you are harder to hit`] : ['A protection that adds nothing to Armor Class by itself'];
-  return [`Worn, it makes Armor Class ${armor.base + armor.modifier}${armor.ability ? ` plus the ${ABILITY[armor.ability]} modifier` : ''}: the number an enemy must roll to hit you`];
+  return [`Worn, it makes Armor Class ${armor.base + armor.modifier}${armor.ability ? ` plus the ${ABILITY[armor.ability]} bonus` : ''}: the number an enemy must roll to hit you`];
 }
 
 /** Cost and room in the pack, for any item. */
@@ -260,7 +260,7 @@ class Writer {
     if (!a) return [];
     const dice = a.formula && roll(a.formula);
     return [
-      ...(a.ability ? [`It calls for a roll of 1d20 plus the ${ABILITY[a.ability]} modifier${a.dc ? `; ${a.dc} or more works` : ''}`] : []),
+      ...(a.ability ? [`It calls for a roll of 1d20 plus the ${ABILITY[a.ability]} bonus${a.dc ? `; ${a.dc} or more works` : ''}`] : []),
       ...(dice ? [`It rolls ${dice}`] : []),
       // The number in the data is only where it starts: for some it depends on the character.
       ...(a.uses ? ['It has a limited number of uses before a rest'] : []),

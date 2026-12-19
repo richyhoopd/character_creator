@@ -7,7 +7,7 @@ import { BLOCKS } from '../library/merge';
 import { forgetSaved, wasSaved } from '../library/saved';
 import { search } from '../library/search';
 import { inUse, useLibrary } from '../library/store';
-import { TryIt } from '../library/TryIt';
+import { TryOnHero } from './invent/TryOnHero';
 import { BLOCK, describeBlock, KINDS, kindName, kindPlural, languageFrom, plain, shortNote, sourceName, type Line } from '../library/words';
 import { go, to } from '../route';
 import { AccountSheet } from './AccountSheet';
@@ -58,7 +58,7 @@ function FilterSheet({ wanted, found, onChange, onClose }: { wanted: Wanted; fou
       {lists.length > 0 && <Select label="Spell list" value={wanted.list ?? ''} onChange={set('list')} placeholder="Any list" clearable options={lists.map((l) => ({ value: l, label: plain(l) }))} />}
       {tiers.length > 0 && <Select label="Tier" value={wanted.tier ?? ''} onChange={set('tier')} placeholder="Any tier" clearable options={tiers.map((t) => ({ value: t, label: `Tier ${t}` }))} />}
       {sources.length > 0 && <Select label="Comes from" value={wanted.source ?? ''} onChange={set('source')} placeholder="Anywhere" clearable options={sources.map((s) => ({ value: s, label: sourceName(s) }))} />}
-      {tags.length > 0 && <Select label="Tag" value={wanted.tag ?? ''} onChange={set('tag')} placeholder="Any tag" clearable options={tags.map((t) => ({ value: t, label: plain(t) }))} />}
+      {tags.length > 0 && <Select label="Marked as" value={wanted.tag ?? ''} onChange={set('tag')} placeholder="Anything" clearable options={tags.map((t) => ({ value: t, label: plain(t) }))} />}
     </Sheet>
   );
 }
@@ -118,6 +118,13 @@ function List({ wanted, openId, pane }: { wanted: Wanted; openId?: string; pane:
       )}
       {browsing ? (
         <>
+          {library.drafts.length > 0 && (
+            <section className="group" aria-label="Not finished yet">
+              <h2>Not finished yet</h2>
+              <p className="quiet">Only you can see these.</p>
+              <ul className="rows">{library.drafts.map((e) => <li key={e.content.id}><Row title={e.content.name} note={kindName(e.content.kind)} picture={e.content} href={to(['edit', e.content.id])} /></li>)}</ul>
+            </section>
+          )}
           {own.length > 0 && (
             <section className="group">
               <h2>Made at this table</h2>
@@ -234,7 +241,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
           {mine
             ? !archived && <LinkButton href={to(['edit', id])} icon={<Pencil size={20} aria-hidden />}>Edit</LinkButton>
             : <LinkButton href={to(['new'], { from: id })} icon={<Copy size={20} aria-hidden />}>Make a copy</LinkButton>}
-          <Button look="main" grow aria-label="Try it on a character" icon={<Sparkles size={20} aria-hidden />} onClick={() => setSheet('try')}>Try it<span className="long"> on a character</span></Button>
+          <Button look="main" grow aria-label="Try it on a hero" icon={<Sparkles size={20} aria-hidden />} onClick={() => setSheet('try')}>Try it<span className="long"> on a hero</span></Button>
         </div>
       )}>
       <div className="entry-head"><Picture of={c} size="hero" /><p className="entry-note">{shortNote(c)}</p></div>
@@ -252,7 +259,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
           <Button look="danger" icon={<Trash2 size={20} aria-hidden />} onClick={() => setSheet('remove')}>Remove from the library</Button>
         </div>
       )}
-      {sheet === 'try' && <TryIt content={c} onClose={() => setSheet(null)} />}
+      {sheet === 'try' && <TryOnHero content={c} onClose={() => setSheet(null)} />}
       {sheet === 'remove' && (
         <Sheet title={`Remove ${c.name}?`} onClose={() => setSheet(null)} foot={(
           <div className="actions">

@@ -43,6 +43,8 @@ export const content = pgTable('content', {
   data: jsonb('data').notNull(),
   ownerId: uuid('owner_id').references(() => accounts.id),
   archived: boolean('archived').notNull().default(false),
+  /** Not finished: only its owner sees it, and no character can have it. */
+  draft: boolean('draft').notNull().default(false),
 });
 
 export const characters = pgTable('characters', {

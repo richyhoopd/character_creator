@@ -13,7 +13,7 @@ import { DiceInput, fair } from '../../ui/DiceInput';
 import { Empty, Notice } from '../../ui/feedback';
 import { Row } from '../../ui/Row';
 import { Sheet } from '../../ui/Sheet';
-import { ContentEditor } from '../ContentEditor';
+import { Invent } from '../Invent';
 import type { StepProps } from './Create';
 import { keep, kept, originOf, unequipped } from './draft';
 import { add, bundleOf, coinsOf, forSale, kitFor, less, ordinary, outfitted, swap, toSend, total, usableBy } from './purse';
@@ -100,7 +100,7 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
   };
 
   if (making) {
-    return <ContentEditor kind={tab} onClose={() => setMaking(false)} onDone={(content) => { setMaking(false); if (content.item) buy(content); }} />;
+    return <Invent kind={tab} onClose={() => setMaking(false)} onDone={(content) => { setMaking(false); if (content.item) buy(content); }} />;
   }
 
   const name = (i: OwnedItem) => lookup.get(i.contentId)?.name ?? 'Item';

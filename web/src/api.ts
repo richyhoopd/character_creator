@@ -60,8 +60,9 @@ export const api = {
     all: () => call<ContentEntry[]>('GET', '/content'),
     /** Also finds archived entries, which `all` leaves out. */
     get: (entry: string) => call<ContentEntry>('GET', `/content/${id(entry)}`),
-    create: (content: Content) => call<ContentEntry>('POST', '/content', content),
-    update: (entry: string, content: Content) => call<ContentEntry>('PUT', `/content/${id(entry)}`, content),
+    /** With `draft`, only this account sees it until it is saved without. */
+    create: (content: Content, draft = false) => call<ContentEntry>('POST', `/content${draft ? '?draft=1' : ''}`, content),
+    update: (entry: string, content: Content, draft = false) => call<ContentEntry>('PUT', `/content/${id(entry)}${draft ? '?draft=1' : ''}`, content),
     remove: (entry: string) => call<void>('DELETE', `/content/${id(entry)}`),
   },
 

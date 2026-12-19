@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { entry } from '../../shared/engine/test-content';
 import { buildApp } from '../app';
+import { contentLookup } from '../content';
 import { browser, signedIn, storeImported, type Browser } from '../test/api';
 import { createTestDb, truncateAll } from '../test/test-db';
 
@@ -139,5 +140,37 @@ describe('custom content', () => {
   it('refuses text the database cannot hold', async () => {
     const res = await ana.post('/api/content', { ...silvered, text: 'a\u0000b' });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('unfinished content', () => {
+  it('is there for its owner only: in lists and by id', async () => {
+    const { status, body } = await ana.post('/api/content?draft=1', { kind: 'ancestry', name: 'Half elf', text: '', tags: [] });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ draft: true, mine: true });
+    const url = `/api/content/${body.content.id}`;
+    expect(names(await ana.get('/api/content?kind=ancestry'))).toContain('Half elf');
+    expect((await ana.get(url)).status).toBe(200);
+    expect(names(await bram.get('/api/content?kind=ancestry'))).toEqual(['Elf']);
+    expect((await bram.get(url)).status).toBe(404);
+    expect((await bram.put(url, silvered)).status).toBe(404);
+    expect((await bram.del(url)).status).toBe(404);
+
+    expect((await ana.put(url, body.content)).body).toMatchObject({ draft: false });
+    expect(names(await bram.get('/api/content?kind=ancestry'))).toEqual(['Elf', 'Half elf']);
+    expect((await ana.put(`${url}?draft=1`, body.content)).status).toBe(409);
+  });
+
+  it('is never offered, rolled or taken by a hero, not even of its owner', async () => {
+    const { body } = await ana.post('/api/content?draft=1', { kind: 'ancestry', name: 'Half elf', text: '', tags: [] });
+    const id = body.content.id as string;
+    const lookup = await contentLookup(db);
+    expect(lookup.query({ kind: 'ancestry' }).map((c) => c.id)).toEqual(['core:elf']);
+    expect(lookup.get(id)).toBeUndefined();
+    for (const who of [ana, bram]) {
+      const res = await who.post('/api/characters/random', { fixed: { sources: [id] } });
+      expect(res.status, JSON.stringify(res.body)).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBeLessThan(500);
+    }
   });
 });

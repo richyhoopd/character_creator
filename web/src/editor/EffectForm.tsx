@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { use, useMemo, useState } from 'react';
 import { LIST_OR_SWITCH_KEYS, type Effect } from '../../../shared/content';
 import { slug } from '../../../shared/engine/build';
 import { checkFormula } from '../../../shared/engine/formula';
@@ -10,7 +10,7 @@ import { Notice } from '../ui/feedback';
 import { Choice, SearchField, Select, Stepper, Switch, TextField, type Option } from '../ui/fields';
 import { Row } from '../ui/Row';
 import { Sheet } from '../ui/Sheet';
-import { Advanced, DICE, EditList, EntryField, FORMULA_HINT, type Change } from './parts';
+import { Advanced, DICE, EditList, EntryField, FORMULA_HINT, Plainly, type Change } from './parts';
 import type { FieldProblem } from './problems';
 import { withStored } from './values';
 
@@ -30,6 +30,7 @@ function start(type: EffectType, onItem?: OnItem): Effect {
 }
 
 function TypeList({ onItem, onPick, onClose }: { onItem?: OnItem; onPick: (effect: Effect) => void; onClose: () => void }) {
+  const plainly = use(Plainly);
   const [typed, setTyped] = useState('');
   const text = typed.trim().toLowerCase();
   const found = EFFECTS.filter((t) => `${t.label} ${t.note ?? ''}`.toLowerCase().includes(text));
@@ -43,10 +44,10 @@ function TypeList({ onItem, onPick, onClose }: { onItem?: OnItem; onPick: (effec
           </ul>
         </section>
       ))}
-      <section className="group">
+      {(!plainly || !found.length) && <section className="group">
         {!found.length && <p className="quiet">Nothing in the list is called “{typed}”.</p>}
-        <ul className="rows"><li><Row title="Something else" note="For those who know the keys of the rules engine" end={<Plus size={20} aria-hidden />} onClick={() => onPick({ key: '', op: 'add', value: 1 })} /></li></ul>
-      </section>
+        {!plainly && <ul className="rows"><li><Row title="Something else" note="For those who know the keys of the rules engine" end={<Plus size={20} aria-hidden />} onClick={() => onPick({ key: '', op: 'add', value: 1 })} /></li></ul>}
+      </section>}
     </Sheet>
   );
 }
@@ -177,7 +178,7 @@ export function EffectSheet({ value, name, onItem, onDone, onClose }: { value?: 
       {effect.when !== undefined && <TextField label="When" value={effect.when} maxLength={200} onChange={(when) => set({ when })} placeholder="against giants" error={error('when')} />}
       <Advanced start={byHand || !reading}>
         <TextField label="Key" value={effect.key} maxLength={200} autoCapitalize="none" spellCheck={false} error={error('key')}
-          onChange={(key) => { const { chooseFor: _, ...rest } = effect; const r = readKey(key); setEffect({ ...rest, key, ...(key.includes('{choice}') && { chooseFor: r?.type.narrows ?? 'weapon' }) }); }} />
+          onChange={(key) => { const { chooseFor: _, ...rest } = effect; const r = readKey(key); setEffect({ ...rest, key, ...(key.includes('{choice}') && { chooseFor: r?.type.narrows ?? effect.chooseFor ?? 'weapon' }) }); }} />
         <TextField label="Value or formula" value={String(effect.value)} maxLength={500} autoCapitalize="none" spellCheck={false} hint={FORMULA_HINT} error={error('value')}
           onChange={(v) => set({ value: v === 'true' ? true : v === 'false' ? false : /^-?\d{1,6}$/.test(v) ? Number(v) : v })} />
         {(!reading || reading.type.value !== 'amount') && (

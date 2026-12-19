@@ -15,6 +15,13 @@
       "when": 1797653382698,
       "tag": "0001_slippery_black_tom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797701674499,
+      "tag": "0002_curved_talkback",
+      "breakpoints": true
     }
   ]
 }

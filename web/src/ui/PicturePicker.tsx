@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLibrary } from '../library/store';
 import { KINDS, kindName, kindPlural, plain } from '../library/words';
 import { allPictures, kindPicture, picturedKinds, pictureFor } from '../pictures/pictures';
@@ -16,6 +16,12 @@ type Shown = { id: string; name: string; group: string; words: string };
 /** Our set of pictures. The group and the words to find one by come from its name and from the entries that use it. */
 export function PicturePicker({ value, onPick }: { value: string; onPick: (id: string) => void }) {
   const library = useLibrary();
+  const chosen = useRef<HTMLButtonElement>(null);
+  // A sheet opens, and takes the focus, after its content is there.
+  useLayoutEffect(() => {
+    const wait = requestAnimationFrame(() => chosen.current?.scrollIntoView?.({ block: 'center' }));
+    return () => cancelAnimationFrame(wait);
+  }, []);
   const [typed, setTyped] = useState('');
   const text = useDeferredValue(typed);
 
@@ -41,7 +47,10 @@ export function PicturePicker({ value, onPick }: { value: string; onPick: (id: s
 
   const groups = useMemo(() => {
     const asked = text.toLowerCase().split(/\s+/).filter(Boolean);
-    const found = all.filter((p) => asked.every((word) => p.words.includes(word)));
+    // A word counts from its start: "ring" finds rings, not strings. What a picture shows comes before where it is used.
+    const starts = (words: string) => asked.every((word) => ` ${words.replace(/[^\p{L}\p{N}]+/gu, ' ')}`.includes(` ${word}`));
+    const found = all.filter((p) => starts(p.words)).map((p) => ({ p, shows: starts(p.name.toLowerCase()) })).sort((a, b) => Number(b.shows) - Number(a.shows)).map(({ p }) => p);
+    if (asked.length) return found.length ? [['Found', found] as [string, Shown[]]] : [];
     const order = [...KINDS.map(kindPlural), REST];
     const place = (name: string) => { const i = order.indexOf(name); return i < 0 ? order.length : i; };
     const byGroup = new Map<string, Shown[]>();
@@ -59,7 +68,7 @@ export function PicturePicker({ value, onPick }: { value: string; onPick: (id: s
           <ul className="picture-grid">
             {pictures.map((p) => (
               <li key={p.id}>
-                <button type="button" className="picture-button" aria-label={p.name} title={p.name} aria-pressed={p.id === value} onClick={() => onPick(p.id)}>
+                <button ref={p.id === value ? chosen : undefined} type="button" className="picture-button" aria-label={p.name} title={p.name} aria-pressed={p.id === value} onClick={() => onPick(p.id)}>
                   <Picture of={{ id: '', kind: '', picture: p.id }} size={64} />
                   {p.id === value && <span className="picture-tick"><Check size={18} aria-hidden /></span>}
                 </button>

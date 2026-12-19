@@ -1,6 +1,6 @@
 // The pieces every block editor is made of: lines that can be changed or removed, and lists of words or entries.
 import { ChevronDown, CirclePlus, Plus, X } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 import { slug } from '../../../shared/engine/build';
 import { useLibrary } from '../library/store';
 import { plain } from '../library/words';
@@ -178,8 +178,11 @@ export function EntryField({ label, value, onChange, kinds, filter, clearable, e
 }
 
 /** For what few people need: keys and formulas. */
+/** On the card itself: no keys and no formulas, only a word on where they are. */
+export const Plainly = createContext(false);
 export function Advanced({ children, start = false }: { children: ReactNode; start?: boolean }) {
   const [open, setOpen] = useState(start);
+  if (use(Plainly)) return start ? <p className="quiet">Some finer details are under Advanced.</p> : null;
   return (
     <details className="advanced" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Advanced<ChevronDown size={20} aria-hidden /></summary>

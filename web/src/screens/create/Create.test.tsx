@@ -267,7 +267,9 @@ it('keeps changed gear through a reload', async () => {
 it('makes a new entry over the step and selects it', async () => {
   const { now } = begin('background', { sources: ['c:plain', 'c:guard'] });
   await tap(/^Make your own/);
+  await tap(/^Start empty/);
   await user.type(await screen.findByLabelText('Name'), 'Eel fisher');
+  await user.type(screen.getByLabelText('What it says'), 'You know the river.');
   await tap('Save');
   await at('gear');
   expect(now().sources).toHaveLength(3);

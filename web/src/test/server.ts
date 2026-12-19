@@ -30,8 +30,8 @@ type Options = {
 
 export function fakeServer({ signedIn = true, content = [], mine = [], characters = {}, players = {} }: Options = {}) {
   const entries = new Map<string, ContentEntry>([
-    ...content.map((c): [string, ContentEntry] => [c.id, { content: c, custom: false, mine: false, archived: false }]),
-    ...mine.map((c): [string, ContentEntry] => [c.id, { content: { ...c, source: 'custom' }, custom: true, mine: true, archived: false }]),
+    ...content.map((c): [string, ContentEntry] => [c.id, { content: c, custom: false, mine: false, archived: false, draft: false }]),
+    ...mine.map((c): [string, ContentEntry] => [c.id, { content: { ...c, source: 'custom' }, custom: true, mine: true, archived: false, draft: false }]),
   ]);
   let account: Account | null = signedIn ? ME : null;
   let made = 0;
@@ -40,10 +40,10 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     ({ status, body: { error: { code, message }, ...more } });
   const all = () => [...entries.values()].map((e) => e.content);
 
-  const save = (id: string, body: object) => {
+  const save = (id: string, body: object, draft = false) => {
     const result = validateContent({ ...body, id, source: 'custom' }, (other) => entries.get(other)?.content);
     if (!result.ok) return fail(422, 'INVALID_CONTENT', 'This content has mistakes', { errors: result.errors });
-    const saved: ContentEntry = { content: result.content, custom: true, mine: true, archived: false };
+    const saved: ContentEntry = { content: result.content, custom: true, mine: true, archived: false, draft };
     entries.set(id, saved);
     return { status: 200, body: saved };
   };
@@ -103,7 +103,9 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     return view(id);
   };
 
-  const answer = (method: string, path: string, body: Record<string, string>): { status: number; body?: unknown } => {
+  const answer = (method: string, address: string, body: Record<string, string>): { status: number; body?: unknown } => {
+    const [path = '', query] = address.split('?');
+    const draft = query === 'draft=1';
     if (path === '/api/auth/register') {
       if (players[body.name!]) return fail(409, 'NAME_TAKEN', `There is already a player called ${body.name}`);
       return { status: 201, body: (account = { id: 'new', name: body.name! }) };
@@ -116,12 +118,12 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     if (path === '/api/me') return { status: 200, body: account };
     if (path === '/api/auth/logout') { account = null; return { status: 204 }; }
     if (path === '/api/content' && method === 'GET') return { status: 200, body: [...entries.values()].filter((e) => !e.archived) };
-    if (path === '/api/content') { const r = save(`custom:new-${++made}`, body); return r.status === 200 ? { ...r, status: 201 } : r; }
+    if (path === '/api/content') { const r = save(`custom:new-${++made}`, body, draft); return r.status === 200 ? { ...r, status: 201 } : r; }
     if (path.startsWith('/api/characters')) return hero(method, path.split('/').slice(3).map(decodeURIComponent), body);
     const id = decodeURIComponent(path.split('/').at(-1)!);
     const found = entries.get(id);
     if (!found) return fail(404, 'NOT_FOUND', 'Not found');
-    if (method === 'PUT') return save(id, body);
+    if (method === 'PUT') return save(id, body, draft);
     if (method === 'DELETE') { entries.set(id, { ...found, archived: true }); return { status: 204 }; }
     return { status: 200, body: found };
   };

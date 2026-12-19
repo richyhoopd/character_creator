@@ -40,8 +40,8 @@ function FromQuery({ value, onChange }: { value: Query; onChange: (q: Query) => 
         <Select label="Tier" value={value.tier === undefined ? '' : String(value.tier)} placeholder="Any tier" clearable onChange={(t) => set({ tier: t ? Number(t) : undefined })}
           options={withStored(ALL_TIERS, value.tier).map((t) => ({ value: String(t), label: `Tier ${t}` }))} />
       </>}
-      <WordsField label="With these tags" value={value.tags ?? []} onChange={(t) => set({ tags: t })} add="Add a tag to match" words={tags.map((t) => ({ value: t, label: plain(t).toLowerCase() }))} />
-      <p className="quiet" role="status">{Object.keys(value).length ? `${many(found, 'entry', 'entries')} match now. New ones will be offered too.` : 'Narrow it by type, list, tier or tag.'}</p>
+      <WordsField label="Marked as" value={value.tags ?? []} onChange={(t) => set({ tags: t })} add="Add a mark to match" words={tags.map((t) => ({ value: t, label: plain(t).toLowerCase() }))} />
+      <p className="quiet" role="status">{Object.keys(value).length ? `${many(found, 'entry', 'entries')} match now. New ones will be offered too.` : 'Narrow it by type, list or tier.'}</p>
     </>
   );
 }

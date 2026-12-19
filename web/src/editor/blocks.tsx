@@ -166,7 +166,7 @@ function ArmorFields({ value, onChange }: { value: ArmorBlock; onChange: (a: Arm
       <Choice label="It is" value={armorKind(value)} onChange={(kind) => onChange(armorAs(value, kind))}
         options={[{ value: 'worn', label: 'Worn armor' }, { value: 'shield', label: 'A shield' }, { value: 'bonus', label: 'Adds to other armor' }]} />
       {value.base !== null && <Stepper label="Armor Class" max={100} value={value.base} onChange={(base) => onChange({ ...value, base })} />}
-      {(worn || value.ability) && <Select label="Plus the modifier of" value={value.ability ?? ''} placeholder="Nothing" clearable options={abilityOptions} onChange={(a) => onChange(put(value, { ability: (a || undefined) as Ability | undefined }))} />}
+      {(worn || value.ability) && <Select label="Plus the bonus from" value={value.ability ?? ''} placeholder="Nothing" clearable options={abilityOptions} onChange={(a) => onChange(put(value, { ability: (a || undefined) as Ability | undefined }))} />}
       <Stepper label={value.shield ? 'Adds to Armor Class' : 'Extra bonus'} min={-100} max={100} value={value.modifier} onChange={(modifier) => onChange({ ...value, modifier })} />
       {(worn || value.baseArmor) && <SelectOrWrite {...ownWord} label="Counts as" write="Name of the armor" hint="Whoever can wear that armor can wear this one" value={value.baseArmor} placeholder="An armor of its own" clearable options={named(bases)} onChange={(baseArmor) => onChange(put(value, { baseArmor }))} />}
     </>

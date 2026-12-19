@@ -10,7 +10,7 @@ import { fair } from '../../ui/DiceInput';
 import { SearchField } from '../../ui/fields';
 import { Picture } from '../../ui/Picture';
 import { Row } from '../../ui/Row';
-import { ContentEditor } from '../ContentEditor';
+import { Invent } from '../Invent';
 import type { Work } from '../useHero';
 import type { StepProps } from './Create';
 import { answer, choicesMade, originOf, questions, replaceOrigin, type Made, type Origin } from './draft';
@@ -76,7 +76,7 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
     act(work);
   };
 
-  if (making) return <ContentEditor kind={origin} onDone={(c) => choose(c.id)} onClose={() => setMaking(false)} />;
+  if (making) return <Invent kind={origin} onDone={(c) => choose(c.id)} onClose={() => setMaking(false)} />;
 
   const draw = <Button icon={<Dices size={20} aria-hidden />} busy={busy} onClick={surprise}>Surprise me</Button>;
 
