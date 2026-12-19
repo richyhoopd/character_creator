@@ -1,4 +1,11 @@
 {
+ "art/aamon": {
+  "title": "The demon Aamon",
+  "author": "Louis Le Breton",
+  "year": "1863",
+  "source": "https://commons.wikimedia.org/wiki/File:Aamon.jpg",
+  "licence": "Public domain"
+ },
  "art/alley-crone": {
   "title": "Grimm illustration",
   "author": "Arthur Rackham",
@@ -72,7 +79,7 @@
  "art/black-rider": {
   "title": "Black rider",
   "author": "Ivan Bilibin",
-  "year": "1900",
+  "year": "1899–1900, 1902",
   "source": "https://commons.wikimedia.org/wiki/File:Ivan_Bilibin_024.jpg",
   "licence": "Public domain"
  },
@@ -93,14 +100,14 @@
  "art/boniface": {
   "title": "Bonifacius",
   "author": "Emil Doepler",
-  "year": "1905",
+  "year": "ca. 1905",
   "source": "https://commons.wikimedia.org/wiki/File:Bonifacius_by_Emil_Doepler.jpg",
   "licence": "Public domain"
  },
  "art/captain-kidd": {
   "title": "Kidd on the deck of the Adventure Galley",
   "author": "Howard Pyle",
-  "year": "1902",
+  "year": "before 1911",
   "source": "https://commons.wikimedia.org/wiki/File:Pg_084_-_Kidd_on_the_Deck_of_the_Adventure_Galley.jpg",
   "licence": "Public domain"
  },
@@ -139,13 +146,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:An_Illustration_of_The_Grimm%27s_Fairy_tale_2014-03-13_22-02.jpg",
   "licence": "Public domain"
  },
- "art/dead-dragon": {
-  "title": "The end of the dragon",
-  "author": "Henry Justice Ford",
-  "year": "1902",
-  "source": "https://commons.wikimedia.org/wiki/File:Dragon_by_Henry_Justice_Ford.jpg",
-  "licence": "Public domain"
- },
  "art/death-and-elder": {
   "title": "An elderly man taunted by a skeleton",
   "author": "Tobias Stimmer",
@@ -156,7 +156,7 @@
  "art/doctor-schnabel": {
   "title": "Der Doctor Schnabel von Rom",
   "author": "Paul Fuerst",
-  "year": "1656",
+  "year": "after 1656",
   "source": "https://commons.wikimedia.org/wiki/File:Paul_F%C3%BCrst,_Der_Doctor_Schnabel_von_Rom_(coloured_version).png",
   "licence": "Public domain"
  },
@@ -205,7 +205,7 @@
  "art/falconer": {
   "title": "The Falconer",
   "author": "Eugène Fromentin",
-  "year": "1864",
+  "year": "c. 1864",
   "source": "https://www.clevelandart.org/art/1973.7",
   "licence": "CC0"
  },
@@ -260,8 +260,8 @@
  },
  "art/gladiators": {
   "title": "Two gladiators fighting in front of an arch",
-  "author": "Master of the Die",
-  "year": "1560",
+  "author": "Anonymous",
+  "year": "1530–1560",
   "source": "https://www.metmuseum.org/art/collection/search/396431",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
@@ -279,10 +279,17 @@
   "source": "https://wellcomecollection.org/works/j2vf6bru",
   "licence": "Public Domain Mark"
  },
+ "art/green-dragon": {
+  "title": "The Green Dragon",
+  "author": "Arthur Rackham",
+  "year": "1910",
+  "source": "https://www.clevelandart.org/art/1954.652",
+  "licence": "CC0"
+ },
  "art/griffin": {
   "title": "The Griffin",
   "author": "Martin Schongauer",
-  "year": "1485",
+  "year": "c. 1480–1490",
   "source": "https://www.clevelandart.org/art/1926.466",
   "licence": "CC0"
  },
@@ -296,14 +303,14 @@
  "art/headsman": {
   "title": "Beul met zwaard",
   "author": "Willem de Famars Testas",
-  "year": "1896",
+  "year": "1844–1896",
   "source": "https://commons.wikimedia.org/wiki/File:Beul_met_zwaard,_RP-P-OB-19.904.jpg",
   "licence": "CC0"
  },
  "art/heimdall": {
   "title": "Heimdall on the bridge of heaven",
   "author": "Emil Doepler",
-  "year": "1905",
+  "year": "ca. 1905",
   "source": "https://commons.wikimedia.org/wiki/File:Heimdall_an_der_Himmelsbr%C3%BCcke.jpg",
   "licence": "Public domain"
  },
@@ -317,7 +324,7 @@
  "art/hooded-profile": {
   "title": "Head of a Bearded Man Wearing a Hood in Profile",
   "author": "Cavaliere d'Arpino",
-  "year": "1638",
+  "year": "1636–1638",
   "source": "https://www.metmuseum.org/art/collection/search/372087",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
@@ -352,7 +359,7 @@
  "art/knife-grinder": {
   "title": "Gagne petit",
   "author": "Simon François Ravenet",
-  "year": "1750",
+  "year": "18th century",
   "source": "https://www.metmuseum.org/art/collection/search/413905",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
@@ -408,14 +415,14 @@
  "art/lion-on-watch": {
   "title": "Lion on the Watch",
   "author": "Jean-Léon Gérôme",
-  "year": "1885",
+  "year": "c. 1885",
   "source": "https://www.clevelandart.org/art/1945.25",
   "licence": "CC0"
  },
  "art/little-prisoner": {
   "title": "The Little Prisoner",
   "author": "Francisco de Goya",
-  "year": "1815",
+  "year": "c. 1810–1815",
   "source": "https://www.clevelandart.org/art/2005.280",
   "licence": "CC0"
  },
@@ -429,7 +436,7 @@
  "art/lost-mind": {
   "title": "The Lost Mind",
   "author": "Elihu Vedder",
-  "year": "1865",
+  "year": "1864–1865",
   "source": "https://commons.wikimedia.org/wiki/File:The_Lost_Mind_MET_CT_41524.jpg",
   "licence": "CC0"
  },
@@ -467,6 +474,13 @@
   "year": "1568",
   "source": "https://wellcomecollection.org/works/mwnd2r3b",
   "licence": "Public Domain Mark"
+ },
+ "art/merchant-portrait": {
+  "title": "Charles Apthorp",
+  "author": "Robert Feke",
+  "year": "1748",
+  "source": "https://www.clevelandart.org/art/1919.1006",
+  "licence": "CC0"
  },
  "art/merlin-oak": {
   "title": "Merlin under the oak",
@@ -520,7 +534,7 @@
  "art/odin": {
   "title": "Odin in the hall",
   "author": "Emil Doepler",
-  "year": "1905",
+  "year": "ca. 1905",
   "source": "https://commons.wikimedia.org/wiki/File:Odin_in_der_Halle_Wolsungs_by_Emil_Doepler.jpg",
   "licence": "Public domain"
  },
@@ -534,14 +548,14 @@
  "art/orpheus": {
   "title": "Orpheus Charming the Animals",
   "author": "Marcantonio Raimondi",
-  "year": "1505",
+  "year": "c. 1505",
   "source": "https://www.clevelandart.org/art/1930.579",
   "licence": "CC0"
  },
  "art/plague-doctor": {
   "title": "Dress worn at the plague of Nimeguen",
   "author": "Anonymous",
-  "year": "1841",
+  "year": "no later than 1841",
   "source": "https://commons.wikimedia.org/wiki/File:Plague_Doctor_(The_Mirror_of_literature,_1841).png",
   "licence": "Public domain"
  },
@@ -597,14 +611,14 @@
  "art/rune-casting": {
   "title": "Losungen",
   "author": "Emil Doepler",
-  "year": "1905",
+  "year": "ca. 1905",
   "source": "https://commons.wikimedia.org/wiki/File:Losungen_by_Emil_Doepler.jpg",
   "licence": "Public domain"
  },
  "art/saint-michael": {
   "title": "The Archangel Michael Piercing the Dragon",
   "author": "Martin Schongauer",
-  "year": "1475",
+  "year": "c. 1475",
   "source": "https://www.clevelandart.org/art/1952.99",
   "licence": "CC0"
  },
@@ -625,29 +639,22 @@
  "art/satyr-ivy": {
   "title": "Satyr Mask with Hooked Horns and an Ivy Wreath",
   "author": "François Chauveau",
-  "year": "1645",
+  "year": "ca. 1635–1645",
   "source": "https://www.metmuseum.org/art/collection/search/425537",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
  "art/satyr-oak": {
   "title": "Satyr Mask with an Indented Snout and a Wreath of Oak Leaves",
   "author": "François Chauveau",
-  "year": "1645",
+  "year": "ca. 1635–1645",
   "source": "https://www.metmuseum.org/art/collection/search/425529",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
  "art/satyr-right": {
   "title": "Satyr Mask with a Crown of Ivy, Facing Right",
   "author": "François Chauveau",
-  "year": "1645",
+  "year": "ca. 1635–1645",
   "source": "https://www.metmuseum.org/art/collection/search/425527",
-  "licence": "Public Domain (Met Open Access, CC0)"
- },
- "art/satyr-wild": {
-  "title": "Satyr Mask with a Laurel Wreath Draped Over the Horns",
-  "author": "François Chauveau",
-  "year": "1645",
-  "source": "https://www.metmuseum.org/art/collection/search/425532",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
  "art/scholar-window": {
@@ -681,7 +688,7 @@
  "art/shepherdess": {
   "title": "Seated Shepherdess",
   "author": "Jean-François Millet",
-  "year": "1875",
+  "year": "1830–1875",
   "source": "https://www.metmuseum.org/art/collection/search/371528",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
@@ -695,14 +702,14 @@
  "art/skeleton-duel": {
   "title": "The Knight, from Dance of Death",
   "author": "Wenceslaus Hollar",
-  "year": "1651",
+  "year": "1651, printed late 18th century",
   "source": "https://www.metmuseum.org/art/collection/search/361663",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
  "art/snake-tamer": {
   "title": "Serpent drawing",
   "author": "Francisco Goya",
-  "year": "1826",
+  "year": "1824–1828",
   "source": "https://commons.wikimedia.org/wiki/File:Goya.schlangenb%C3%A4ndiger.JPG",
   "licence": "Public domain"
  },
@@ -723,7 +730,7 @@
  "art/stargazer": {
   "title": "The Astrologer",
   "author": "Carl Spitzweg",
-  "year": "1863",
+  "year": "circa 1863",
   "source": "https://commons.wikimedia.org/wiki/File:Spitzweg_Carl_The_Astrologer@Kunsthalle_Hamburg.JPG",
   "licence": "Public domain"
  },
@@ -751,7 +758,7 @@
  "art/surt": {
   "title": "Freyr and Surt",
   "author": "Emil Doepler",
-  "year": "1905",
+  "year": "ca. 1905",
   "source": "https://commons.wikimedia.org/wiki/File:Odin_und_Fenriswolf_Freyr_und_Surt.jpg",
   "licence": "Public domain"
  },
@@ -856,21 +863,21 @@
  "art/wolf-guard": {
   "title": "I saw a wolf standing guard",
   "author": "J. J. Grandville",
-  "year": "1842",
+  "year": "ca. 1837–1847",
   "source": "https://commons.wikimedia.org/wiki/File:I_saw_a_wolf_standing_guard_from_Scenes_from_the_Private_and_Public_Life_of_Animals_MET_DP887699.jpg",
   "licence": "CC0"
  },
  "art/wolf-howl": {
   "title": "Wolf, from Various Animals",
   "author": "Stefano della Bella",
-  "year": "1641",
+  "year": "ca. 1641",
   "source": "https://www.metmuseum.org/art/collection/search/377372",
   "licence": "Public Domain (Met Open Access, CC0)"
  },
  "art/wood-spirits": {
   "title": "Study for \"In the Woods, Evening\"",
   "author": "Alexandre Séon",
-  "year": "1894",
+  "year": "1892–1894",
   "source": "https://www.clevelandart.org/art/2019.77",
   "licence": "CC0"
  },

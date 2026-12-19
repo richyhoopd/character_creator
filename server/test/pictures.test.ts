@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { importedEntries, MAX_BYTES, pictureProblems, PICTURES_DIR, readArtSources, readJson, sharingProblems, sourceProblems, type ArtSource, type Credit } from '../../scripts/pictures/check';
+import { waitAfter } from '../../scripts/pictures/art';
 import { kindPicture, picturedKinds } from '../../web/src/pictures/pictures';
 
 const map = () => readJson<Record<string, string>>('map');
@@ -101,6 +102,11 @@ describe('sourceProblems', () => {
     expect(problems({ published: [1700, 1600] })).toHaveLength(1);
   });
 
+  it('takes the page\'s own wording for the date, never an empty one', () => {
+    expect(problems({ published: [1480, 1490], dateText: 'c. 1480–1490' })).toEqual([]);
+    expect(problems({ dateText: ' ' })).toHaveLength(1);
+  });
+
   it('wants every field, a page and a file on https, and a crop inside the picture', () => {
     expect(problems({ title: ' ' })).toHaveLength(1);
     expect(problems({ page: 'http://example.org/x' })).toHaveLength(1);
@@ -158,8 +164,8 @@ describe('the illustrations', () => {
     const credits = readJson<Record<string, Credit>>('credits');
     for (const s of sources) {
       for (const id of s.entries) expect(map[id]).toBe(s.id);
-      expect(credits[s.id]).toMatchObject({ title: s.title, author: s.artist, source: s.page });
-      expect(credits[s.id].year).toMatch(/^\d{4}(–\d{4})?$/);
+      expect(credits[s.id]).toMatchObject({ title: s.title, author: s.anonymous ? 'Anonymous' : s.artist, source: s.page });
+      expect((credits[s.id].year ?? '').trim()).not.toBe('');
       const file = join(PICTURES_DIR, `${s.id}.webp`);
       expect(existsSync(file)).toBe(true);
       expect(statSync(file).size).toBeLessThan(MAX_BYTES);
@@ -195,5 +201,42 @@ describe('pictureProblems on illustrations', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('illustration dates', () => {
+  it('credits each illustration with its date text, else its year or range', () => {
+    const credit = credits();
+    for (const s of readArtSources()) {
+      const want = s.dateText ?? (Array.isArray(s.published) ? `${s.published[0]}–${s.published[1]}` : String(s.published));
+      expect(credit[s.id].year, s.id).toBe(want);
+    }
+  });
+  it('keeps the Master of the Die anonymous', () => {
+    const g = readArtSources().find((s) => s.id === 'art/gladiators')!;
+    expect(g.died).toBeNull();
+    expect(g.anonymous).toBe(true);
+  });
+});
+
+describe('waitAfter', () => {
+  const now = Date.parse('2026-12-19T10:00:00Z');
+  it('waits the full seconds the server asks for', () => {
+    expect(waitAfter('600', 0, now)).toBe(600_000);
+    expect(waitAfter('3600', 3, now)).toBe(3_600_000);
+  });
+  it('waits until the date the server gives', () => {
+    expect(waitAfter('Sat, 19 Dec 2026 10:10:00 GMT', 0, now)).toBe(600_000);
+    expect(waitAfter('Sat, 19 Dec 2026 11:00:00 GMT', 0, now)).toBe(3_600_000);
+  });
+  it('never waits less than the usual pause', () => {
+    expect(waitAfter('0', 0, now)).toBe(2500);
+    expect(waitAfter('Sat, 19 Dec 2026 09:00:00 GMT', 0, now)).toBe(2500);
+  });
+  it('grows the pause without a header, capped at two minutes', () => {
+    expect(waitAfter(null, 0, now)).toBe(2500);
+    expect(waitAfter(null, 2, now)).toBe(10_000);
+    expect(waitAfter(null, 10, now)).toBe(120_000);
+    expect(waitAfter('soon', 10, now)).toBe(120_000);
   });
 });

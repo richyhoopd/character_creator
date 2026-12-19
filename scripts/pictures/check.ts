@@ -5,7 +5,7 @@ import { mapDocuments } from '../../server/import/foundry';
 import { readPacks, VENDOR_DIR } from '../../server/import/run';
 import { fallbackPictures } from '../../web/src/pictures/pictures';
 
-/** `year` is told for illustrations only: a year, or a range such as 1600–1699 when the page gives no exact year. */
+/** `year` is told for illustrations only: a year, a range such as 1600–1699, or the page's own wording such as "c. 1480–1490". */
 export type Credit = { title: string; author: string; year?: string; source: string; licence: string };
 
 /** An illustration must stay under this many bytes. */
@@ -25,6 +25,8 @@ export type ArtSource = {
   anonymous?: boolean;
   /** The year it was published, or the first and last year when only a span is known. */
   published: number | [number, number];
+  /** The date as the work's page words it, when that is not a plain year or range ("c. 1480–1490", "18th century"). Shown in Credits. */
+  dateText?: string;
   licence: string;
   /** `x` and `size` are fractions of the width, `y` a fraction of the height. */
   crop: { x: number; y: number; size: number };
@@ -59,7 +61,7 @@ export const pictureFiles = (dir: string): string[] =>
 
 const complete = (c: Credit | undefined, id: string) =>
   !!c && [c.title, c.author, c.licence].every((v) => typeof v === 'string' && v.trim() !== '')
-  && (!id.startsWith('art/') || /^\d{4}(–\d{4})?$/.test(c.year ?? ''))
+  && (!id.startsWith('art/') || (c.year ?? '').trim() !== '')
   && /^https:\/\/[^\s/]+\/\S+$/.test(c.source);
 
 const text = (v: unknown) => typeof v === 'string' && v.trim() !== '';
@@ -77,6 +79,7 @@ export function sourceProblems(sources: ArtSource[]): string[] {
     if (!text(s.licence) || !/^public domain|^cc0/i.test(s.licence.trim())) bad.push(`is not public domain or CC0 (${s.licence})`);
     const last = Array.isArray(s.published) ? (s.published.length === 2 && s.published[0] <= s.published[1] ? latestYear(s.published) : NaN)
       : s.published;
+    if (s.dateText !== undefined && !text(s.dateText)) bad.push('has an empty date text');
     if (!year(last)) bad.push('has no usable year of publication');
     else if (last >= 1931) bad.push(`was published in ${last}, not before 1931`);
     if (s.died === null) {

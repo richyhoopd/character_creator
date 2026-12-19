@@ -32,12 +32,13 @@ export function cropBox(width: number, height: number, crop: ArtSource['crop']) 
   return { left, top, width: side, height: side };
 }
 
-/** How long to wait after a 429 or 503: the Retry-After header (seconds or a date), else a growing pause. */
+/** How long to wait after a 429 or 503: the full Retry-After time (seconds or a date); only the guess used without a header is capped. */
 export function waitAfter(header: string | null, attempt: number, now = Date.now()): number {
   const seconds = header !== null && /^\d+$/.test(header.trim()) ? Number(header) * 1000 : NaN;
   const date = header !== null ? Date.parse(header) - now : NaN;
-  const wanted = Number.isFinite(seconds) ? seconds : Number.isFinite(date) ? date : PAUSE_MS * 2 ** attempt;
-  return Math.min(Math.max(wanted, PAUSE_MS), 120_000);
+  const asked = Number.isFinite(seconds) ? seconds : Number.isFinite(date) ? date : null;
+  if (asked !== null) return Math.max(asked, PAUSE_MS);
+  return Math.min(PAUSE_MS * 2 ** attempt, 120_000);
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -57,7 +58,9 @@ export async function original(s: ArtSource, folder = ORIGINALS): Promise<string
       return path;
     }
     if (res.status !== 429 && res.status !== 503) throw new Error(`${s.file}: ${res.status} ${res.headers.get('content-type')}`);
-    await sleep(waitAfter(res.headers.get('retry-after'), attempt));
+    const wait = waitAfter(res.headers.get('retry-after'), attempt);
+    if (wait > 120_000) console.log(`${s.file}: the server asked for ${Math.round(wait / 1000)} s, waiting`);
+    await sleep(wait);
   }
   throw new Error(`${s.file}: still busy after ${TRIES} tries`);
 }
@@ -103,7 +106,7 @@ export async function illustrate(path: string, crop: ArtSource['crop']): Promise
   throw new Error(`${path} does not fit in ${MAX_BYTES} bytes`);
 }
 
-const yearOf = (s: ArtSource) => (Array.isArray(s.published) ? `${s.published[0]}–${s.published[1]}` : String(s.published));
+const yearOf = (s: ArtSource) => s.dateText ?? (Array.isArray(s.published) ? `${s.published[0]}–${s.published[1]}` : String(s.published));
 
 async function main() {
   const sources = readArtSources();

@@ -16,7 +16,8 @@
    "x": 0.1,
    "y": 0.0,
    "size": 0.85
-  }
+  },
+  "dateText": "ca. 1905"
  },
  {
   "id": "art/loki",
@@ -747,13 +748,14 @@
   "title": "Kidd on the deck of the Adventure Galley",
   "artist": "Howard Pyle",
   "died": 1911,
-  "published": 1902,
+  "published": 1911,
   "licence": "Public domain",
   "crop": {
    "x": 0.15,
    "y": 0.13,
    "size": 0.55
-  }
+  },
+  "dateText": "before 1911"
  },
  {
   "id": "art/robbers",
@@ -894,9 +896,9 @@
   "published": 1917,
   "licence": "Public domain",
   "crop": {
-   "x": 0.35,
-   "y": 0.32,
-   "size": 0.6
+   "x": 0.38,
+   "y": 0.38,
+   "size": 0.45
   }
  },
  {
@@ -933,9 +935,9 @@
   "published": 1909,
   "licence": "Public domain",
   "crop": {
-   "x": 0.18,
-   "y": 0.1991,
-   "size": 0.36
+   "x": 0.2,
+   "y": 0.17,
+   "size": 0.5
   }
  },
  {
@@ -994,7 +996,8 @@
    "y": 0.01,
    "size": 0.65
   },
-  "anonymous": true
+  "anonymous": true,
+  "dateText": "no later than 1841"
  },
  {
   "id": "art/doctor-schnabel",
@@ -1007,13 +1010,17 @@
   "title": "Der Doctor Schnabel von Rom",
   "artist": "Paul Fuerst",
   "died": 1666,
-  "published": 1656,
+  "published": [
+   1656,
+   1666
+  ],
   "licence": "Public domain",
   "crop": {
    "x": 0.34,
    "y": 0.0857,
    "size": 0.34
-  }
+  },
+  "dateText": "after 1656"
  },
  {
   "id": "art/wolf-guard",
@@ -1026,13 +1033,17 @@
   "title": "I saw a wolf standing guard",
   "artist": "J. J. Grandville",
   "died": 1847,
-  "published": 1842,
+  "published": [
+   1837,
+   1847
+  ],
   "licence": "CC0",
   "crop": {
    "x": 0.28,
    "y": 0.28,
    "size": 0.36
-  }
+  },
+  "dateText": "ca. 1837–1847"
  },
  {
   "id": "art/rat-thief",
@@ -1184,7 +1195,8 @@
    "x": 0.18,
    "y": 0.0,
    "size": 0.6
-  }
+  },
+  "dateText": "ca. 1905"
  },
  {
   "id": "art/boniface",
@@ -1203,7 +1215,8 @@
    "x": 0.25,
    "y": 0.0,
    "size": 0.53
-  }
+  },
+  "dateText": "ca. 1905"
  },
  {
   "id": "art/heimdall",
@@ -1222,7 +1235,8 @@
    "x": 0.0,
    "y": 0.0,
    "size": 0.9
-  }
+  },
+  "dateText": "ca. 1905"
  },
  {
   "id": "art/rune-casting",
@@ -1241,7 +1255,8 @@
    "x": 0.18,
    "y": 0.1244,
    "size": 0.3
-  }
+  },
+  "dateText": "ca. 1905"
  },
  {
   "id": "art/lost-mind",
@@ -1254,7 +1269,10 @@
   "title": "The Lost Mind",
   "artist": "Elihu Vedder",
   "died": 1923,
-  "published": 1865,
+  "published": [
+   1864,
+   1865
+  ],
   "licence": "CC0",
   "crop": {
    "x": 0.22,
@@ -1277,10 +1295,11 @@
   "published": 1863,
   "licence": "Public domain",
   "crop": {
-   "x": 0.35,
-   "y": 0.4549,
-   "size": 0.35
-  }
+   "x": 0.3,
+   "y": 0.44,
+   "size": 0.4
+  },
+  "dateText": "circa 1863"
  },
  {
   "id": "art/reading-hermit",
@@ -1299,25 +1318,6 @@
    "x": 0.3,
    "y": 0.45,
    "size": 0.5
-  }
- },
- {
-  "id": "art/dead-dragon",
-  "entries": [
-   "shadowdark:BPrzA42xfky9tKJY"
-  ],
-  "page": "https://commons.wikimedia.org/wiki/File:Dragon_by_Henry_Justice_Ford.jpg",
-  "file": "https://upload.wikimedia.org/wikipedia/commons/9/92/Dragon_by_Henry_Justice_Ford.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-  "local": "dead-dragon.jpg",
-  "title": "The end of the dragon",
-  "artist": "Henry Justice Ford",
-  "died": 1941,
-  "published": 1902,
-  "licence": "Public domain",
-  "crop": {
-   "x": 0.215,
-   "y": 0.185,
-   "size": 0.17
   }
  },
  {
@@ -1369,7 +1369,10 @@
   "title": "Serpent drawing",
   "artist": "Francisco Goya",
   "died": 1828,
-  "published": 1826,
+  "published": [
+   1824,
+   1828
+  ],
   "licence": "Public domain",
   "crop": {
    "x": 0.28,
@@ -1410,9 +1413,9 @@
   "published": 1900,
   "licence": "Public domain",
   "crop": {
-   "x": 0.4,
-   "y": 0.08,
-   "size": 0.4
+   "x": 0.43,
+   "y": 0.12,
+   "size": 0.28
   }
  },
  {
@@ -1445,7 +1448,10 @@
   "title": "Beul met zwaard",
   "artist": "Willem de Famars Testas",
   "died": 1896,
-  "published": 1896,
+  "published": [
+   1844,
+   1896
+  ],
   "licence": "CC0",
   "crop": {
    "x": 0.33,
@@ -1464,13 +1470,17 @@
   "title": "Black rider",
   "artist": "Ivan Bilibin",
   "died": 1942,
-  "published": 1900,
+  "published": [
+   1899,
+   1902
+  ],
   "licence": "Public domain",
   "crop": {
    "x": 0.4,
    "y": 0.1756,
    "size": 0.32
-  }
+  },
+  "dateText": "1899–1900, 1902"
  },
  {
   "id": "art/blackthorn-knight",
@@ -1486,9 +1496,9 @@
   "published": 1902,
   "licence": "Public domain",
   "crop": {
-   "x": 0.03,
-   "y": 0.2423,
-   "size": 0.4
+   "x": 0.05,
+   "y": 0.265,
+   "size": 0.3
   }
  },
  {
@@ -1505,9 +1515,9 @@
   "published": 1902,
   "licence": "Public domain",
   "crop": {
-   "x": 0.3,
-   "y": 0.2624,
-   "size": 0.34
+   "x": 0.28,
+   "y": 0.225,
+   "size": 0.36
   }
  },
  {
@@ -1524,8 +1534,8 @@
   "published": 1902,
   "licence": "Public domain",
   "crop": {
-   "x": 0.24,
-   "y": 0.2675,
+   "x": 0.2,
+   "y": 0.185,
    "size": 0.42
   }
  },
@@ -1657,9 +1667,9 @@
   "published": 1904,
   "licence": "Public domain",
   "crop": {
-   "x": 0.4,
-   "y": 0.1198,
-   "size": 0.25
+   "x": 0.44,
+   "y": 0.18,
+   "size": 0.17
   }
  },
  {
@@ -1745,7 +1755,7 @@
    "shadowdark:nFz0c666A4wUcBNS"
   ],
   "page": "https://www.clevelandart.org/art/1973.7",
-  "file": "https://openaccess-cdn.clevelandart.org/1973.7/1973.7_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1973.7/1973.7_print.jpg",
   "local": "falconer.jpg",
   "title": "The Falconer",
   "artist": "Eugène Fromentin",
@@ -1756,7 +1766,8 @@
    "x": 0.2,
    "y": 0.08,
    "size": 0.75
-  }
+  },
+  "dateText": "c. 1864"
  },
  {
   "id": "art/angel-with-chain",
@@ -1764,7 +1775,7 @@
    "unnatural-selection:uhfCIm3zVEEox6Vi"
   ],
   "page": "https://www.clevelandart.org/art/1926.140.9",
-  "file": "https://openaccess-cdn.clevelandart.org/1926.140.9/1926.140.9_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1926.140.9/1926.140.9_print.jpg",
   "local": "angel-with-chain.jpg",
   "title": "And I Saw an Angel Coming Down from Heaven",
   "artist": "Odilon Redon",
@@ -1783,7 +1794,7 @@
    "shadowdark:oT5Urxeq9eAeXJZf"
   ],
   "page": "https://www.clevelandart.org/art/1945.25",
-  "file": "https://openaccess-cdn.clevelandart.org/1945.25/1945.25_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1945.25/1945.25_print.jpg",
   "local": "lion-on-watch.jpg",
   "title": "Lion on the Watch",
   "artist": "Jean-Léon Gérôme",
@@ -1794,7 +1805,8 @@
    "x": 0.45,
    "y": 0.22,
    "size": 0.4
-  }
+  },
+  "dateText": "c. 1885"
  },
  {
   "id": "art/saint-michael",
@@ -1802,7 +1814,7 @@
    "unnatural-selection:3E7kWnL8BtFhzcJM"
   ],
   "page": "https://www.clevelandart.org/art/1952.99",
-  "file": "https://openaccess-cdn.clevelandart.org/1952.99/1952.99_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1952.99/1952.99_print.jpg",
   "local": "saint-michael.jpg",
   "title": "The Archangel Michael Piercing the Dragon",
   "artist": "Martin Schongauer",
@@ -1813,7 +1825,8 @@
    "x": 0.1,
    "y": 0.02,
    "size": 0.82
-  }
+  },
+  "dateText": "c. 1475"
  },
  {
   "id": "art/lady-justice",
@@ -1821,7 +1834,7 @@
    "shadowdark:p91vJhT8FXvb2mLj"
   ],
   "page": "https://wellcomecollection.org/works/h8kcwwgy",
-  "file": "https://iiif.wellcomecollection.org/image/V0007638EL/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0007638EL/full/full/0/default.jpg",
   "local": "lady-justice.jpg",
   "title": "Justice",
   "artist": "Thomas Jenner",
@@ -1844,7 +1857,7 @@
    "shadowdark:FZnDY1pVzHEIQt0A"
   ],
   "page": "https://wellcomecollection.org/works/zzndnw5h",
-  "file": "https://iiif.wellcomecollection.org/image/V0040540ETL/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0040540ETL/full/full/0/default.jpg",
   "local": "fisherman.jpg",
   "title": "The Fisherman",
   "artist": "Jost Amman",
@@ -1865,7 +1878,7 @@
    "shadowdark:QGPfVeAbnZGwj9S7"
   ],
   "page": "https://wellcomecollection.org/works/z3nszc26",
-  "file": "https://iiif.wellcomecollection.org/image/V0025650/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0025650/full/full/0/default.jpg",
   "local": "mushroom-girl.jpg",
   "title": "A girl gathering mushrooms",
   "artist": "Richard Westall",
@@ -1886,7 +1899,7 @@
    "unnatural-selection:ZZzNFVyjMJgfcv2u"
   ],
   "page": "https://wellcomecollection.org/works/j2vf6bru",
-  "file": "https://iiif.wellcomecollection.org/image/V0042162/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0042162/full/full/0/default.jpg",
   "local": "gravedigger.jpg",
   "title": "A gravedigger in a churchyard",
   "artist": "Hubert-François Gravelot",
@@ -1906,7 +1919,7 @@
    "shadowdark:TpcMjA90euBpch0M"
   ],
   "page": "https://wellcomecollection.org/works/k6nscarv",
-  "file": "https://iiif.wellcomecollection.org/image/V0040545ETR/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0040545ETR/full/full/0/default.jpg",
   "local": "blacksmiths.jpg",
   "title": "The Blacksmith",
   "artist": "Jost Amman",
@@ -1944,7 +1957,7 @@
    "shadowdark:81vgneJwN31fxsLt"
   ],
   "page": "https://wellcomecollection.org/works/qpy35hp9",
-  "file": "https://iiif.wellcomecollection.org/image/V0040544ETL/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0040544ETL/full/full/0/default.jpg",
   "local": "ship-carpenters.jpg",
   "title": "The Carpenter",
   "artist": "Jost Amman",
@@ -1963,7 +1976,7 @@
    "shadowdark:gZV06HJiZrGHre14"
   ],
   "page": "https://www.clevelandart.org/art/1942.1430",
-  "file": "https://openaccess-cdn.clevelandart.org/1942.1430/1942.1430_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1942.1430/1942.1430_print.jpg",
   "local": "sower.jpg",
   "title": "The Sower",
   "artist": "Winslow Homer",
@@ -1979,22 +1992,25 @@
  {
   "id": "art/little-prisoner",
   "entries": [
-   "shadowdark:p76Dlv53bXSev2Vp",
-   "unnatural-selection:8kuuorEFGhiF2bXZ"
+   "shadowdark:p76Dlv53bXSev2Vp"
   ],
   "page": "https://www.clevelandart.org/art/2005.280",
-  "file": "https://openaccess-cdn.clevelandart.org/2005.280/2005.280_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/2005.280/2005.280_print.jpg",
   "local": "little-prisoner.jpg",
   "title": "The Little Prisoner",
   "artist": "Francisco de Goya",
   "died": 1828,
-  "published": 1815,
+  "published": [
+   1810,
+   1815
+  ],
   "licence": "CC0",
   "crop": {
    "x": 0.12,
    "y": 0.2,
    "size": 0.8
-  }
+  },
+  "dateText": "c. 1810–1815"
  },
  {
   "id": "art/surgeon",
@@ -2004,7 +2020,7 @@
    "shadowdark:Ek0cVNauz71yiuNN"
   ],
   "page": "https://www.clevelandart.org/art/1963.597",
-  "file": "https://openaccess-cdn.clevelandart.org/1963.597/1963.597_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1963.597/1963.597_print.jpg",
   "local": "surgeon.jpg",
   "title": "The Surgeon",
   "artist": "Lucas van Leyden",
@@ -2023,7 +2039,7 @@
    "shadowdark:waXnHdAHSHSo0dQI"
   ],
   "page": "https://wellcomecollection.org/works/wpge7tk7",
-  "file": "https://iiif.wellcomecollection.org/image/V0025864ER/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0025864ER/full/full/0/default.jpg",
   "local": "sorcerer-with-wand.jpg",
   "title": "The sorcerer Ismen",
   "artist": "Jacques-Joseph Lecurieux",
@@ -2061,7 +2077,7 @@
    "unnatural-selection:JbmNWLCMh7INqi4M"
   ],
   "page": "https://wellcomecollection.org/works/f87kgrd3",
-  "file": "https://iiif.wellcomecollection.org/image/V0049728EL/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0049728EL/full/full/0/default.jpg",
   "local": "death-and-elder.jpg",
   "title": "An elderly man taunted by a skeleton",
   "artist": "Tobias Stimmer",
@@ -2080,7 +2096,7 @@
    "shadowdark:vWVStctij50sm35u"
   ],
   "page": "https://wellcomecollection.org/works/mwnd2r3b",
-  "file": "https://iiif.wellcomecollection.org/image/V0040540EBR/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0040540EBR/full/full/0/default.jpg",
   "local": "merchant.jpg",
   "title": "The Merchant",
   "artist": "Jost Amman",
@@ -2104,13 +2120,17 @@
   "title": "Gagne petit",
   "artist": "Simon François Ravenet",
   "died": 1774,
-  "published": 1750,
+  "published": [
+   1700,
+   1799
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.15,
    "y": 0.2,
    "size": 0.7
-  }
+  },
+  "dateText": "18th century"
  },
  {
   "id": "art/shepherdess",
@@ -2123,7 +2143,10 @@
   "title": "Seated Shepherdess",
   "artist": "Jean-François Millet",
   "died": 1875,
-  "published": 1875,
+  "published": [
+   1830,
+   1875
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.25,
@@ -2137,18 +2160,22 @@
    "unnatural-selection:TV3CszAhYOB49QdS"
   ],
   "page": "https://www.clevelandart.org/art/1926.466",
-  "file": "https://openaccess-cdn.clevelandart.org/1926.466/1926.466_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1926.466/1926.466_print.jpg",
   "local": "griffin.jpg",
   "title": "The Griffin",
   "artist": "Martin Schongauer",
   "died": 1491,
-  "published": 1485,
+  "published": [
+   1480,
+   1490
+  ],
   "licence": "CC0",
   "crop": {
    "x": 0.35,
    "y": 0.04,
    "size": 0.6
-  }
+  },
+  "dateText": "c. 1480–1490"
  },
  {
   "id": "art/orpheus",
@@ -2156,7 +2183,7 @@
    "unnatural-selection:Qng10FTYOEnl185f"
   ],
   "page": "https://www.clevelandart.org/art/1930.579",
-  "file": "https://openaccess-cdn.clevelandart.org/1930.579/1930.579_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1930.579/1930.579_print.jpg",
   "local": "orpheus.jpg",
   "title": "Orpheus Charming the Animals",
   "artist": "Marcantonio Raimondi",
@@ -2167,7 +2194,8 @@
    "x": 0.02,
    "y": 0.28,
    "size": 0.86
-  }
+  },
+  "dateText": "c. 1505"
  },
  {
   "id": "art/skeleton-duel",
@@ -2180,13 +2208,17 @@
   "title": "The Knight, from Dance of Death",
   "artist": "Wenceslaus Hollar",
   "died": 1677,
-  "published": 1651,
+  "published": [
+   1651,
+   1800
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.45,
    "y": 0.2,
    "size": 0.5
-  }
+  },
+  "dateText": "1651, printed late 18th century"
  },
  {
   "id": "art/knight-death",
@@ -2194,7 +2226,7 @@
    "unnatural-selection:H49iA883JOyMYJFl"
   ],
   "page": "https://www.clevelandart.org/art/1965.231",
-  "file": "https://openaccess-cdn.clevelandart.org/1965.231/1965.231_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1965.231/1965.231_print.jpg",
   "local": "knight-death.jpg",
   "title": "Knight, Death, and the Devil",
   "artist": "Albrecht Dürer",
@@ -2208,25 +2240,6 @@
   }
  },
  {
-  "id": "art/satyr-wild",
-  "entries": [
-   "shadowdark:5fPrD7qhcNYXxmgD"
-  ],
-  "page": "https://www.metmuseum.org/art/collection/search/425532",
-  "file": "https://images.metmuseum.org/CRDImages/dp/original/DP837352.jpg",
-  "local": "satyr-wild.jpg",
-  "title": "Satyr Mask with a Laurel Wreath Draped Over the Horns",
-  "artist": "François Chauveau",
-  "died": 1676,
-  "published": 1645,
-  "licence": "Public Domain (Met Open Access, CC0)",
-  "crop": {
-   "x": 0.08,
-   "y": 0.0684,
-   "size": 0.84
-  }
- },
- {
   "id": "art/satyr-right",
   "entries": [
    "unnatural-selection:pnXQVuYf1sh9yPaL"
@@ -2237,13 +2250,17 @@
   "title": "Satyr Mask with a Crown of Ivy, Facing Right",
   "artist": "François Chauveau",
   "died": 1676,
-  "published": 1645,
+  "published": [
+   1635,
+   1645
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.08,
    "y": 0.0539,
    "size": 0.84
-  }
+  },
+  "dateText": "ca. 1635–1645"
  },
  {
   "id": "art/satyr-ivy",
@@ -2258,13 +2275,17 @@
   "title": "Satyr Mask with Hooked Horns and an Ivy Wreath",
   "artist": "François Chauveau",
   "died": 1676,
-  "published": 1645,
+  "published": [
+   1635,
+   1645
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.08,
    "y": 0.1629,
    "size": 0.84
-  }
+  },
+  "dateText": "ca. 1635–1645"
  },
  {
   "id": "art/satyr-oak",
@@ -2277,13 +2298,17 @@
   "title": "Satyr Mask with an Indented Snout and a Wreath of Oak Leaves",
   "artist": "François Chauveau",
   "died": 1676,
-  "published": 1645,
+  "published": [
+   1635,
+   1645
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.08,
    "y": 0.0555,
    "size": 0.84
-  }
+  },
+  "dateText": "ca. 1635–1645"
  },
  {
   "id": "art/three-minstrels",
@@ -2292,7 +2317,7 @@
    "shadowdark:HC6jelhcQuBrysjO"
   ],
   "page": "https://wellcomecollection.org/works/magz3rgs",
-  "file": "https://iiif.wellcomecollection.org/image/V0040362/full/1280,/0/default.jpg",
+  "file": "https://iiif.wellcomecollection.org/image/V0040362/full/full/0/default.jpg",
   "local": "three-minstrels.jpg",
   "title": "Minstrels",
   "artist": "Henry Shaw",
@@ -2324,7 +2349,8 @@
    "x": 0.15,
    "y": 0.2385,
    "size": 0.36
-  }
+  },
+  "dateText": "ca. 1641"
  },
  {
   "id": "art/gladiators",
@@ -2336,14 +2362,18 @@
   "local": "gladiators.jpg",
   "title": "Two gladiators fighting in front of an arch",
   "artist": "Master of the Die",
-  "died": 1560,
-  "published": 1560,
+  "died": null,
+  "published": [
+   1530,
+   1560
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.16,
    "y": 0.2025,
    "size": 0.34
-  }
+  },
+  "anonymous": true
  },
  {
   "id": "art/lamp-ghost",
@@ -2351,7 +2381,7 @@
    "shadowdark:r1j3fFsxwgxvIqxl"
   ],
   "page": "https://www.clevelandart.org/art/1992.71",
-  "file": "https://openaccess-cdn.clevelandart.org/1992.71/1992.71_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/1992.71/1992.71_print.jpg",
   "local": "lamp-ghost.jpg",
   "title": "Ghost and Oil Lamp",
   "artist": "Tani Bun'ichi",
@@ -2359,9 +2389,9 @@
   "published": 1810,
   "licence": "CC0",
   "crop": {
-   "x": 0.25,
-   "y": 0.3236,
-   "size": 0.4
+   "x": 0.22,
+   "y": 0.34,
+   "size": 0.45
   }
  },
  {
@@ -2395,7 +2425,10 @@
   "title": "Head of a Bearded Man Wearing a Hood in Profile",
   "artist": "Cavaliere d'Arpino",
   "died": 1640,
-  "published": 1638,
+  "published": [
+   1636,
+   1638
+  ],
   "licence": "Public Domain (Met Open Access, CC0)",
   "crop": {
    "x": 0.04,
@@ -2409,17 +2442,77 @@
    "unnatural-selection:OUq1rrg94D5Sq18D"
   ],
   "page": "https://www.clevelandart.org/art/2019.77",
-  "file": "https://openaccess-cdn.clevelandart.org/2019.77/2019.77_web.jpg",
+  "file": "https://openaccess-cdn.clevelandart.org/2019.77/2019.77_print.jpg",
   "local": "wood-spirits.jpg",
   "title": "Study for \"In the Woods, Evening\"",
   "artist": "Alexandre Séon",
   "died": 1917,
-  "published": 1894,
+  "published": [
+   1892,
+   1894
+  ],
   "licence": "CC0",
   "crop": {
    "x": 0.56,
    "y": 0.1752,
    "size": 0.4
+  }
+ },
+ {
+  "id": "art/aamon",
+  "entries": [
+   "shadowdark:5fPrD7qhcNYXxmgD"
+  ],
+  "page": "https://commons.wikimedia.org/wiki/File:Aamon.jpg",
+  "file": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Aamon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "local": "aamon.jpg",
+  "title": "The demon Aamon",
+  "artist": "Louis Le Breton",
+  "died": 1866,
+  "published": 1863,
+  "licence": "Public domain",
+  "crop": {
+   "x": 0.25,
+   "y": 0,
+   "size": 0.7
+  }
+ },
+ {
+  "id": "art/green-dragon",
+  "entries": [
+   "shadowdark:BPrzA42xfky9tKJY"
+  ],
+  "page": "https://www.clevelandart.org/art/1954.652",
+  "file": "https://openaccess-cdn.clevelandart.org/1954.652/1954.652_print.jpg",
+  "local": "green-dragon.jpg",
+  "title": "The Green Dragon",
+  "artist": "Arthur Rackham",
+  "died": 1939,
+  "published": 1910,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.05,
+   "y": 0.4,
+   "size": 0.7
+  }
+ },
+ {
+  "id": "art/merchant-portrait",
+  "entries": [
+   "unnatural-selection:8kuuorEFGhiF2bXZ"
+  ],
+  "page": "https://www.clevelandart.org/art/1919.1006",
+  "file": "https://openaccess-cdn.clevelandart.org/1919.1006/1919.1006_print.jpg",
+  "local": "merchant-portrait.jpg",
+  "title": "Charles Apthorp",
+  "artist": "Robert Feke",
+  "died": 1752,
+  "published": 1748,
+  "licence": "CC0",
+  "crop": {
+   "x": 0.15,
+   "y": 0,
+   "size": 0.75
   }
  }
 ]
