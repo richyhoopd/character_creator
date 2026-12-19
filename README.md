@@ -21,7 +21,7 @@ npm run play                # builds, migrates, serves web + API on port 3000
 
 `npm run play` prints every address the app is reachable at. Open the `http://<LAN address>:3000` one on each phone (same Wi-Fi, plain http).
 
-Content import (`npm run content:fetch`, `npm run content:import`) is declared but its scripts arrive in a later task.
+The rules content is not in the repo. Fetch and import it once: `npm run content:fetch && npm run content:import`.
 
 ## Scripts
 
@@ -35,7 +35,31 @@ Content import (`npm run content:fetch`, `npm run content:import`) is declared b
 | `npm run play` | build + migrate + serve web and API on port 3000 |
 | `npm test` | Vitest: server and shared (node), web (jsdom). Uses `characters_test` only |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run content:fetch` / `content:import` | Fetch and import rules content (Task 3) |
+| `npm run content:fetch` / `content:import` | Fetch the rules content to `vendor/` and import it |
+| `npm run content:export-hosted` | Writes `hosted-content.json`: the content without the texts of the books |
+| `npm start` | What a server runs: migrate, load `hosted-content.json`, serve. Needs `DATABASE_URL` and a build |
+
+## Put it online
+
+The hosted copy has names, numbers, dice, effects, choices and pictures, but none of the texts of the books: where a text was the only rule it says "See your book for this one." What players and the host make stays in each database: nothing of it is in the export.
+
+On Railway, with a project that has a Postgres service and an empty service for the app:
+
+```sh
+npm run content:export-hosted              # from vendor/, again after every change to the import
+railway up --no-gitignore --service <app>  # the content file is git-ignored, so .railwayignore decides what is sent
+```
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}`, required |
+| `PORT` | Railway sets it |
+| `BEHIND_PROXY` | `1`, set in the `Dockerfile`. Believes the proxy about the address and https. Never set it where phones connect directly |
+| `HOST` | Optional, `0.0.0.0` |
+
+- Health check path: `/api/health`. One instance only: live tables and the limits on wrong PINs and codes are kept in memory.
+- Every start migrates, loads the content again and serves. It refuses a database that has the full texts.
+- `.railwayignore` lists what may be sent; everything else stays here. To see the list: `rg --files --hidden --no-ignore --ignore-file .railwayignore`.
 
 ## Database
 

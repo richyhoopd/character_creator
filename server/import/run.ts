@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isNull, sql } from 'drizzle-orm';
-import { validateContent } from '../../shared/content';
+import { validateContent, type Content } from '../../shared/content';
 import type { Db } from '../db/client';
 import { content } from '../db/schema';
 import { mapDocuments, type FoundryDoc, type Source, type Warning } from './foundry';
@@ -31,14 +31,23 @@ const countKinds = (contents: { kind: string }[]) => {
   return counts;
 };
 
-/** Imports both sources, or nothing if any entry is invalid. Content made at the table is never touched. */
-export async function runImport(db: Db, vendorDir: string): Promise<ImportReport> {
+/** Everything of both sources, as the app stores it. */
+export function readSources(vendorDir: string): ImportReport & { contents: Content[] } {
   const coreDocs = readPacks(vendorDir, 'shadowdark');
   const usDocs = readPacks(vendorDir, 'unnatural-selection');
   const core = mapDocuments('shadowdark', coreDocs, usDocs);
   const us = mapDocuments('unnatural-selection', usDocs, coreDocs);
   const contents = [...core.contents, ...us.contents];
+  return {
+    contents,
+    total: contents.length,
+    counts: { shadowdark: countKinds(core.contents), 'unnatural-selection': countKinds(us.contents) },
+    warnings: [...core.warnings, ...us.warnings],
+  };
+}
 
+/** Writes all of it, or nothing if any entry is invalid. Content made at the table is never touched. */
+export async function saveContents(db: Db, contents: Content[]): Promise<void> {
   const byId = new Map(contents.map((c) => [c.id, c]));
   const problems = contents.flatMap((c) => {
     const result = validateContent(c, (id) => byId.get(id));
@@ -60,10 +69,10 @@ export async function runImport(db: Db, vendorDir: string): Promise<ImportReport
       });
     }
   });
+}
 
-  return {
-    total: contents.length,
-    counts: { shadowdark: countKinds(core.contents), 'unnatural-selection': countKinds(us.contents) },
-    warnings: [...core.warnings, ...us.warnings],
-  };
+export async function runImport(db: Db, vendorDir: string): Promise<ImportReport> {
+  const { contents, ...report } = readSources(vendorDir);
+  await saveContents(db, contents);
+  return report;
 }

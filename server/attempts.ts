@@ -1,3 +1,5 @@
+import { ApiError } from './errors';
+
 /** Counts failed attempts by key, in memory. The only place that limits attempts. */
 export class Attempts {
   private readonly seen = new Map<string, { count: number; until: number }>();
@@ -21,4 +23,18 @@ export class Attempts {
   succeed(key: string) {
     this.seen.delete(key);
   }
+
+  /** Takes back one attempt and keeps the others, for a key that stands for several people or several guesses. */
+  refund(key: string) {
+    const seen = this.seen.get(key);
+    if (!seen) return;
+    if (seen.count > 1) seen.count -= 1;
+    else this.seen.delete(key);
+  }
+}
+
+/** The refusal, with the wait in words. */
+export function tooMany(what: string, wait: number): ApiError {
+  const time = wait <= 120 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`;
+  return new ApiError(429, 'TOO_MANY_ATTEMPTS', `${what}. Try again in ${time}`, {}, wait);
 }

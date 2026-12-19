@@ -1,0 +1,33 @@
+# What `railway up --no-gitignore` sends. Nothing, except what is named here.
+/*
+!/Dockerfile
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/hosted-content.json
+!/server
+!/shared
+!/web
+
+# Never, wherever it is.
+.*
+!/.railwayignore
+node_modules
+vendor
+*.local
+*.local.*
+*.sql.gz
+*.dump
+*.pgdump
+*.log
+*.pem
+*.key
+
+# Tests are not needed there.
+*.test.ts
+*.test.tsx
+/server/test
+/web/src/test
+/shared/engine/test-content.ts
+/shared/engine/actions/test-play.ts

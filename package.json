@@ -10,11 +10,13 @@
     "dev": "concurrently -k -n server,web \"tsx watch server/main.ts\" \"vite\"",
     "build": "vite build",
     "play": "npm run build && npm run db:migrate && tsx server/main.ts --serve-web",
+    "start": "node --import tsx server/main.ts --hosted",
     "test": "vitest run",
     "test:e2e": "vite build && playwright test",
     "typecheck": "tsc --noEmit",
     "content:fetch": "bash scripts/fetch-content.sh",
     "content:import": "tsx scripts/import-content.ts",
+    "content:export-hosted": "tsx scripts/export-hosted.ts",
     "pictures:icons": "tsx scripts/pictures/icons.ts",
     "pictures:art": "tsx scripts/pictures/art.ts",
     "pictures:check": "tsx scripts/pictures/check.ts",
@@ -32,6 +34,7 @@
     "react-dom": "^19.3.1",
     "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -48,7 +51,6 @@
     "drizzle-kit": "^0.31.11",
     "jsdom": "^31.3.0",
     "sharp": "^0.35.6",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
