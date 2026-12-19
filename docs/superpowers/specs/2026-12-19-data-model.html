@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Table Companion: data model</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#1d2733;background:#fff}
+h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;max-width:90ch}
+#d{overflow:auto;border:1px solid #d5dbe1;border-radius:6px;padding:16px}
+#d svg{display:block;margin:auto}
+details{margin-top:16px}pre{background:#f4f6f8;padding:16px;overflow:auto;font-size:13px}
+</style></head><body>
+<h1>Table Companion: data model</h1>
+<p>Solid line: foreign key. Dashed line: IDs held in an array, checked by the server. Planned schema, not created yet.</p>
+<div id="d">Loading diagram…</div>
+<details><summary>Mermaid source</summary><pre id="src">erDiagram
+  accounts ||--o{ auth_tokens : "signs in with"
+  accounts ||--o{ characters : owns
+  accounts |o--o{ content : "created (null = imported)"
+  accounts ||--o{ sessions : hosts
+  accounts |o--o{ participants : "plays as (null = no phone)"
+  characters ||--o{ inventory : carries
+  content ||--o{ inventory : "is the base item of"
+  content }o..o{ characters : "sources, extra_spells"
+  content }o..o{ inventory : mods
+  characters |o--o{ participants : "joins as"
+  sessions ||--o{ participants : has
+  sessions ||--o{ active_effects : has
+  sessions ||--o{ session_log : records
+  participants |o--o{ active_effects : "is target of"
+  participants ||--o{ active_effects : casts
+  content ||--o{ active_effects : "is the source of"
+  participants ||--o{ pending_actions : "is resolving"
+
+  accounts {
+    uuid id PK
+    text name UK "case-insensitive"
+    text pin_hash
+  }
+  auth_tokens {
+    text token_hash PK
+    uuid account_id FK
+    timestamptz created_at
+  }
+  content {
+    text id PK
+    text kind "class, ancestry, item, spell..."
+    text name
+    text source
+    text[] tags
+    jsonb data "composable blocks"
+    uuid owner_id FK "nullable"
+    boolean archived
+  }
+  characters {
+    uuid id PK
+    uuid account_id FK
+    text name
+    int level
+    int xp
+    int gp
+    int sp
+    int cp
+    jsonb abilities
+    text[] sources "content ids"
+    jsonb choices
+    text[] extra_spells "content ids"
+    text alignment
+    jsonb hp_gains "HP gained per level"
+  }
+  inventory {
+    uuid id PK
+    uuid character_id FK
+    text content_id FK
+    text[] mods "content ids"
+    int quantity
+    text grip "null, worn, one, two"
+    boolean broken
+    boolean stashed
+  }
+  sessions {
+    uuid id PK
+    text code
+    uuid host_account_id FK
+    text status "lobby, active, ended"
+    timestamptz started_at
+    timestamptz ended_at
+  }
+  participants {
+    uuid id PK
+    uuid session_id FK
+    text name
+    uuid account_id FK "nullable"
+    uuid character_id FK "nullable, one live per character"
+    boolean live
+    jsonb state "HP, status, lights, luck"
+  }
+  active_effects {
+    uuid id PK
+    uuid session_id FK
+    uuid target_id FK "nullable"
+    text target_name
+    uuid caster_id FK
+    text source_content_id FK
+    jsonb effects
+    int rounds_left "nullable"
+    timestamptz expires_at "nullable"
+    boolean focus
+  }
+  pending_actions {
+    uuid id PK
+    uuid participant_id FK
+    jsonb state
+  }
+  session_log {
+    uuid id PK
+    uuid session_id FK "UK with action_id, step_id"
+    text action_id
+    text step_id
+    jsonb entry
+    jsonb response
+    timestamptz at
+  }
+</pre></details>
+<script type="module">
+const out=document.getElementById('d');
+try{
+  const {default:m}=await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+  m.initialize({startOnLoad:false,theme:'neutral',er:{useMaxWidth:false}});
+  out.innerHTML=(await m.render('er',document.getElementById('src').textContent)).svg;
+}catch(e){out.textContent='Could not draw the diagram (needs internet for Mermaid): '+e.message}
+</script></body></html>
