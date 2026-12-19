@@ -133,9 +133,10 @@ export const originOf = (c: CharacterData, kind: string, lookup: Lookup) =>
 /** Made by hand and without the starting gold yet. */
 export const unequipped = (c: CharacterData) => c.level <= 1 && !c.xp && !c.inventory.length && !c.gp && !c.sp && !c.cp;
 
+/** At level 0 going without gear is fine: level 1 is the way on, not more steps. */
 export const unfinished = (view: CharacterView, lookup: Lookup): boolean => {
   const { character: c, pending } = view;
-  return pending.length > 0 || !!extraDie(view, lookup) || !c.alignment || ORIGINS.some((kind) => !originOf(c, kind, lookup)) || unequipped(c);
+  return pending.length > 0 || !!extraDie(view, lookup) || !c.alignment || ORIGINS.some((kind) => !originOf(c, kind, lookup)) || (c.level > 0 && unequipped(c));
 };
 
 /** Puts one ancestry, class or background in the place of another. */
