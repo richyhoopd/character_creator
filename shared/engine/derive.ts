@@ -65,30 +65,88 @@ function usable(effects: AppliedEffect[], data: RollData, problems: Set<string>)
   });
 }
 
+/** The abilities and bonuses a formula reads, by the key that sets them: `@abilities.str.mod` reads `abilities.str.value`. */
+function reads(e: AppliedEffect): string[] {
+  if (typeof e.value !== 'string' || LIST_OR_SWITCH_KEYS.has(e.key)) return [];
+  return [...e.value.matchAll(/@([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)/g)]
+    .map(([, name]) => name!.replace(/^(abilities\.\w+)\.mod$/, '$1.value'))
+    .filter((name) => name.startsWith('bonus.') || ABILITIES.some((a) => name === `abilities.${a}.value`));
+}
+
+/**
+ * Groups of keys, each after the groups it reads. Keys that read each other in a circle share a group.
+ * Two walks with a stack of their own (Kosaraju): a long homebrew chain must not overflow the call stack.
+ */
+function inOrder(keys: Set<string>, readsOf: Map<string, string[]>): string[][] {
+  const walk = (from: string, next: Map<string, string[]>, seen: Set<string>): string[] => {
+    if (seen.has(from)) return [];
+    seen.add(from);
+    const done: string[] = [];
+    const stack = [{ key: from, i: 0 }];
+    while (stack.length) {
+      const top = stack.at(-1)!;
+      const to = next.get(top.key)?.[top.i++];
+      if (to === undefined) done.push(stack.pop()!.key);
+      else if (!seen.has(to)) {
+        seen.add(to);
+        stack.push({ key: to, i: 0 });
+      }
+    }
+    return done;
+  };
+  const readBy = new Map<string, string[]>([...keys].map((key) => [key, []]));
+  for (const [key, list] of readsOf) for (const name of list) readBy.get(name)!.push(key);
+
+  const first = new Set<string>();
+  const finished = [...keys].flatMap((key) => walk(key, readsOf, first));
+  const second = new Set<string>();
+  return finished.reverse().map((key) => walk(key, readBy, second)).filter((group) => group.length).reverse();
+}
+
 /** Ability scores, the data formulas read, and the effects that work. */
 function rollContext(c: CharacterData, all: AppliedEffect[], problems: Set<string>) {
   const data: RollData = { 'level.value': c.level };
-  // A bonus nobody grants counts as 0: the effect that reads it may come without it.
+  const abilities = {} as Sheet['abilities'];
+  const setsData = (e: AppliedEffect) => e.key.startsWith('abilities.') || e.key.startsWith('bonus.');
+
+  // Abilities and bonuses may read each other, so each is worked out after the ones it reads.
+  const setters = new Map<string, AppliedEffect[]>();
   for (const e of all) {
-    if (typeof e.value === 'string') for (const [, name] of e.value.matchAll(/@(bonus\.[A-Za-z0-9_.]+)/g)) data[name!] = 0;
+    if (!setsData(e) || !always(e)) continue;
+    for (const key of new Set([e.key, e.key.replace(/\.all$/, '')])) setters.set(key, [...(setters.get(key) ?? []), e]);
   }
-  const group = (prefix: string) => usable(all.filter((e) => e.key.startsWith(prefix)), data, problems);
+  const settersOf = (key: string) => setters.get(key) ?? [];
+  // A bonus nobody grants counts as 0: the effect that reads it may come without it.
+  const keys = new Set([
+    ...ABILITIES.map((a) => `abilities.${a}.value`), ...[...setters.keys()].filter((key) => key.startsWith('bonus.')), ...all.flatMap(reads)]);
+  const readsOf = new Map([...keys].map((key) => [key, settersOf(key).flatMap(reads)]));
 
-  const scores = group('abilities.');
-  const abilities = Object.fromEntries(ABILITIES.map((a) => {
-    const { value, parts } = total(`abilities.${a}.value`, [add('Score', c.abilities[a])], scores, { data });
-    return [a, { value, parts, mod: modifier(value) }];
-  })) as Sheet['abilities'];
-  for (const a of ABILITIES) {
-    data[`abilities.${a}.value`] = abilities[a].value;
-    data[`abilities.${a}.mod`] = abilities[a].mod;
+  for (const group of inOrder(keys, readsOf)) {
+    const circle = new Set(group);
+    for (const key of group) {
+      const sound = settersOf(key).filter((e) => {
+        if (!reads(e).some((name) => circle.has(name))) return true;
+        problems.add(`${e.label}: the formula for ${key} depends on itself`);
+        return false;
+      });
+      const ability = ABILITIES.find((a) => key === `abilities.${a}.value`);
+      const base = ability ? [add('Score', c.abilities[ability])] : [];
+      const effects = usable(sound, data, problems);
+      let { value, parts } = total(key, base, effects, { data });
+      if (!Number.isFinite(value)) {
+        problems.add(`${effects[0]?.label ?? 'Character'}: the total of ${key} is not a usable number`);
+        ({ value, parts } = total(key, base, [], { data }));
+      }
+      data[key] = value;
+      if (!ability) continue;
+      abilities[ability] = { value, parts, mod: modifier(value) };
+      data[`abilities.${ability}.mod`] = modifier(value);
+    }
   }
 
-  const bonuses = group('bonus.');
-  for (const key of new Set(bonuses.map((e) => e.key))) data[key] = evaluate(key, 0, bonuses, { data }).value;
-
-  const rest = all.filter((e) => !e.key.startsWith('abilities.') && !e.key.startsWith('bonus.'));
-  return { abilities, data, effects: usable(rest, data, problems) };
+  // Not counted here, but a bad formula is still worth telling.
+  usable(all.filter((e) => setsData(e) && !(always(e) && keys.has(e.key))), data, problems);
+  return { abilities, data, effects: usable(all.filter((e) => !setsData(e)), data, problems) };
 }
 
 /** Selectors that pick out an owned item in effect keys: its name, base weapon or armor, properties and mods. */

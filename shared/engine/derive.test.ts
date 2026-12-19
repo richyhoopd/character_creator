@@ -33,6 +33,73 @@ describe('abilities', () => {
   });
 });
 
+describe('bonuses that other formulas read', () => {
+  type Line = [key: string, value: number | string, when?: string];
+  const sheetOf = (...lines: Line[]) => {
+    const effects = lines.map(([key, value, when]) => ({ key, op: 'add' as const, value, ...(when && { when }) }));
+    return deriveSheet(character({ sources: ['t:a'], hpGains: [5] }), lookupOf([entry('t:a', { effects })]));
+  };
+  const A: Line = ['bonus.a', 4];
+  const B: Line = ['bonus.b', '@bonus.a'];
+  const HP: Line = ['attributes.hp.max', '@bonus.b'];
+
+  it('a formula that fails once the bonus is known is a problem, not a crash', () => {
+    const sheet = sheetOf(A, ['bonus.b', '1/(4-@bonus.a)'], HP, ['attributes.hp.max', 2]);
+    expect(sheet.problems).toEqual(['t:a: Division by zero']);
+    expect(sheet.hpMax.value).toBe(7);
+  });
+
+  it('a total too large to use is a problem, not a crash', () => {
+    const sheet = sheetOf(['bonus.a', 1e308], ['bonus.a', 1e308], B, HP);
+    expect(sheet.problems).toEqual(['t:a: the total of bonus.a is not a usable number']);
+    expect(sheet.hpMax.value).toBe(5);
+    const strong = sheetOf(['abilities.str.value', 1e308], ['abilities.str.value', 1e308]);
+    expect(strong.problems).toEqual(['t:a: the total of abilities.str.value is not a usable number']);
+    expect(strong.abilities.str).toMatchObject({ value: 10, mod: 0 });
+  });
+
+  it.each([['first', [A, B, HP]], ['last', [HP, B, A]]])('the order of the effects does not matter: source %s', (_, lines) => {
+    const sheet = sheetOf(...lines);
+    expect([sheet.hpMax.value, sheet.problems]).toEqual([9, []]);
+  });
+
+  it('abilities and bonuses can read each other', () => {
+    expect(sheetOf(A, ['abilities.str.value', '@bonus.a'])).toMatchObject({ abilities: { str: { value: 14, mod: 2 } }, problems: [] });
+    const sheet = sheetOf(HP, B, ['bonus.a', '@abilities.str.mod'], ['abilities.str.value', 6]);
+    expect([sheet.hpMax.value, sheet.problems]).toEqual([8, []]);
+  });
+
+  it('a cycle is a problem whatever the order, and the effects outside it still count', () => {
+    const lines: Line[] = [A, B, ['bonus.a', '@bonus.b'], ['bonus.c', '@bonus.a+1'], ['attributes.hp.max', '@bonus.c']];
+    for (const order of [lines, [...lines].reverse()]) {
+      const sheet = sheetOf(...order);
+      expect([...sheet.problems].sort()).toEqual([
+        't:a: the formula for bonus.a depends on itself', 't:a: the formula for bonus.b depends on itself']);
+      expect(sheet.hpMax.value).toBe(10);
+    }
+    expect(sheetOf(['abilities.str.value', '@abilities.str.mod']).problems).toHaveLength(1);
+  });
+
+  it('a situational bonus neither counts nor closes a cycle', () => {
+    const sheet = sheetOf(A, B, HP, ['bonus.a', '@bonus.b', 'in the dark']);
+    expect([sheet.hpMax.value, sheet.problems]).toEqual([9, []]);
+  });
+
+  it('the last override wins, also between a key and its .all form', () => {
+    const effects = [['abilities.str.value.all', 16], ['abilities.str.value', 12]]
+      .map(([key, value]) => ({ key: String(key), op: 'override' as const, value: value! }));
+    const str = (list: typeof effects) =>
+      deriveSheet(character({ sources: ['t:a'] }), lookupOf([entry('t:a', { effects: list })])).abilities.str.value;
+    expect([str(effects), str([...effects].reverse())]).toEqual([12, 16]);
+  });
+
+  it('a very long chain works', () => {
+    const chain = Array.from({ length: 5000 }, (_, i): Line => [`bonus.n${i}`, i === 4999 ? 1 : `@bonus.n${i + 1}`]);
+    const sheet = sheetOf(['attributes.hp.max', '@bonus.n0'], ...chain);
+    expect([sheet.hpMax.value, sheet.problems]).toEqual([6, []]);
+  });
+});
+
 describe('gear slots', () => {
   const slots = (over: Partial<CharacterData>, from = lookup) => deriveSheet(character(over), from).slots;
 
