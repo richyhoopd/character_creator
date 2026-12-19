@@ -1,70 +1,46 @@
-# Getting Started with Create React App
+# Table Companion
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Phone-first companion for playing Shadowdark: React + Fastify + Socket.IO + PostgreSQL. Design: `docs/superpowers/specs/2026-12-19-table-companion-design.md`.
 
-## Available Scripts
+## Requirements
 
-In the project directory, you can run:
+- Node 22+ (developed on 26) and npm
+- Docker (Postgres runs as container `characters-db`, host port 5434)
+- Ports free: 5434 (Postgres), 3000 (app), 5173 (Vite, dev only)
 
-### `npm start`
+## From clone to playing
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+```sh
+git clone <repo-url> characters && cd characters
+git checkout table-companion
+npm install
+cp .env.example .env        # optional: the defaults are the same values
+npm run db:up               # starts Postgres, waits until healthy; creates `characters` and `characters_test`
+npm run play                # builds, migrates, serves web + API on port 3000
+```
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+`npm run play` prints every address the app is reachable at. Open the `http://<LAN address>:3000` one on each phone (same Wi-Fi, plain http).
 
-### `npm test`
+Content import (`npm run content:fetch`, `npm run content:import`) is declared but its scripts arrive in a later task.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Scripts
 
-### `npm run build`
+| Script | Does |
+|---|---|
+| `npm run db:up` | `docker compose up -d --wait` |
+| `npm run db:migrate` | Applies `server/db/migrations` to `DATABASE_URL` |
+| `npm run db:generate` | Writes a new migration after editing `server/db/schema.ts` |
+| `npm run dev` | API on 3000 (watch) + Vite on 5173, proxying `/api` and `/socket.io` |
+| `npm run build` | Builds the web app to `dist/web` |
+| `npm run play` | build + migrate + serve web and API on port 3000 |
+| `npm test` | Vitest: server and shared (node), web (jsdom). Uses `characters_test` only |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run content:fetch` / `content:import` | Fetch and import rules content (Task 3) |
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Database
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- `DATABASE_URL=postgres://characters:characters@localhost:5434/characters`
+- `TEST_DATABASE_URL=postgres://characters:characters@localhost:5434/characters_test`
+- Tests migrate `characters_test`, empty it before each server test file, and refuse to touch any other database.
+- `characters_test` is created by `docker/initdb/01-create-test-db.sql`, which Postgres runs only when the volume is first created. On an older volume: `docker exec characters-db psql -U characters -d characters -c "CREATE DATABASE characters_test"`.
+- Data lives in the named volume `characters_characters-pgdata`. Never run `docker compose down -v` unless you want it gone.

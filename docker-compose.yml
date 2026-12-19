@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:17
+    container_name: characters-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: characters
+      POSTGRES_PASSWORD: characters
+      POSTGRES_DB: characters
+    ports:
+      - "5434:5432"
+    volumes:
+      - characters-pgdata:/var/lib/postgresql/data
+      # Runs only when the volume is first created: adds the characters_test database.
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U characters -d characters_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  characters-pgdata:
