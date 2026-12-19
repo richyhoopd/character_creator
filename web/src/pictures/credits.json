@@ -221,6 +221,12 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/battle-axe.svg",
   "licence": "CC BY 3.0"
  },
+ "icons/beams-aura": {
+  "title": "Beams aura",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/beams-aura.svg",
+  "licence": "CC BY 3.0"
+ },
  "icons/bear-face": {
   "title": "Bear face",
   "author": "Sparker",
@@ -279,12 +285,6 @@
   "title": "Bindle",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/bindle.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/binoculars": {
-  "title": "Binoculars",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/binoculars.svg",
   "licence": "CC BY 3.0"
  },
  "icons/black-knight-helm": {
@@ -435,6 +435,12 @@
   "title": "Bright explosion",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/bright-explosion.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/broad-dagger": {
+  "title": "Broad dagger",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/broad-dagger.svg",
   "licence": "CC BY 3.0"
  },
  "icons/broadhead-arrow": {
@@ -677,6 +683,12 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/compass.svg",
   "licence": "CC BY 3.0"
  },
+ "icons/concentric-crescents": {
+  "title": "Concentric crescents",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/concentric-crescents.svg",
+  "licence": "CC BY 3.0"
+ },
  "icons/conversation": {
   "title": "Conversation",
   "author": "Lorc",
@@ -815,12 +827,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/cut-diamond.svg",
   "licence": "CC BY 3.0"
  },
- "icons/cyber-eye": {
-  "title": "Cyber eye",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/cyber-eye.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/d12": {
   "title": "D12",
   "author": "Skoll",
@@ -855,12 +861,6 @@
   "title": "Dart",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/dart.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/dead-eye": {
-  "title": "Dead eye",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/dead-eye.svg",
   "licence": "CC BY 3.0"
  },
  "icons/dead-wood": {
@@ -905,12 +905,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/delicate-perfume.svg",
   "licence": "CC BY 3.0"
  },
- "icons/dervish-swords": {
-  "title": "Dervish swords",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/dervish-swords.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/desert": {
   "title": "Desert",
   "author": "Delapouite",
@@ -951,6 +945,12 @@
   "title": "Disintegrate",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/disintegrate.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/divided-spiral": {
+  "title": "Divided spiral",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/divided-spiral.svg",
   "licence": "CC BY 3.0"
  },
  "icons/djinn": {
@@ -1151,12 +1151,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/executioner-hood.svg",
   "licence": "CC BY 3.0"
  },
- "icons/exit-door": {
-  "title": "Exit door",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/exit-door.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/explosion-rays": {
   "title": "Explosion rays",
   "author": "Lorc",
@@ -1277,12 +1271,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/fire-spell-cast.svg",
   "licence": "CC BY 3.0"
  },
- "icons/fire-wave": {
-  "title": "Fire wave",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/fire-wave.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/fireball": {
   "title": "Fireball",
   "author": "Lorc",
@@ -1361,10 +1349,10 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/flying-beetle.svg",
   "licence": "CC BY 3.0"
  },
- "icons/foamy-disc": {
-  "title": "Foamy disc",
+ "icons/focused-lightning": {
+  "title": "Focused lightning",
   "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/foamy-disc.svg",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/focused-lightning.svg",
   "licence": "CC BY 3.0"
  },
  "icons/fog": {
@@ -1553,12 +1541,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/hand-of-god.svg",
   "licence": "CC BY 3.0"
  },
- "icons/handcuffed": {
-  "title": "Handcuffed",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/handcuffed.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/hanging-spider": {
   "title": "Hanging spider",
   "author": "Lorc",
@@ -1575,12 +1557,6 @@
   "title": "Haunting",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/haunting.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/hazard-sign": {
-  "title": "Hazard sign",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/hazard-sign.svg",
   "licence": "CC BY 3.0"
  },
  "icons/healing": {
@@ -1605,12 +1581,6 @@
   "title": "Hearing disabled",
   "author": "Skoll",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/hearing-disabled.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/heart-beats": {
-  "title": "Heart beats",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/heart-beats.svg",
   "licence": "CC BY 3.0"
  },
  "icons/heart-bottle": {
@@ -1648,6 +1618,12 @@
   "author": "Zeromancer",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/zeromancer/heart-plus.svg",
   "licence": "CC0 1.0"
+ },
+ "icons/heart-shield": {
+  "title": "Heart shield",
+  "author": "Delapouite",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/heart-shield.svg",
+  "licence": "CC BY 3.0"
  },
  "icons/heart-wings": {
   "title": "Heart wings",
@@ -1775,12 +1751,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/imp-laugh.svg",
   "licence": "CC BY 3.0"
  },
- "icons/inspiration": {
-  "title": "Inspiration",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/inspiration.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/invisible": {
   "title": "Invisible",
   "author": "Delapouite",
@@ -1797,6 +1767,12 @@
   "title": "Jester hat",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/jester-hat.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/journey": {
+  "title": "Journey",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/journey.svg",
   "licence": "CC BY 3.0"
  },
  "icons/kangaroo": {
@@ -1821,6 +1797,12 @@
   "title": "Knocked out stars",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/knocked-out-stars.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/knockout": {
+  "title": "Knockout",
+  "author": "Skoll",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/knockout.svg",
   "licence": "CC BY 3.0"
  },
  "icons/lamellar": {
@@ -1863,12 +1845,6 @@
   "title": "Light backpack",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/light-backpack.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/lightning-arc": {
-  "title": "Lightning arc",
-  "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/lightning-arc.svg",
   "licence": "CC BY 3.0"
  },
  "icons/lightning-shield": {
@@ -1937,12 +1913,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/lovers.svg",
   "licence": "CC BY 3.0"
  },
- "icons/lunar-wand": {
-  "title": "Lunar wand",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/lunar-wand.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/lungs": {
   "title": "Lungs",
   "author": "Delapouite",
@@ -1971,6 +1941,12 @@
   "title": "Magic broom",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/magic-broom.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/magic-gate": {
+  "title": "Magic gate",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/magic-gate.svg",
   "licence": "CC BY 3.0"
  },
  "icons/magic-lamp": {
@@ -2105,12 +2081,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/moon-orbit.svg",
   "licence": "CC BY 3.0"
  },
- "icons/morgue-feet": {
-  "title": "Morgue feet",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/morgue-feet.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/mountain-climbing": {
   "title": "Mountain climbing",
   "author": "Caro Asercion",
@@ -2219,12 +2189,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/oak-leaf.svg",
   "licence": "CC BY 3.0"
  },
- "icons/on-sight": {
-  "title": "On sight",
-  "author": "DarkZaitzev",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/darkzaitzev/on-sight.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/one-eyed": {
   "title": "One eyed",
   "author": "Lorc",
@@ -2291,12 +2255,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/parrot-head.svg",
   "licence": "CC BY 3.0"
  },
- "icons/path-distance": {
-  "title": "Path distance",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/path-distance.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/paw-heart": {
   "title": "Paw heart",
   "author": "Lorc",
@@ -2307,12 +2265,6 @@
   "title": "Pearl necklace",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/pearl-necklace.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/pendulum-swing": {
-  "title": "Pendulum swing",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/pendulum-swing.svg",
   "licence": "CC BY 3.0"
  },
  "icons/pentacle": {
@@ -2433,6 +2385,12 @@
   "title": "Price tag",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/price-tag.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/prisoner": {
+  "title": "Prisoner",
+  "author": "Delapouite",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/prisoner.svg",
   "licence": "CC BY 3.0"
  },
  "icons/psychic-waves": {
@@ -2819,10 +2777,10 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/silence.svg",
   "licence": "CC BY 3.0"
  },
- "icons/silver-bullet": {
-  "title": "Silver bullet",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/silver-bullet.svg",
+ "icons/sing": {
+  "title": "Sing",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/sing.svg",
   "licence": "CC BY 3.0"
  },
  "icons/sitting-dog": {
@@ -2955,12 +2913,6 @@
   "title": "Soul vessel",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/soul-vessel.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/sound-waves": {
-  "title": "Sound waves",
-  "author": "Skoll",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/sound-waves.svg",
   "licence": "CC BY 3.0"
  },
  "icons/spade": {
@@ -3125,6 +3077,12 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/star-gate.svg",
   "licence": "CC BY 3.0"
  },
+ "icons/star-pupil": {
+  "title": "Star pupil",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/star-pupil.svg",
+  "licence": "CC BY 3.0"
+ },
  "icons/star-struck": {
   "title": "Star struck",
   "author": "Delapouite",
@@ -3257,12 +3215,6 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/darkzaitzev/tabi-boot.svg",
   "licence": "CC BY 3.0"
  },
- "icons/talk": {
-  "title": "Talk",
-  "author": "Skoll",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/talk.svg",
-  "licence": "CC BY 3.0"
- },
  "icons/target-shot": {
   "title": "Target shot",
   "author": "Lorc",
@@ -3293,22 +3245,16 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/templar-shield.svg",
   "licence": "CC BY 3.0"
  },
- "icons/tentacle-strike": {
-  "title": "Tentacle strike",
+ "icons/temptation": {
+  "title": "Temptation",
   "author": "Lorc",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/tentacle-strike.svg",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/temptation.svg",
   "licence": "CC BY 3.0"
  },
  "icons/terror": {
   "title": "Terror",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/terror.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/thermometer-hot": {
-  "title": "Thermometer hot",
-  "author": "Delapouite",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/thermometer-hot.svg",
   "licence": "CC BY 3.0"
  },
  "icons/third-eye": {
@@ -3491,6 +3437,12 @@
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/trophy.svg",
   "licence": "CC BY 3.0"
  },
+ "icons/trumpet-flag": {
+  "title": "Trumpet flag",
+  "author": "Delapouite",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/trumpet-flag.svg",
+  "licence": "CC BY 3.0"
+ },
  "icons/turtle": {
   "title": "Turtle",
   "author": "Lorc",
@@ -3525,12 +3477,6 @@
   "title": "Upgrade",
   "author": "Delapouite",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/upgrade.svg",
-  "licence": "CC BY 3.0"
- },
- "icons/vial": {
-  "title": "Vial",
-  "author": "Sbed",
-  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/sbed/vial.svg",
   "licence": "CC BY 3.0"
  },
  "icons/viking-head": {
@@ -3639,6 +3585,12 @@
   "title": "Whiplash",
   "author": "Lorc",
   "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/whiplash.svg",
+  "licence": "CC BY 3.0"
+ },
+ "icons/wildfires": {
+  "title": "Wildfires",
+  "author": "Lorc",
+  "source": "https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/wildfires.svg",
   "licence": "CC BY 3.0"
  },
  "icons/willow-tree": {
