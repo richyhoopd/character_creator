@@ -9,19 +9,25 @@ export type TableSocket = Socket<ServerEvents, ClientEvents>;
 export const tableSocket = (): TableSocket => io({ autoConnect: false });
 
 const WAIT_MS = 8000;
+const unreachable = () => new ApiError(0, 'OFFLINE', 'The table’s server does not answer. Check your connection and try again');
 
-/** Sends a message and gives its answer, or fails with an ApiError. Sending the same `actionId` again is safe. */
+/**
+ * Sends a message and gives its answer, or fails with an ApiError. Sending the same `actionId` again is safe.
+ * Without a connection it fails at once: socket.io would keep the message and send it later, after the player was told it failed.
+ */
 export function send<M extends SessionMessage>(socket: TableSocket, message: M, input: SessionInput<M>): Promise<SessionAnswers[M]> {
+  type Answered = (lost: Error | null, answer: Ack<SessionAnswers[M]>) => void;
   return new Promise((resolve, reject) => {
-    const unreachable = () => reject(new ApiError(0, 'OFFLINE', 'The table’s server does not answer. Check your connection and try again'));
-    const timer = setTimeout(unreachable, WAIT_MS);
-    const ack = (answer: Ack<SessionAnswers[M]>) => {
-      clearTimeout(timer);
-      if (answer.ok) resolve(answer);
+    if (!socket.connected) { reject(unreachable()); return; }
+    // `lost`: no answer in time, or the connection ended while waiting.
+    const answered: Answered = (lost, answer) => {
+      if (lost) reject(unreachable());
+      else if (answer.ok) resolve(answer);
       else reject(new ApiError(409, answer.error.code, answer.error.message));
     };
+    const waiting = socket.timeout(WAIT_MS);
     // TypeScript cannot follow the link between the message and its own types through the event map.
-    (socket.emit as (message: M, input: SessionInput<M>, ack: (answer: Ack<SessionAnswers[M]>) => void) => void).call(socket, message, input, ack);
+    (waiting.emit as unknown as (message: M, input: SessionInput<M>, answered: Answered) => void).call(waiting, message, input, answered);
   });
 }
 

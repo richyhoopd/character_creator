@@ -7,7 +7,7 @@ import { plain } from '../library/words';
 import { Button, IconButton } from '../ui/Button';
 import { ContentPicker } from '../ui/ContentPicker';
 import { Empty } from '../ui/feedback';
-import { FieldError, SearchField, type Option } from '../ui/fields';
+import { FieldError, SearchField, Select, TextField, type Option } from '../ui/fields';
 import { Row } from '../ui/Row';
 import { Sheet } from '../ui/Sheet';
 import { inside, type FieldProblem } from './problems';
@@ -21,7 +21,7 @@ export const without = <T,>(list: T[], at: number) => list.filter((_, i) => i !=
 export const replaced = <T,>(list: T[], at: number, value: T) => list.map((x, i) => (i === at ? value : x));
 
 /** Things said in one sentence each: tap to change, cross to remove, one button to add. */
-export function EditList<T>({ items, say, onChange, add, empty, problems = [], path = '', sheet }: {
+export function EditList<T>({ items, say, onChange, add, empty, problems = [], path = '', full, sheet }: {
   items: T[];
   say: (item: T) => { text: string; note?: string };
   onChange: Change<T[]>;
@@ -30,6 +30,8 @@ export function EditList<T>({ items, say, onChange, add, empty, problems = [], p
   empty: string;
   problems?: FieldProblem[];
   path?: string;
+  /** Why nothing more can be added, once that is so. */
+  full?: string;
   /** The form: for a new one, or for the one given. */
   sheet: (a: { value?: T; onDone: (value: T) => void; onClose: () => void }) => ReactNode;
 }) {
@@ -56,9 +58,33 @@ export function EditList<T>({ items, say, onChange, add, empty, problems = [], p
           })}
         </ul>
       ) : <p className="quiet">{empty}</p>}
-      <div><Button icon={<Plus size={20} aria-hidden />} onClick={() => setOpen('new')}>{add ?? 'Add'}</Button></div>
+      <div><Button icon={<Plus size={20} aria-hidden />} disabled={!!full} onClick={() => setOpen('new')}>{add ?? 'Add'}</Button></div>
+      {full && <p className="quiet">{full}</p>}
       {open !== null && sheet({ value: open === 'new' ? undefined : items[open], onDone: done, onClose: () => setOpen(null) })}
     </>
+  );
+}
+
+const OTHER = 'other…';
+
+/** A list of the usual values whose last option opens a field for any other one. A stored value that is not in the list is shown as it is. */
+export function SelectOrWrite({ label, hint, value, options, placeholder, clearable, other, write, example, say = (v) => v, clean = (t) => t.trim(), bad, error, onChange }: {
+  label: string; hint?: string; value?: string; options: Option[]; placeholder?: string; clearable?: boolean; error?: string;
+  /** The last option, and the label and example of the field it opens. */
+  other: string; write: string; example?: string;
+  say?: (value: string) => string; clean?: (typed: string) => string; bad?: (typed: string) => string | undefined;
+  onChange: (value: string | undefined) => void;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const stored = value && typed === null && !options.some((o) => o.value === value) ? [{ value, label: say(value) }] : [];
+  return (
+    <div className="stack">
+      <Select label={label} hint={hint} error={typed === null ? error : undefined} placeholder={placeholder} clearable={clearable} value={typed === null ? value ?? '' : OTHER}
+        options={[...options, ...stored, { value: OTHER, label: other }]}
+        onChange={(v) => { if (v === OTHER) setTyped(value ? say(value) : ''); else { setTyped(null); onChange(v || undefined); } }} />
+      {typed !== null && <TextField label={write} placeholder={example} value={typed} maxLength={100} autoCapitalize="none" spellCheck={false} error={(typed && bad?.(typed)) || error}
+        onChange={(t) => { setTyped(t); onChange(clean(t) || undefined); }} />}
+    </div>
   );
 }
 

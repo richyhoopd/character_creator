@@ -4,6 +4,7 @@ import type { ContentEntry } from '../../../shared/protocol';
 import { useAccount } from '../account';
 import { api, ApiError, messageOf } from '../api';
 import { BLOCKS } from '../library/merge';
+import { forgetSaved, wasSaved } from '../library/saved';
 import { search } from '../library/search';
 import { inUse, useLibrary } from '../library/store';
 import { TryIt } from '../library/TryIt';
@@ -194,6 +195,8 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
   const [sheet, setSheet] = useState<'try' | 'remove' | null>(null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved] = useState(() => wasSaved(id));
+  useEffect(forgetSaved, []);
   const back = pane && !from ? undefined : from ? to(['library', from], wanted) : to(['library'], wanted);
 
   // Archived entries are not in the list, but a character may still link to one.
@@ -246,6 +249,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
         </div>
       )}>
       <p className="entry-note">{shortNote(c)}</p>
+        {saved && <Notice kind="good">Saved. Everyone can find it in the library.</Notice>}
       {archived && <Notice>This is no longer in the library. Characters that have it keep it.</Notice>}
       {c.text && <div className="prose">{c.text}</div>}
       {language && <p>Offered as a {language} language.</p>}

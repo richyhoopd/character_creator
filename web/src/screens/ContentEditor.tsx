@@ -11,6 +11,7 @@ import { GrantList } from '../editor/GrantForm';
 import { WordsField, type Change } from '../editor/parts';
 import { inside, inWords, type FieldProblem } from '../editor/problems';
 import { answer, BLOCKS, merge, type Block, type Draft, type Question } from '../library/merge';
+import { markSaved } from '../library/saved';
 import { inUse, useLibrary } from '../library/store';
 import { TryIt } from '../library/TryIt';
 import { BLOCK, describeBlock, KINDS, kindName, languageFrom, plain, TAG_MEANING, type NameOf } from '../library/words';
@@ -64,7 +65,7 @@ function BlockForm({ block, draft, change, name, problems }: { block: Block; dra
   const props = <B extends Block>(b: B) => ({ value: draft[b] as NonNullable<Draft[B]>, onChange: change as Change<NonNullable<Draft[B]>>, name, problems });
   switch (block) {
     case 'grants': return <GrantList {...props('grants')} path="grants" />;
-    case 'effects': return <EffectList {...props('effects')} path="effects" />;
+    case 'effects': return <EffectList {...props('effects')} path="effects" onItem={draft.item && (draft.item.weapon ? 'weapon' : 'item')} />;
     case 'hitDie': return <HitDieForm {...props('hitDie')} />;
     case 'proficiency': return <ProficiencyForm {...props('proficiency')} />;
     case 'languages': return <LanguagesForm {...props('languages')} />;
@@ -188,6 +189,7 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
       finished.current = true;
       keepDraft(account.id, slot, null);
       library.put(done);
+      markSaved(done.content.id);
       go(to(['library', done.content.id], { kind: done.content.kind }), { replace: true });
     } catch (e) {
       if (e instanceof ApiError && e.errors?.length) refuse(e.errors);

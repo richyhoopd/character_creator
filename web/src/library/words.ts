@@ -136,8 +136,8 @@ function amount(value: Effect['value']): { text: string; known: boolean } {
 
 /** "+2 to Armor Class". */
 export function describeEffect(e: Effect, name: NameOf): string {
-  const when = e.when ? `, only with “${e.when}”` : '';
   const reading = readKey(e.key);
+  const when = `${e.scope === 'this' && reading?.reach !== 'this' ? ', only with this item' : ''}${e.when ? `, only with “${e.when}”` : ''}`;
   if (!reading) return `A special change${when}`;
   const { type } = reading;
   const { text, known } = amount(e.value);

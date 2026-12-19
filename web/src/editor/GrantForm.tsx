@@ -9,6 +9,7 @@ import { Row } from '../ui/Row';
 import { Sheet } from '../ui/Sheet';
 import { EditList, EntriesField, EntryField, WordsField, type Change } from './parts';
 import type { FieldProblem } from './problems';
+import { ALL_TIERS, withStored } from './values';
 
 type Type = 'ref' | 'choose' | 'rollOn' | 'distribute' | 'oneOf';
 const TYPES: { type: Type; title: string; note: string; start: Grant }[] = [
@@ -20,7 +21,8 @@ const TYPES: { type: Type; title: string; note: string; start: Grant }[] = [
 ];
 const typeOf = (g: Grant): Type => TYPES.find(({ type }) => type in g)!.type;
 
-const LEVELS = Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: i ? `At level ${i + 1}` : 'From the start' }));
+const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
+const levelOptions = (stored: number) => withStored(LEVELS, stored).map((l) => ({ value: String(l), label: l > 1 ? `At level ${l}` : 'From the start' }));
 
 function FromQuery({ value, onChange }: { value: Query; onChange: (q: Query) => void }) {
   const library = useLibrary();
@@ -32,11 +34,11 @@ function FromQuery({ value, onChange }: { value: Query; onChange: (q: Query) => 
   return (
     <>
       <Select label="Type" value={value.kind ?? ''} placeholder="Any type" clearable onChange={(kind) => set({ kind })}
-        options={[...new Set([...KINDS, ...contents.map((c) => c.kind)])].map((k) => ({ value: k, label: kindPlural(k) }))} />
-      {(!value.kind || value.kind === 'spell') && <>
-        <Select label="Spell list" value={value.list ?? ''} placeholder="Any list" clearable onChange={(list) => set({ list })} options={lists.map((l) => ({ value: l, label: plain(l) }))} />
+        options={withStored([...new Set<string>([...KINDS, ...contents.map((c) => c.kind)])], value.kind).map((k) => ({ value: k, label: kindPlural(k) }))} />
+      {(!value.kind || value.kind === 'spell' || value.list !== undefined || value.tier !== undefined) && <>
+        <Select label="Spell list" value={value.list ?? ''} placeholder="Any list" clearable onChange={(list) => set({ list })} options={withStored(lists, value.list).map((l) => ({ value: l, label: plain(l) }))} />
         <Select label="Tier" value={value.tier === undefined ? '' : String(value.tier)} placeholder="Any tier" clearable onChange={(t) => set({ tier: t ? Number(t) : undefined })}
-          options={[1, 2, 3, 4, 5].map((t) => ({ value: String(t), label: `Tier ${t}` }))} />
+          options={withStored(ALL_TIERS, value.tier).map((t) => ({ value: String(t), label: `Tier ${t}` }))} />
       </>}
       <WordsField label="With these tags" value={value.tags ?? []} onChange={(t) => set({ tags: t })} add="Add a tag to match" words={tags.map((t) => ({ value: t, label: plain(t).toLowerCase() }))} />
       <p className="quiet" role="status">{Object.keys(value).length ? `${many(found, 'entry', 'entries')} match now. New ones will be offered too.` : 'Narrow it by type, list, tier or tag.'}</p>
@@ -97,11 +99,11 @@ export function GrantSheet({ value, name, inside = false, onDone, onClose }: { v
         {grant.rollOn !== 'class-talents' && <EntryField label="Table" filter={hasTable} value={grant.rollOn || undefined} onChange={(id) => set({ rollOn: id })} />}
       </>}
       {'distribute' in grant && <>
-        <Stepper label="Points to spread" min={1} max={20} value={grant.distribute} onChange={(n) => set({ distribute: n, max: Math.min(grant.max, n) })} />
+        <Stepper label="Points to spread" min={1} max={Math.max(20, grant.distribute)} value={grant.distribute} onChange={(n) => set({ distribute: n, max: Math.min(grant.max, n) })} />
         <Stepper label="In one ability, at most" min={1} max={grant.distribute} value={grant.max} onChange={(max) => set({ max })} />
       </>}
       {'oneOf' in grant && <GrantList value={grant.oneOf} onChange={(oneOf) => set({ oneOf })} name={name} inside add="Add a line" empty="Add the lines to pick between." path="" />}
-      {!inside && <Select label="When they get it" value={String(Math.max(1, grant.atLevel ?? 1))} options={LEVELS}
+      {!inside && <Select label="When they get it" value={String(Math.max(1, grant.atLevel ?? 1))} options={levelOptions(Math.max(1, grant.atLevel ?? 1))}
         onChange={(l) => { const { atLevel: _, ...rest } = grant; setGrant((l === '1' ? rest : { ...rest, atLevel: Number(l) }) as Grant); }} />}
       {problem && <FieldError>{problem}</FieldError>}
     </Sheet>

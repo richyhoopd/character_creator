@@ -138,3 +138,267 @@ it('says that a tag of its own makes a language', async () => {
   await pick(/^common/);
   expect(await screen.findByText(/offered as a common language/)).toBeInTheDocument();
 });
+
+// ---- Nothing that is stored gets lost ----
+
+const missile = entry('s:missile', 'Missile', { kind: 'spell', spell: { tier: 1, lists: ['wizard'], range: 'far', duration: { type: 'instant' }, target: 'one', outcome: 'damage' } });
+const odds = entry('s:odds', 'Odds', { kind: 'table', table: { formula: '1d4', rows: [] } });
+const finesse = entry('s:finesse', 'Finesse', { kind: 'property' });
+const common = entry('s:common', 'Common', { kind: 'language' });
+const world = [...content, missile, odds, finesse, common];
+
+/** Every block, with the values that are the least usual. */
+const full = entry('custom:full', 'Everything', {
+  kind: 'class', text: 'Old words', tags: ['odd'],
+  effects: [
+    { key: 'roll.melee.bonus.this', op: 'add', value: 1, when: 'at night' },
+    { key: 'roll.melee.bonus.longsword', op: 'add', value: 1, scope: 'this' },
+    { key: 'attributes.ac.value', op: 'downgrade', value: 12, scope: 'self' },
+    { key: 'roll.melee.bonus.{choice}', op: 'add', value: 2, chooseFor: 'weapon' },
+    { key: 'homemade.key', op: 'multiply', value: '1 + @level.value' },
+  ],
+  grants: [
+    { ref: 's:tough', atLevel: 14 },
+    { choose: 2, from: ['s:tough', 's:grit'], atLevel: 0 },
+    { choose: 1, from: { kind: 'spell', tier: 7, list: 'wizard', tags: ['odd'] }, atLevel: 1 },
+    { rollOn: 's:odds' }, { rollOn: 'class-talents', atLevel: 3 },
+    { distribute: 30, max: 25 },
+    { oneOf: [{ ref: 's:tough' }, { distribute: 2, max: 1 }] },
+  ],
+  proficiency: { armor: ['chainmail'], weapons: ['melee', 'longsword'], shields: true },
+  hitDie: '2d6',
+  spellcasting: { ability: 'cha', list: 'witch', known: { 1: { 0: 2, 1: 1 }, 3: { 1: 2, 7: 1 }, 12: { 2: 4 } } },
+  languages: { fixed: ['s:common'], common: 1, rare: 2, choose: { count: 1, from: ['s:common'] } },
+  titles: [{ from: 1, to: 2, lawful: 'Squire', neutral: 'Guard', chaotic: 'Thug' }],
+  item: {
+    costCp: 1234, slots: { used: 0, perSlot: 20, freeCarry: 5 }, properties: ['s:finesse'], magic: true,
+    weapon: { melee: true, ranged: false, range: 'near', oneHanded: '2d6', twoHanded: '3d4', base: 'greatblade', ammo: 'stones' },
+    armor: { base: null, ability: 'dex', modifier: 3, shield: false, baseArmor: 'robes' },
+    ammoClass: 'darts', light: { minutes: 45, near: 3 }, charges: 4, casts: 's:missile', useKind: 'wand',
+  },
+  spell: {
+    tier: 8, lists: ['witch'], range: 'a mile', duration: { type: 'rounds', value: '2d4' }, target: 'self', formula: '1d100', outcome: 'none',
+    applies: [{ key: 'attributes.ac.value', op: 'add', value: 2 }], criticalApplies: [{ key: 'attributes.ac.value', op: 'add', value: 4 }], alignment: 'chaotic',
+  },
+  action: { dc: 15, uses: 3, loseOnFailure: true, formula: '1d6 + @level.value' },
+  table: { formula: '3d6', rows: [{ from: 3, to: 10, text: 'Dust' }, { from: 11, to: 18, text: 'Gold', grants: [{ ref: 's:tough', atLevel: 12 }] }] },
+});
+const { source: _source, ...fullBlocks } = full;
+
+const edit = async () => {
+  const server = fakeServer({ content: world, mine: [full] });
+  location.hash = '#/edit/custom%3Afull';
+  render(<App />);
+  await screen.findByLabelText('What it says');
+  return {
+    saved: async () => {
+      await tap('Save');
+      await screen.findByRole('heading', { name: 'Everything' });
+      return server.entries.get('custom:full')!.content;
+    },
+  };
+};
+const change = (where: ReturnType<typeof within>, label: string | RegExp, value: string) => fireEvent.change(where.getByLabelText(label, { selector: 'input, select, textarea' }), { target: { value } });
+const dialog = () => within(screen.getAllByRole('dialog').at(-1)!);
+const done = () => fireEvent.click(dialog().getByRole('button', { name: 'Done' }));
+
+it('keeps every field of a full entry when only its text changes', async () => {
+  const { saved } = await edit();
+  await type('What it says', 'New words');
+  expect(await saved()).toEqual({ ...fullBlocks, source: 'custom', text: 'New words' });
+});
+
+it('keeps everything when each line is opened and closed with Done', async () => {
+  const { saved } = await edit();
+  let opened = 0;
+  for (const name of ['Bonuses and changes', 'What it gives', 'Spellcasting', 'Titles', 'Spell', 'Table to roll on']) {
+    const lines = () => [...screen.getByRole('region', { name }).querySelectorAll<HTMLElement>('.edit-row > :first-child')];
+    for (let i = 0; i < lines().length; i++) {
+      fireEvent.click(lines()[i]!);
+      done();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      opened++;
+    }
+  }
+  expect(opened).toBe(5 + 7 + 3 + 1 + 2 + 2);
+  await type('What it says', 'New words');
+  expect(await saved()).toEqual({ ...fullBlocks, source: 'custom', text: 'New words' });
+});
+
+it('keeps the rest of a block when one of its fields changes', async () => {
+  const { saved } = await edit();
+  change(block('Item'), 'Minutes', '50');
+  fireEvent.click(within(block('Item').getByRole('radiogroup', { name: 'Reaches' })).getByRole('radio', { name: 'Close' }));
+  change(block('Item'), 'Extra bonus', '4');
+  change(block('Spell'), 'Tier', '9');
+  change(block('Something to do'), 'Uses before a rest', '5');
+  change(block('Spellcasting'), 'Casts with', 'wis');
+  fireEvent.click(block('Table to roll on').getByRole('button', { name: /^Dust/ }));
+  change(dialog(), 'What happens', 'Ash');
+  done();
+  fireEvent.click(block('Spellcasting').getByRole('button', { name: /Level 3$/ }));
+  change(dialog(), 'Tier 1 spells', '5');
+  done();
+  const { item, spell, action, spellcasting, table } = fullBlocks;
+  expect(await saved()).toEqual({
+    ...fullBlocks, source: 'custom',
+    item: { ...item, light: { minutes: 50, near: 3 }, weapon: { ...item!.weapon, range: 'close' }, armor: { ...item!.armor, modifier: 4 } },
+    spell: { ...spell, tier: 9 }, action: { ...action, uses: 5 },
+    spellcasting: { ...spellcasting, ability: 'wis', known: { ...spellcasting!.known, 3: { 1: 5, 7: 1 } } },
+    table: { ...table, rows: [{ from: 3, to: 10, text: 'Ash' }, table!.rows[1]] },
+  });
+});
+
+it('shows every stored value that is out of the ordinary', async () => {
+  await edit();
+  const shown = (name: string, label: string | RegExp) => block(name).getByLabelText(label, { selector: 'input, select' });
+  expect(shown('Hit die', 'Other dice')).toHaveValue('2d6');
+  expect(shown('Item', 'Damage, one hand')).toHaveDisplayValue('2d6');
+  expect(shown('Item', 'Damage, two hands')).toHaveDisplayValue('3d4');
+  expect(within(block('Item').getByRole('radiogroup', { name: 'It is' })).getByRole('radio', { name: /Adds to/ })).toBeChecked();
+  expect(shown('Item', 'Uses up')).toHaveDisplayValue('Stones');
+  expect(shown('Item', 'Ammunition for')).toHaveDisplayValue('Darts');
+  expect(shown('Item', /Reach/)).toHaveValue('3');
+  expect(shown('Item', 'How many fit in them')).toHaveValue('20');
+  expect(shown('Spell', 'How many')).toHaveValue('2d4');
+  expect(shown('Spell', 'Range')).toHaveDisplayValue('A mile');
+  expect(shown('Spell', 'Amount')).toHaveValue('1d100');
+  expect(shown('Something to do', 'Roll this or higher')).toHaveValue('15');
+  expect(shown('Table to roll on', 'Roll')).toHaveDisplayValue('3d6');
+  fireEvent.click(block('What it gives').getByRole('button', { name: /^At level 14: gives Toughness/ }));
+  expect(dialog().getByLabelText('When they get it')).toHaveDisplayValue('At level 14');
+  done();
+  fireEvent.click(block('What it gives').getAllByRole('button', { name: /tier 7/ })[0]!);
+  expect(dialog().getByLabelText('Tier')).toHaveDisplayValue('Tier 7');
+  done();
+  fireEvent.click(block('Spellcasting').getByRole('button', { name: /Level 12$/ }));
+  expect(dialog().getByLabelText('From level')).toHaveDisplayValue('Level 12');
+});
+
+// ---- Values that could not be entered ----
+
+const newEntry = async (kind: string, name: string) => {
+  const server = fakeServer({ content: world });
+  location.hash = `#/new?kind=${kind}`;
+  render(<App />);
+  await type('Name', name);
+  return async () => { await tap('Save'); await screen.findByRole('heading', { name }); return [...server.entries.values()].at(-1)!.content; };
+};
+
+it('lets a spell last a number or dice, whatever is written there', async () => {
+  const saved = await newEntry('spell', 'Haze');
+  const spell = block('Spell');
+  change(spell, 'Lasts', 'rounds');
+  change(spell, 'How many', '3');
+  const kind = within(spell.getByRole('radiogroup', { name: /number or dice/i }));
+  fireEvent.click(kind.getByRole('radio', { name: 'Dice' }));
+  for (const text of ['', '1', '1d', '1d4']) {
+    change(spell, 'How many', text);
+    expect(spell.getByLabelText('How many')).toHaveValue(text);
+    expect(kind.getByRole('radio', { name: 'Dice' })).toBeChecked();
+  }
+  change(spell, 'Lasts', 'turns');
+  change(spell, 'Range', 'other…');
+  change(spell, /in your words/i, 'Line of sight');
+  expect((await saved()).spell).toMatchObject({ duration: { type: 'turns', value: '1d4' }, range: 'Line of sight' });
+});
+
+it('says so when the dice of a duration are missing, and does not send them', async () => {
+  await newEntry('spell', 'Haze');
+  const spell = block('Spell');
+  change(spell, 'Lasts', 'rounds');
+  fireEvent.click(spell.getByRole('radio', { name: 'Dice' }));
+  change(spell, 'How many', '');
+  await tap('Save');
+  expect(await screen.findByText(/one thing needs/)).toBeInTheDocument();
+  expect(block('Spell').getAllByText(/Write dice such as/).length).toBeGreaterThan(0);
+});
+
+it('never writes over the spells known at another level', async () => {
+  const saved = await newEntry('class', 'Hexer');
+  await addBlock(/^Spellcasting/);
+  const spells = block('Spellcasting');
+  change(spells, 'Learns from', 'wizard');
+  fireEvent.click(spells.getByRole('button', { name: 'Add a level' }));
+  const level = dialog().getByLabelText('From level');
+  expect(within(level).queryByRole('option', { name: 'Level 1' })).toBeNull();
+  expect(level).toHaveDisplayValue('Level 2');
+  change(dialog(), 'Tier 1 spells', '4');
+  done();
+  for (let n = 3; n <= 10; n++) { fireEvent.click(spells.getByRole('button', { name: 'Add a level' })); done(); }
+  fireEvent.click(spells.getByRole('button', { name: 'Add a level' }));
+  expect(dialog().getByLabelText('From level')).toHaveDisplayValue('Level 0');
+  done();
+  const add = spells.getByRole('button', { name: 'Add a level' });
+  expect(add).toBeDisabled();
+  expect(spells.getByText(/Every level/)).toBeInTheDocument();
+  const { known } = (await saved()).spellcasting!;
+  expect(Object.keys(known)).toHaveLength(11);
+  expect(known).toMatchObject({ 1: { 1: 1 }, 2: { 1: 4 } });
+});
+
+it('takes dice and words that are not in the lists for a weapon', async () => {
+  const saved = await newEntry('weapon', 'Boulder');
+  const item = block('Item');
+  change(item, 'Damage, one hand', 'other…');
+  change(item, 'Dice in one hand', '2d');
+  expect(item.getByText(/Write dice such as/)).toBeInTheDocument();
+  change(item, 'Dice in one hand', '2d6');
+  expect(item.queryByText(/Write dice such as/)).toBeNull();
+  fireEvent.click(within(item.getByRole('radiogroup', { name: 'Used' })).getByRole('radio', { name: 'Ranged' }));
+  change(item, 'Uses up', 'other…');
+  change(item, 'Name of the ammunition', 'Sling stones');
+  change(item, 'Counts as', 'other…');
+  change(item, 'Name of the weapon', 'Great sling');
+  expect((await saved()).item!.weapon).toEqual({ melee: false, ranged: true, range: 'close', oneHanded: '2d6', ammo: 'sling-stones', base: 'great-sling' });
+});
+
+it('makes ammunition of a new kind, a light with more reach and armor that only adds', async () => {
+  const saved = await newEntry('gear', 'Lantern shot');
+  const item = block('Item');
+  change(item, 'Ammunition for', 'other…');
+  change(item, 'Name of the ammunition', 'Shot');
+  fireEvent.click(item.getByRole('switch', { name: /gives light/ }));
+  change(item, /Reach/, '2');
+  fireEvent.click(item.getByRole('switch', { name: /armor or a shield/ }));
+  fireEvent.click(item.getByRole('radio', { name: /Adds to/ }));
+  change(item, 'Extra bonus', '1');
+  expect((await saved()).item).toMatchObject({ ammoClass: 'shot', light: { minutes: 60, near: 2 }, armor: { base: null, modifier: 1, shield: false } });
+});
+
+it('rolls a table and a hit die on dice of any kind', async () => {
+  const saved = await newEntry('table', 'Fates');
+  change(block('Table to roll on'), 'Roll', 'other…');
+  change(block('Table to roll on'), 'Dice to roll', '2d10');
+  await addBlock(/^Hit die/);
+  fireEvent.click(block('Hit die').getByText('Advanced'));
+  await waitFor(() => change(block('Hit die'), 'Other dice', '2d4'));
+  expect(await saved()).toMatchObject({ table: { formula: '2d10' }, hitDie: '2d4' });
+});
+
+it('offers a bonus on a weapon for that weapon only, and can open it to the others', async () => {
+  const saved = await newEntry('weapon', 'Keen blade');
+  await addBlock(/^Bonuses and changes/);
+  const add = async () => { fireEvent.click(block('Bonuses and changes').getByRole('button', { name: 'Add' })); await pick(/^Melee attack bonus/); };
+  await add();
+  const only = () => dialog().getByRole('switch', { name: /Only with this item/ });
+  expect(only()).toBeChecked();
+  done();
+  expect(block('Bonuses and changes').getByRole('button', { name: /^\+1 to .*only with this item/ })).toBeInTheDocument();
+  await add();
+  fireEvent.click(only());
+  done();
+  const { effects } = await saved();
+  expect(effects![0]).toMatchObject({ scope: 'this' });
+  expect(effects![1]).not.toHaveProperty('scope');
+});
+
+it('says that it is saved and offers to try it, once', async () => {
+  await (await newEntry('gear', 'Rope of zz'))();
+  expect(screen.getByText('Saved. Everyone can find it in the library.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Try it on a character' })).toHaveClass('btn-main');
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+  fireEvent.click(await screen.findByRole('link', { name: /Rope of zz/ }));
+  expect(await screen.findByRole('heading', { name: 'Rope of zz' })).toBeInTheDocument();
+  expect(screen.queryByText(/^Saved\./)).toBeNull();
+});

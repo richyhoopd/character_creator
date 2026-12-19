@@ -1,11 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from '../App';
 import { fakeServer } from '../test/server';
 
+/** This phone has signed in before. */
+const known = () => localStorage.setItem('table-companion:name', 'Brakka');
+const boxes = () => [...document.querySelectorAll('.pin > span')].map((s) => s.className);
 const press = (digits: string) => { for (const d of digits) fireEvent.click(screen.getByRole('button', { name: d })); };
 
 it('signs in as soon as the sixth digit is pressed', async () => {
+  known();
   fakeServer({ signedIn: false, players: { Brakka: '123456' } });
   render(<App />);
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
@@ -14,6 +18,7 @@ it('signs in as soon as the sixth digit is pressed', async () => {
 });
 
 it('keeps the name and says what went wrong after a wrong PIN', async () => {
+  known();
   fakeServer({ signedIn: false, players: { Brakka: '123456' } });
   render(<App />);
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
@@ -26,8 +31,7 @@ it('keeps the name and says what went wrong after a wrong PIN', async () => {
 it('makes a new player, and only when asked to', async () => {
   const server = fakeServer({ signedIn: false });
   render(<App />);
-  fireEvent.click(await screen.findByRole('button', { name: 'I am new here' }));
-  fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Odo' } });
+  fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Odo' } });
   press('123456');
   expect(server.requests).not.toContain('POST /api/auth/register');
   fireEvent.click(screen.getByRole('button', { name: 'Create player' }));
@@ -35,10 +39,50 @@ it('makes a new player, and only when asked to', async () => {
 });
 
 it('says what to do when the server cannot be reached', async () => {
+  known();
   const server = fakeServer({ signedIn: false, players: { Brakka: '123456' } });
   render(<App />);
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
   server.offline = true;
   press('123456');
   expect(await screen.findByRole('alert')).toHaveTextContent(/Check your connection/);
+});
+
+it('opens on Create player on a phone without one, and on Sign in where somebody has signed in', async () => {
+  fakeServer({ signedIn: false });
+  const first = render(<App />);
+  expect(await screen.findByRole('button', { name: 'Create player' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'I have a player' }));
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  first.unmount();
+  known();
+  render(<App />);
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+});
+
+it('sends a taken name back to the name field and keeps the PIN', async () => {
+  fakeServer({ signedIn: false, players: { Brakka: '123456' } });
+  render(<App />);
+  fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
+  press('654321');
+  fireEvent.click(screen.getByRole('button', { name: 'Create player' }));
+  const name = screen.getByLabelText('Your name');
+  await waitFor(() => expect(name).toHaveAccessibleDescription(/already a player called Brakka/));
+  expect(name).toHaveFocus();
+  const pin = screen.getByLabelText('PIN, 6 digits');
+  expect(pin).toHaveValue('654321');
+  expect(pin).toBeValid();
+  expect(pin).toHaveAccessibleDescription(/cannot be recovered/);
+});
+
+it('lights the box for the next digit, also when the keypad has the focus', async () => {
+  fakeServer({ signedIn: false });
+  render(<App />);
+  await screen.findByLabelText('PIN, 6 digits');
+  const lit = () => boxes().map((c) => /pin-next/.test(c)).indexOf(true);
+  expect(lit()).toBe(0);
+  press('12');
+  expect(lit()).toBe(2);
+  press('3456');
+  expect(lit()).toBe(-1);
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { App } from '../App';
 import { entry, fakeServer, person } from '../test/server';
@@ -56,12 +56,33 @@ it('shows what an entry changes on one of my characters', async () => {
   expect(within(await screen.findByRole('dialog', { name: 'Armor Class' })).getByText('Iron ring')).toBeInTheDocument();
 });
 
-it('keeps the library on the screen when a reload fails, and offers to try again when the first load does', async () => {
+it('keeps the library on the screen when a reload fails', async () => {
   const server = fakeServer({ content });
   render(<App />);
-  await screen.findByRole('heading', { name: 'Library' });
+  await search('fire');
+  expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
   server.offline = true;
-  location.hash = '#/library?kind=spell';
+  document.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() => expect(server.lost).toBe(1));
+  await act(async () => {});
+  expect(screen.getByRole('link', { name: /Fireball/ })).toBeInTheDocument();
+  expect(screen.queryByText('No answer from the table')).toBeNull();
+
+  server.offline = false;
+  server.entries.set('s:9', { content: entry('s:9', 'Firefly'), custom: false, mine: false, archived: false });
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(await screen.findByRole('link', { name: /Firefly/ })).toBeInTheDocument();
+});
+
+it('offers to try again when the first load fails', async () => {
+  const server = fakeServer({ content });
+  server.down = '/api/content';
+  render(<App />);
+  expect(await screen.findByText('No answer from the table')).toBeInTheDocument();
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  server.down = null;
+  await tap('Try again');
+  await search('fire');
   expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
 });
 

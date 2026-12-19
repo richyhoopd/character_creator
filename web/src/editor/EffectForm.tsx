@@ -10,8 +10,12 @@ import { Notice } from '../ui/feedback';
 import { Choice, SearchField, Select, Stepper, Switch, TextField, type Option } from '../ui/fields';
 import { Row } from '../ui/Row';
 import { Sheet } from '../ui/Sheet';
-import { Advanced, dieOptions, EditList, EntryField, FORMULA_HINT, type Change } from './parts';
+import { Advanced, DICE, EditList, EntryField, FORMULA_HINT, type Change } from './parts';
 import type { FieldProblem } from './problems';
+import { withStored } from './values';
+
+/** What the changes are on, when that is an item: a bonus can then count for that item alone. */
+export type OnItem = 'weapon' | 'item';
 
 const GROUPS = [...new Set(EFFECTS.map((t) => t.group))];
 const START: Record<EffectType['value'], Pick<Effect, 'op' | 'value'>> = {
@@ -19,13 +23,13 @@ const START: Record<EffectType['value'], Pick<Effect, 'op' | 'value'>> = {
   roll: { op: 'override', value: 19 }, yes: { op: 'add', value: true }, language: { op: 'add', value: '' }, list: { op: 'add', value: '' }, ability: { op: 'add', value: 'int' },
 };
 
-function start(type: EffectType): Effect {
+function start(type: EffectType, onItem?: OnItem): Effect {
   const reach = type.alwaysPicked ? 'choice' : 'all';
   const first = type.base.endsWith('critical-failure') ? 2 : type.base.endsWith('critical-multiplier') ? 3 : START[type.value].value;
-  return { ...START[type.value], value: first, key: writeKey({ type, reach }), ...(reach === 'choice' && { chooseFor: type.narrows }) };
+  return { ...START[type.value], value: first, key: writeKey({ type, reach }), ...(reach === 'choice' && { chooseFor: type.narrows }), ...(onItem === 'weapon' && type.narrows === 'weapon' && { scope: 'this' as const }) };
 }
 
-function TypeList({ onPick, onClose }: { onPick: (effect: Effect) => void; onClose: () => void }) {
+function TypeList({ onItem, onPick, onClose }: { onItem?: OnItem; onPick: (effect: Effect) => void; onClose: () => void }) {
   const [typed, setTyped] = useState('');
   const text = typed.trim().toLowerCase();
   const found = EFFECTS.filter((t) => `${t.label} ${t.note ?? ''}`.toLowerCase().includes(text));
@@ -35,7 +39,7 @@ function TypeList({ onPick, onClose }: { onPick: (effect: Effect) => void; onClo
         <section key={group} className="group">
           <h3>{group}</h3>
           <ul className="rows">
-            {found.filter((t) => t.group === group).map((t) => <li key={t.base}><Row title={t.label} note={t.note} end={<Plus size={20} aria-hidden />} onClick={() => onPick(start(t))} /></li>)}
+            {found.filter((t) => t.group === group).map((t) => <li key={t.base}><Row title={t.label} note={t.note} end={<Plus size={20} aria-hidden />} onClick={() => onPick(start(t, onItem))} /></li>)}
           </ul>
         </section>
       ))}
@@ -71,7 +75,7 @@ function Target({ reading, onChange }: { reading: Reading; onChange: (next: Read
   const value = reach === 'one' ? `one:${target}` : reach;
   const options: Option[] = [
     ...(type.alwaysPicked ? [] : [{ value: 'all', label: ALL[narrows] }]),
-    ...(narrows === 'weapon' ? [{ value: 'this', label: 'Only the item this is on' }] : []),
+    ...(reach === 'this' ? [{ value: 'this', label: 'Only the item this is on' }] : []),
     { value: 'choice', label: 'One that the player picks' },
     ...one.map((o) => ({ value: `one:${o.value}`, label: o.label, group: narrows === 'weapon' ? 'One kind, or one property' : 'One in particular' })),
   ];
@@ -92,7 +96,7 @@ function Value({ type, effect, set, error }: { type: EffectType; effect: Effect;
   switch (type.value) {
     case 'yes': return null;
     case 'language': return <EntryField label="Language" kinds={['language']} value={String(value) || undefined} onChange={(id) => set({ value: id ?? '' })} error={error} />;
-    case 'list': return <Select label="Spell list" value={String(value)} placeholder="Pick a list" onChange={(v) => set({ value: v })} error={error} options={lists.map((l) => ({ value: l, label: plain(l) }))} />;
+    case 'list': return <Select label="Spell list" value={String(value)} placeholder="Pick a list" onChange={(v) => set({ value: v })} error={error} options={withStored(lists, String(value) || undefined).map((l) => ({ value: l, label: plain(l) }))} />;
     case 'ability': return <Select label="Ability" value={String(value)} onChange={(v) => set({ value: v })} options={abilityOptions} />;
     case 'advantage': return isFormula(value) ? told : (
       <Choice label="What happens" value={Number(value) < 0 ? '-1' : '1'} onChange={(v) => set({ value: Number(v), op: 'add' })}
@@ -111,7 +115,7 @@ function Value({ type, effect, set, error }: { type: EffectType; effect: Effect;
       return (
         <>
           <Stepper label="How many dice" min={1} max={20} value={Number(count || 1)} onChange={(n) => write(n, die ?? '')} />
-          <Select label="Die" value={die ?? ''} placeholder="The weapon’s own die" clearable options={dieOptions} onChange={(d) => write(Number(count || 1), d)} />
+          <Select label="Die" value={die ?? ''} placeholder="The weapon’s own die" clearable options={withStored(DICE, die).map((d) => ({ value: d, label: d }))} onChange={(d) => write(Number(count || 1), d)} />
         </>
       );
     }
@@ -138,15 +142,17 @@ function problemOf(e: Effect): { where: 'key' | 'value' | 'when'; message: strin
   return undefined;
 }
 
-export function EffectSheet({ value, name, onDone, onClose }: { value?: Effect; name: NameOf; onDone: (effect: Effect) => void; onClose: () => void }) {
+export function EffectSheet({ value, name, onItem, onDone, onClose }: { value?: Effect; name: NameOf; onItem?: OnItem; onDone: (effect: Effect) => void; onClose: () => void }) {
   const [effect, setEffect] = useState<Effect | null>(value ?? null);
   const [tried, setTried] = useState(false);
   const [byHand] = useState(() => !!value && !readKey(value.key));
-  if (!effect) return <TypeList onPick={setEffect} onClose={onClose} />;
+  if (!effect) return <TypeList onItem={onItem} onPick={setEffect} onClose={onClose} />;
 
   const set = (change: Partial<Effect>) => setEffect({ ...effect, ...change });
   const reading = readKey(effect.key);
   const problem = tried ? problemOf(effect) : undefined;
+  // Only rolls made with the item can be told apart from the others.
+  const canNarrow = effect.scope === 'this' || (!!onItem && /^roll\./.test(effect.key) && (reading?.type.narrows === 'weapon' || reading?.type.narrows === 'spell') && reading.reach !== 'this');
   const error = (where: string) => (problem?.where === where ? problem.message : undefined);
   const aim = (next: Reading) => {
     const { chooseFor: _, ...rest } = effect;
@@ -164,6 +170,8 @@ export function EffectSheet({ value, name, onDone, onClose }: { value?: Effect; 
       {reading && <p className="said" aria-live="polite">{describeEffect(effect, name)}</p>}
       {reading && <Value type={reading.type} effect={effect} set={set} error={error('value')} />}
       {reading?.type.narrows && <Target reading={reading} onChange={aim} />}
+      {canNarrow && <Switch label="Only with this item" hint="Off, it also helps when they use something else" checked={effect.scope === 'this'}
+        onChange={(on) => { const { scope: _, ...rest } = effect; setEffect(on ? { ...rest, scope: 'this' } : rest); }} />}
       <Switch label="Only sometimes" hint="The player turns it on when it applies" checked={effect.when !== undefined}
         onChange={(on) => { const { when: _, ...rest } = effect; setEffect(on ? { ...rest, when: '' } : rest); }} />
       {effect.when !== undefined && <TextField label="When" value={effect.when} maxLength={200} onChange={(when) => set({ when })} placeholder="against giants" error={error('when')} />}
@@ -182,11 +190,11 @@ export function EffectSheet({ value, name, onDone, onClose }: { value?: Effect; 
   );
 }
 
-export function EffectList({ value, onChange, name, add, empty = 'Nothing yet. Add a bonus, an advantage or a penalty.', problems, path }: {
-  value: Effect[]; onChange: Change<Effect[]>; name: NameOf; add?: string; empty?: string; problems?: FieldProblem[]; path: string;
+export function EffectList({ value, onChange, name, add, empty = 'Nothing yet. Add a bonus, an advantage or a penalty.', problems, path, onItem }: {
+  value: Effect[]; onChange: Change<Effect[]>; name: NameOf; onItem?: OnItem; add?: string; empty?: string; problems?: FieldProblem[]; path: string;
 }) {
   return (
     <EditList items={value} onChange={onChange} add={add} empty={empty} problems={problems} path={path}
-      say={(e) => ({ text: describeEffect(e, name) })} sheet={(a) => <EffectSheet {...a} name={name} />} />
+      say={(e) => ({ text: describeEffect(e, name) })} sheet={(a) => <EffectSheet {...a} name={name} onItem={onItem} />} />
   );
 }

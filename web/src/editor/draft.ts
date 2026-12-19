@@ -1,6 +1,7 @@
 import type { Content, Grant } from '../../../shared/content';
 import type { FieldProblem } from './problems';
 import type { Block, Draft } from '../library/merge';
+import { diceProblem } from './values';
 
 // ---- Kept on this device until it is saved ----
 
@@ -76,7 +77,15 @@ export function missing(draft: Draft): FieldProblem[] {
   const out: FieldProblem[] = [];
   const need = (bad: boolean, path: string, message: string) => { if (bad) out.push({ path, message }); };
   need(!draft.name.trim(), 'name', 'Give it a name');
+  const roll = (text: string | undefined, path: string) => { const bad = text ? diceProblem(text) : undefined; need(!!bad, path, bad ?? ''); };
   need(draft.hitDie === '', 'hitDie', 'Pick a die');
+  roll(draft.hitDie, 'hitDie');
+  roll(draft.table?.formula, 'table');
+  roll(draft.item?.weapon?.oneHanded, 'item');
+  roll(draft.item?.weapon?.twoHanded, 'item');
+  const lasts = draft.spell?.duration.value;
+  need(typeof lasts === 'string' && !!diceProblem(lasts), 'spell', 'Write dice such as 2d6 for how long it lasts, or use a number');
+  need(draft.spell?.range === '', 'spell', 'Say how far it reaches');
   need(draft.spellcasting?.list === '', 'spellcasting', 'Pick the list it learns from');
   need(draft.table?.formula === '', 'table', 'Pick what to roll');
   need(draft.item?.weapon?.oneHanded === undefined && draft.item?.weapon?.twoHanded === undefined && !!draft.item?.weapon, 'item', 'Pick the damage in one hand, in two, or both');

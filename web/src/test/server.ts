@@ -34,7 +34,7 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
   ]);
   let account: Account | null = signedIn ? ME : null;
   let made = 0;
-  const server = { entries, requests: [] as string[], offline: false };
+  const server = { entries, requests: [] as string[], offline: false, /** A path that gets no answer, while the rest works. */ down: null as string | null, /** Requests that got no answer. */ lost: 0 };
   const fail = (status: number, code: string, message: string, more: Partial<ErrorBody> = {}) =>
     ({ status, body: { error: { code, message }, ...more } });
   const all = () => [...entries.values()].map((e) => e.content);
@@ -77,7 +77,7 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
   };
 
   vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
-    if (server.offline) throw new TypeError('Failed to fetch');
+    if (server.offline || server.down === path) { server.lost++; throw new TypeError('Failed to fetch'); }
     const method = init.method ?? 'GET';
     server.requests.push(`${method} ${path}`);
     const { status, body } = answer(method, path, init.body ? JSON.parse(String(init.body)) : {});

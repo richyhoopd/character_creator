@@ -48,7 +48,7 @@ svg { flex: none; display: block; }
 /* ---- Fields ---- */
 .field { display: grid; gap: var(--space-4); min-width: 0; }
 .field-label { font-weight: 600; }
-.field-hint { color: var(--ash); font-size: var(--text-14); line-height: 1.4; }
+.field-hint { color: var(--ash); font-size: var(--text-16); line-height: 1.5; }
 .field-error { display: flex; gap: var(--space-8); color: var(--red); line-height: 1.4; }
 .field-error svg { margin-top: 0.15em; }
 .input {
