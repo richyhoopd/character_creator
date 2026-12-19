@@ -14,24 +14,22 @@ h3 { font-size: var(--text-16); font-weight: 700; line-height: 1.3; }
 /* ---- Sign in ---- */
 .sign-in { display: grid; gap: var(--space-24); padding-top: var(--space-16); }
 .pin { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-8); max-width: 24rem; }
-.pin > span {
-  display: grid; place-items: center; height: var(--action); background: var(--stone);
-  border: 1px solid var(--line); border-radius: var(--radius); transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
-}
-.pin > span { font-size: var(--text-25); }
+.pin > span { display: grid; place-items: center; height: var(--action); background: var(--ledge); border-radius: var(--radius); font-size: var(--text-25); transition: background-color var(--fast) var(--ease); }
 .screen:has(> .screen-body .sign-in) { max-width: 26rem; }
 .pin i { width: 0.875rem; height: 0.875rem; border-radius: 50%; background: var(--bone); animation: arrive var(--fast) var(--ease); }
 .pin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--text-16); cursor: text; }
-.pin .pin-next { border-color: var(--ochre); box-shadow: inset 0 0 0 1px var(--ochre); background: var(--ledge); }
+/* Where the next digit goes: a lit ground and a caret. */
+.pin .pin-next { background: var(--ledge-lit); }
+.pin-next::after { content: ''; width: 3px; height: 1.5rem; border-radius: 2px; background: var(--ochre); }
+.pin:has(input:focus-visible) .pin-next, .pin:has(input:focus-visible):not(:has(.pin-next)) > span:last-of-type { outline: 2px solid var(--ochre); }
 .pin-warning { color: var(--bone); }
-.pin-bad > span { border-color: var(--red); }
 
 /* ---- Library ---- */
 .find { display: flex; gap: var(--space-8); }
 .find > :first-child { flex: 1; min-width: 0; }
 .entry-note { color: var(--ash); }
 .entry-more { display: flex; flex-wrap: wrap; gap: var(--space-8); }
-.line { display: grid; gap: var(--space-8); padding: var(--space-12) 0; }
+.line { display: grid; gap: var(--space-8); padding: var(--space-4) 0; }
 .line-refs { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .lines { display: grid; gap: var(--space-8); }
 a.chip { text-decoration: none; }
@@ -40,12 +38,12 @@ a.chip { text-decoration: none; }
   .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .split { display: grid; grid-template-columns: 24rem minmax(0, 1fr); max-width: 1080px; margin: 0 auto; }
-.split-list { position: sticky; top: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--divider); }
+.split-list { position: sticky; top: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
 .split-entry { padding-left: var(--space-16); }
 .split-entry .screen > .empty { padding-inline: var(--space-16); }
 
 /* ---- Editor ---- */
-.block { display: grid; gap: var(--space-16); padding-top: var(--space-16); border-top: 1px solid var(--divider); scroll-margin-top: 5rem; }
+.block { display: grid; gap: var(--space-12); padding-top: var(--space-12); scroll-margin-top: 5rem; }
 .block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .block-head .btn { margin-right: calc(var(--space-12) * -1); }
 .block-bad .block-head h2 { color: var(--red); }
@@ -57,10 +55,10 @@ a.chip { text-decoration: none; }
 .entry-field { display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); }
 .entry-field > span { flex: 1; min-width: 0; font-weight: 600; }
 .entry-field > .quiet { font-weight: 400; }
-.chip-add { border-style: dashed; }
 .said { font-size: var(--text-18); font-weight: 600; min-height: 1.5em; }
-.advanced { border-top: 1px solid var(--divider); }
-.advanced summary { display: flex; align-items: center; min-height: var(--control); cursor: pointer; color: var(--ash); text-decoration: underline; text-underline-offset: 3px; }
+.advanced summary { display: flex; align-items: center; min-height: var(--control); cursor: pointer; color: var(--ash); font-weight: 600; gap: var(--space-4); }
+.advanced summary svg { transition: rotate var(--fast) var(--ease); }
+.advanced[open] summary svg { rotate: 180deg; }
 .advanced .stack { padding-top: var(--space-8); }
 .foot-note { margin-bottom: var(--space-8); }
 .foot-problem { color: var(--red); }

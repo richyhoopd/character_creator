@@ -1,5 +1,5 @@
 // The pieces every block editor is made of: lines that can be changed or removed, and lists of words or entries.
-import { CirclePlus, Plus, X } from 'lucide-react';
+import { ChevronDown, CirclePlus, Plus, X } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { slug } from '../../../shared/engine/build';
 import { useLibrary } from '../library/store';
@@ -122,7 +122,7 @@ function Chips({ label, hint, names, add, empty, onAdd, onRemove }: {
       {!names.length && empty && <span className="quiet">{empty}</span>}
       <div className="tags">
         {names.map((name, i) => <button key={i} type="button" className="chip" aria-label={`Remove ${name}`} onClick={() => onRemove(i)}>{name}<X size={16} aria-hidden /></button>)}
-        <button type="button" className="chip chip-add" onClick={onAdd}><Plus size={16} aria-hidden />{add}</button>
+        <button type="button" className="chip" onClick={onAdd}><Plus size={16} aria-hidden />{add}</button>
       </div>
     </div>
   );
@@ -182,7 +182,7 @@ export function Advanced({ children, start = false }: { children: ReactNode; sta
   const [open, setOpen] = useState(start);
   return (
     <details className="advanced" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Advanced</summary>
+      <summary>Advanced<ChevronDown size={20} aria-hidden /></summary>
       {open && <div className="stack">{children}</div>}
     </details>
   );

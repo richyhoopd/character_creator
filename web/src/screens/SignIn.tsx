@@ -74,12 +74,12 @@ export function SignIn({ expired, onDone }: { expired?: boolean; onDone: (accoun
       <div className="sign-in">
         {expired && !error && <Notice>You were signed out. Sign in to carry on where you were.</Notice>}
         <TextField ref={nameField} label="Your name" value={name} maxLength={40} autoComplete="username" autoCapitalize="words" spellCheck={false}
-          hint={creating && !nameError ? 'The name your friends see at the table' : undefined} error={nameError ?? undefined} enterKeyHint="next"
+          error={nameError ?? undefined} enterKeyHint="next"
           onChange={(v) => { setName(v); setNameError(null); }}
           onKeyDown={(e) => { if (e.key === 'Enter') pinField.current?.focus(); }} />
         <div className="field">
           <label className="field-label" htmlFor="pin">PIN, 6 digits</label>
-          <div className={`pin${error ? ' pin-bad' : ''}`}>
+          <div className="pin">
             {Array.from({ length: LENGTH }, (_, i) => (
               <span key={i} aria-hidden className={i === pin.length && !busy ? 'pin-next' : undefined}>
                 {pin[i] && (creating ? pin[i] : <i />)}

@@ -99,7 +99,7 @@ function List({ wanted, openId, pane }: { wanted: Wanted; openId?: string; pane:
 
   const row = (e: ContentEntry) => (
     <li key={e.content.id}>
-      <Row title={e.content.name} note={shortNote(e.content)} href={to(['library', e.content.id], wanted)} current={openId === e.content.id} />
+      <Row title={e.content.name} note={shortNote(e.content, !!kind)} href={to(['library', e.content.id], wanted)} current={openId === e.content.id} />
     </li>
   );
   const kinds = useMemo(() => {
@@ -249,7 +249,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
         </div>
       )}>
       <p className="entry-note">{shortNote(c)}</p>
-        {saved && <Notice kind="good">Saved. Everyone can find it in the library.</Notice>}
+      {saved && <Notice kind="good">Saved. Everyone can find it in the library.</Notice>}
       {archived && <Notice>This is no longer in the library. Characters that have it keep it.</Notice>}
       {c.text && <div className="prose">{c.text}</div>}
       {language && <p>Offered as a {language} language.</p>}

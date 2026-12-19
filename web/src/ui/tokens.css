@@ -5,11 +5,11 @@
   --cave: #17120f;
   --stone: #231b16;
   --ledge: #32271f;
+  --ledge-lit: #3e3127;
   --bone: #f2e6d3;
   --ash: #bda98f;
+  /* A fill for what is empty or off. Never drawn as a line. */
   --line: #8a745c;
-  /* Between rows only. Never the only edge of a control. */
-  --divider: #3d3027;
 
   /* One meaning each, always with an icon or a word beside it. */
   --ochre: #e9a83b;

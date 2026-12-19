@@ -43,11 +43,11 @@ export const kindPlural = (kind: string) => KIND[kind]?.[1] ?? plain(kind);
 export const sourceName = (source: string) =>
   (source === 'custom' ? 'Made at this table' : source.split('-').map(capital).join(' '));
 
-/** The short line under a name in any list. */
-export function shortNote(c: Content): string {
-  const parts = [kindName(c.kind)];
+/** The short line under a name in any list. A list of one kind already says the kind in its title. */
+export function shortNote(c: Content, sameKind = false): string {
+  const parts = sameKind ? [] : [kindName(c.kind)];
   if (c.spell) parts.push(`tier ${c.spell.tier}`, ...c.spell.lists.map((l) => plain(l).toLowerCase()));
-  return [parts.join(', '), sourceName(c.source)].join(' · ');
+  return [capital(parts.join(', ')), sourceName(c.source)].filter(Boolean).join(' · ');
 }
 
 // ---- Effects ----

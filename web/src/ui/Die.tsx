@@ -13,8 +13,8 @@ const shapes: Record<number, { edge: string; facets: string }> = {
 const shape = (sides: number) => shapes[[4, 6, 8, 10, 12, 20].find((s) => s >= sides) ?? 100]!;
 
 export const DieShape = ({ sides, size }: { sides: number; size?: number }) => (
-  <svg viewBox="0 0 100 100" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={size && size < 40 ? 6 : 2.5} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+  <svg viewBox="0 0 100 100" width={size} height={size} fill="currentColor" aria-hidden>
     <path d={shape(sides).edge} />
-    {!(size && size < 40) && <path d={shape(sides).facets} opacity={0.5} />}
+    {!(size && size < 40) && <path d={shape(sides).facets} fill="none" stroke="var(--cave)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" opacity={0.5} />}
   </svg>
 );

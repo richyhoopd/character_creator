@@ -255,7 +255,7 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
       {shown.length < BLOCKS.length && <div><Button icon={<CirclePlus size={20} aria-hidden />} onClick={() => setSheet('block')}>Add a block</Button></div>}
 
       <div className="stack">
-        <WordsField label="Tags" hint="Words that other entries and filters look for" value={draft.tags} add="Add a tag" own="Find or name a tag" onChange={(t) => update({ tags: t }, 'tags')}
+        <WordsField label="Tags" value={draft.tags} add="Add a tag" own="Find or name a tag" onChange={(t) => update({ tags: t }, 'tags')}
           words={[...new Set(['common', 'rare', ...tags])].map((t) => ({ value: t, label: plain(t).toLowerCase(), note: TAG_MEANING[t] }))} />
         {language && <Notice>With this tag and no blocks, it is offered as a {language} language.</Notice>}
       </div>

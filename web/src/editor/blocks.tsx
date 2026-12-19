@@ -192,7 +192,7 @@ export function ItemForm({ value, onChange }: BlockProps<ItemBlock>) {
       <Stepper label="Gear slots" max={20} value={slots.used} onChange={(used) => set({ slots: { ...slots, used } })} />
       {bundled && <Stepper label="How many fit in them" min={1} max={1000} value={slots.perSlot} onChange={(perSlot) => set({ slots: { ...slots, perSlot } })} />}
       {bundled && <Stepper label="Carried for free" hint="The first ones take no slot" max={1000} value={slots.freeCarry} onChange={(freeCarry) => set({ slots: { ...slots, freeCarry } })} />}
-      <EntriesField label="Properties" hint="Finesse, Thrown, Two-Handed and the rest" kinds={PROPERTIES} value={value.properties} onChange={(properties) => set({ properties })} add="Add properties" />
+      <EntriesField label="Properties" kinds={PROPERTIES} value={value.properties} onChange={(properties) => set({ properties })} add="Add properties" />
       <Switch label="It is a weapon" checked={!!value.weapon} onChange={(on) => set({ weapon: on ? startWeapon : undefined })} />
       {value.weapon && <div className="stack inset"><WeaponFields value={value.weapon} onChange={(weapon) => set({ weapon })} /></div>}
       <Switch label="It is armor or a shield" checked={!!value.armor} onChange={(on) => set({ armor: on ? startArmor : undefined })} />
