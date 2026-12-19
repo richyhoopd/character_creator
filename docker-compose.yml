@@ -12,9 +12,10 @@ services:
     volumes:
       - characters-pgdata:/var/lib/postgresql/data
       # Runs only when the volume is first created: adds the characters_test database.
+      # The healthcheck below connects over TCP to characters_test, so healthy means init finished.
       - ./docker/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U characters -d characters_test"]
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U characters -d characters_test -c 'select 1'"]
       interval: 2s
       timeout: 3s
       retries: 30
