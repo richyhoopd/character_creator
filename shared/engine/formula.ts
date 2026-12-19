@@ -188,11 +188,13 @@ function parse(src: string): Node {
 }
 
 type Value = { n: number; dice: Dice[] };
-type Resolve = (name: string) => number;
+/** `strict` off is for dry runs on formulas with @paths: values are unknown, so range errors are not errors. */
+type Run = { resolve: (name: string) => number; strict: boolean };
 
-function finite(n: number): number {
-  if (!Number.isFinite(n)) throw new FormulaError('The result is not a finite number');
-  return n;
+function finite(n: number, r: Run): number {
+  if (Number.isFinite(n)) return n;
+  if (r.strict) throw new FormulaError('The result is not a finite number');
+  return 0;
 }
 
 function constant(v: Value, what: string): number {
@@ -200,46 +202,61 @@ function constant(v: Value, what: string): number {
   return v.n;
 }
 
-function run(node: Node, resolve: Resolve): Value {
+function run(node: Node, r: Run): Value {
   switch (node.k) {
     case 'num': return { n: node.v, dice: [] };
-    case 'path': return { n: resolve(node.name), dice: [] };
-    case 'neg': return { n: -constant(run(node.e, resolve), 'a negative'), dice: [] };
+    case 'path': return { n: r.resolve(node.name), dice: [] };
+    case 'neg': return { n: -constant(run(node.e, r), 'a negative'), dice: [] };
     case 'bin': {
-      const l = run(node.l, resolve);
-      const r = run(node.r, resolve);
-      if (node.op === '+') return { n: finite(l.n + r.n), dice: [...l.dice, ...r.dice] };
+      const l = run(node.l, r);
+      const rt = run(node.r, r);
+      if (node.op === '+') return { n: finite(l.n + rt.n, r), dice: [...l.dice, ...rt.dice] };
       if (node.op === '-') {
-        if (r.dice.length) throw new FormulaError('Dice cannot be subtracted');
-        return { n: finite(l.n - r.n), dice: l.dice };
+        if (rt.dice.length) throw new FormulaError('Dice cannot be subtracted');
+        return { n: finite(l.n - rt.n, r), dice: l.dice };
       }
       const a = constant(l, 'multiplication or division');
-      const b = constant(r, 'multiplication or division');
-      if (node.op === '*') return { n: finite(a * b), dice: [] };
-      if (b === 0) throw new FormulaError('Division by zero');
-      return { n: finite(a / b), dice: [] };
+      const b = constant(rt, 'multiplication or division');
+      if (node.op === '*') return { n: finite(a * b, r), dice: [] };
+      if (b === 0) {
+        if (r.strict) throw new FormulaError('Division by zero');
+        return { n: 0, dice: [] };
+      }
+      return { n: finite(a / b, r), dice: [] };
     }
     case 'fn': {
-      const args = node.args.map((a) => constant(run(a, resolve), node.name));
+      const args = node.args.map((a) => constant(run(a, r), node.name));
       const n = node.name === 'floor' ? Math.floor(args[0])
         : node.name === 'ceil' ? Math.ceil(args[0])
         : node.name === 'min' ? Math.min(...args) : Math.max(...args);
       return { n, dice: [] };
     }
     case 'dice': {
-      const count = node.count ? constant(run(node.count, resolve), 'a dice count') : 1;
-      const sides = constant(run(node.sides, resolve), 'dice sides');
-      if (!Number.isInteger(count) || count < 0 || count > MAX_DICE) {
-        throw new FormulaError(`A dice count must be a whole number from 0 to ${MAX_DICE}`);
-      }
-      if (!Number.isInteger(sides) || sides < 1 || sides > MAX_SIDES) {
-        throw new FormulaError(`Dice must have from 1 to ${MAX_SIDES} sides`);
+      const count = node.count ? constant(run(node.count, r), 'a dice count') : 1;
+      const sides = constant(run(node.sides, r), 'dice sides');
+      const goodCount = Number.isInteger(count) && count >= 0 && count <= MAX_DICE;
+      const goodSides = Number.isInteger(sides) && sides >= 1 && sides <= MAX_SIDES;
+      if (!goodCount || !goodSides) {
+        if (r.strict && !goodCount) throw new FormulaError(`A dice count must be a whole number from 0 to ${MAX_DICE}`);
+        if (r.strict) throw new FormulaError(`Dice must have from 1 to ${MAX_SIDES} sides`);
+        return { n: 0, dice: [{ count: 1, sides: 2 }] }; // placeholder: only that dice are here matters
       }
       if (count === 0) return { n: 0, dice: [] };
       const die: Dice = { count, sides };
       if (node.keep) die.keep = node.keep;
       return { n: 0, dice: [die] };
     }
+  }
+}
+
+function some(node: Node, test: (n: Node) => boolean): boolean {
+  if (test(node)) return true;
+  switch (node.k) {
+    case 'neg': return some(node.e, test);
+    case 'bin': return some(node.l, test) || some(node.r, test);
+    case 'fn': return node.args.some((a) => some(a, test));
+    case 'dice': return (node.count !== null && some(node.count, test)) || some(node.sides, test);
+    default: return false;
   }
 }
 
@@ -254,19 +271,23 @@ function format(v: Value): string {
   return v.n > 0 ? `${body}+${round(v.n)}` : `${body}${round(v.n)}`;
 }
 
-function lookup(data: RollData): Resolve {
-  return (name) => {
+function lookup(data: RollData): Run {
+  const resolve = (name: string) => {
     if (!Object.hasOwn(data, name)) throw new FormulaError(`Unknown value @${name}`);
     const raw = data[name];
     const n = typeof raw === 'number' ? raw : raw.trim() === '' ? NaN : Number(raw);
     if (!Number.isFinite(n)) throw new FormulaError(`@${name} is not a number`);
     return n;
   };
+  return { resolve, strict: true };
 }
 
 /** Evaluates a formula. Dice terms stay in the text: '1d6+@level.value' → '1d6+3'. */
 export function evalFormula(f: string | number, data: RollData): string {
-  if (typeof f === 'number') return round(finite(f));
+  if (typeof f === 'number') {
+    if (!Number.isFinite(f)) throw new FormulaError('The value is not a finite number');
+    return round(f);
+  }
   return format(run(parse(f), lookup(data)));
 }
 
@@ -276,10 +297,16 @@ export function parseDice(f: string): { dice: Dice[]; bonus: number } {
   return { dice: v.dice, bonus: v.n };
 }
 
-/** Message for a formula that can never work, or null. Unknown @paths are fine: they have no value yet. */
-export function checkFormula(f: string): string | null {
+/**
+ * Message for a formula that can never work, or null. Unknown @paths are fine: they have no value yet,
+ * so with paths only syntax and dice placement are checked, not ranges or division by zero.
+ * `dice: false` also refuses dice, for keys where evaluate cannot take them.
+ */
+export function checkFormula(f: string, opts: { dice?: boolean } = {}): string | null {
   try {
-    run(parse(f), () => 1);
+    const node = parse(f);
+    if (opts.dice === false && some(node, (n) => n.k === 'dice')) return 'Dice are not allowed here';
+    run(node, { resolve: () => 1, strict: !some(node, (n) => n.k === 'path') });
     return null;
   } catch (e) {
     if (e instanceof FormulaError) return e.message;

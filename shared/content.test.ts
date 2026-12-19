@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentSchema, validateContent, type Content, type Grant } from './content';
+import type { Effect } from './content';
+import { contentSchema, LIST_OR_SWITCH_KEYS, validateContent, type Content, type Grant } from './content';
 
 const make = (id: string, extra: Partial<Content> = {}): Content => ({
   id, kind: 'thing', name: id, source: 'custom', text: '', tags: [], ...extra,
@@ -195,5 +196,78 @@ describe('validateContent: effects and limits', () => {
     const loop: Record<string, unknown> = { ...make('a') };
     loop.self = loop;
     expect(validateContent(loop, none).ok).toBe(false);
+  });
+});
+
+describe('validateContent: formulas in effects and items', () => {
+  const AC = 'attributes.ac.value';
+  const withEffect = (e: Effect) => make('a', { effects: [e] });
+  const paths = (c: Content) => {
+    const r = validateContent(c, none);
+    return r.ok ? [] : r.errors.map((e) => e.path);
+  };
+
+  it('refuses bad add and override strings on a numeric key', () => {
+    for (const op of ['add', 'override'] as const) {
+      for (const value of ['2d6+', '', 'foo(1)']) {
+        expect(paths(withEffect({ key: AC, op, value })), `${op} ${value}`).toEqual(['effects[0].value']);
+      }
+    }
+  });
+
+  it('refuses bad multiply and downgrade strings, and dice in them', () => {
+    for (const op of ['multiply', 'downgrade'] as const) {
+      expect(paths(withEffect({ key: AC, op, value: '2d6+' }))).toEqual(['effects[0].value']);
+      expect(paths(withEffect({ key: AC, op, value: 'd6' }))).toEqual(['effects[0].value']);
+    }
+    expect(paths(withEffect({ key: AC, op: 'override', value: 'd6' }))).toEqual(['effects[0].value']);
+    expect(validateContent(withEffect({ key: AC, op: 'add', value: 'd6' }), none).ok).toBe(true);
+    expect(validateContent(withEffect({ key: AC, op: 'multiply', value: '@level.value-1' }), none).ok).toBe(true);
+  });
+
+  it('checks spell.applies and spell.criticalApplies', () => {
+    const spell = (extra: object) => make('a', { spell: {
+      tier: 1, lists: [], range: 'near', duration: { type: 'instant' }, target: 'one', outcome: 'none', ...extra } as Content['spell'] });
+    const bad: Effect = { key: AC, op: 'multiply', value: '2d6+' };
+    expect(paths(spell({ applies: [bad] }))).toEqual(['spell.applies[0].value']);
+    expect(paths(spell({ criticalApplies: [bad] }))).toEqual(['spell.criticalApplies[0].value']);
+  });
+
+  it('leaves list and switch keys alone, from one exported set', () => {
+    expect(LIST_OR_SWITCH_KEYS.has('languages')).toBe(true);
+    expect(LIST_OR_SWITCH_KEYS.has('allowAllItems')).toBe(true);
+    expect(validateContent(withEffect({ key: 'languages', op: 'add', value: 'elvish-2' }), none).ok).toBe(true);
+  });
+
+  it('checks hitDie, oneHanded and twoHanded', () => {
+    expect(paths(make('a', { hitDie: 'banana' }))).toEqual(['hitDie']);
+    expect(validateContent(make('a', { hitDie: 'd8' }), none).ok).toBe(true);
+    const item = (weapon: object) => make('a', { item: {
+      costCp: 1, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [],
+      weapon: { melee: true, ranged: false, range: 'close', ...weapon } } });
+    expect(paths(item({ oneHanded: 'd8+' }))).toEqual(['item.weapon.oneHanded']);
+    expect(paths(item({ twoHanded: 'foo' }))).toEqual(['item.weapon.twoHanded']);
+    expect(validateContent(item({ oneHanded: 'd8', twoHanded: 'd10' }), none).ok).toBe(true);
+  });
+});
+
+describe('validateContent: item.casts', () => {
+  const wand = (casts: string) => make('w', { item: {
+    costCp: 1, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [], casts, useKind: 'wand' } });
+  const spell = make('s', { spell: { tier: 1, lists: [], range: 'near', duration: { type: 'instant' }, target: 'one', outcome: 'none' } });
+
+  it('reports a missing target at item.casts', () => {
+    expect(fails(validateContent(wand('ghost'), none))).toEqual([{ path: 'item.casts', message: '"ghost" does not exist' }]);
+  });
+
+  it('reports a target without a spell block', () => {
+    const errors = fails(validateContent(wand('x'), store(make('x'))));
+    expect(errors).toEqual([{ path: 'item.casts', message: '"x" is not a spell' }]);
+  });
+
+  it('accepts a spell, and casting is not a grant cycle', () => {
+    expect(validateContent(wand('s'), store(spell))).toEqual({ ok: true, content: wand('s') });
+    const loopy = make('s2', { spell: spell.spell, grants: [{ ref: 'w' }] });
+    expect(validateContent(wand('s2'), store(loopy, wand('s2'))).ok).toBe(true);
   });
 });

@@ -131,6 +131,22 @@ describe('evaluate: selectors, scope and situations', () => {
     expect(evaluate('roll.melee.bonus', 0, fx, { data, itemId: 'axe-2' }).value).toBe(1);
   });
 
+  it('a key ending in .this applies only to its own item', () => {
+    for (const key of ['roll.attack.bonus.this', 'roll.melee.bonus.this']) {
+      const fx = [eff({ key, op: 'add', value: 1, itemId: 's1' })];
+      expect(evaluate('roll.melee.bonus', 0, fx, { data, itemId: 's1' }).value, key).toBe(1);
+      expect(evaluate('roll.melee.bonus', 0, fx, { data, itemId: 's2' }).value, key).toBe(0);
+      expect(evaluate('roll.melee.bonus', 0, fx, { data }).value, key).toBe(0);
+    }
+  });
+
+  it('a caller-passed "this" selector does not leak an item bonus', () => {
+    const fx = [eff({ key: 'roll.attack.bonus.this', op: 'add', value: 1, itemId: 's1' })];
+    expect(evaluate('roll.melee.bonus', 0, fx, { data, itemId: 's2', selectors: ['this'] }).value).toBe(0);
+    const noItem = [eff({ key: 'roll.attack.bonus.this', op: 'add', value: 1 })];
+    expect(evaluate('roll.melee.bonus', 0, noItem, { data, selectors: ['this'] }).value).toBe(0);
+  });
+
   it('a `when` effect applies only if listed in enabled', () => {
     const fx = [eff({ key: 'roll.melee.bonus', op: 'add', value: 2, when: 'vs giants' })];
     expect(evaluate('roll.melee.bonus', 0, fx, { data }).value).toBe(0);

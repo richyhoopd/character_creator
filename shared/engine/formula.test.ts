@@ -86,3 +86,29 @@ describe('checkFormula', () => {
     expect(checkFormula('foo(1)')).toMatch(/foo/);
   });
 });
+
+describe('checkFormula with @paths', () => {
+  it('does not refuse values that depend on the substituted path', () => {
+    expect(checkFormula('(@level.value-2)d6')).toBeNull();
+    expect(checkFormula('12/(@level.value-1)')).toBeNull();
+    expect(checkFormula('d(@x-1)')).toBeNull();
+  });
+
+  it('still refuses syntax and dice placement with paths', () => {
+    expect(checkFormula('@x+')).not.toBeNull();
+    expect(checkFormula('2*d6+@x')).not.toBeNull();
+    expect(checkFormula('foo(@x)')).not.toBeNull();
+  });
+
+  it('keeps range checks for formulas without paths', () => {
+    expect(checkFormula('1000d6')).not.toBeNull();
+    expect(checkFormula('(1-1)d6')).toBeNull();
+    expect(checkFormula('d(1-1)')).not.toBeNull();
+  });
+
+  it('can refuse dice outright', () => {
+    expect(checkFormula('1d6', { dice: false })).toMatch(/dice/i);
+    expect(checkFormula('@x+d6', { dice: false })).toMatch(/dice/i);
+    expect(checkFormula('@x+2', { dice: false })).toBeNull();
+  });
+});

@@ -3,6 +3,9 @@
 import { z } from 'zod';
 import { checkFormula } from './engine/formula';
 
+/** Effect keys whose string values are IDs or switches, not formulas. Extend from the source data. */
+export const LIST_OR_SWITCH_KEYS: ReadonlySet<string> = new Set(['languages', 'allowAllItems']);
+
 // ---- Types ----
 
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
@@ -301,11 +304,21 @@ function check(c: Content, lookup: (id: string) => Content | undefined): Content
   }
 
   const formulas: [string, string | undefined][] = [
-    ['table.formula', c.table?.formula], ['spell.formula', c.spell?.formula], ['action.formula', c.action?.formula],
+    ['table.formula', c.table?.formula], ['spell.formula', c.spell?.formula],
+    ['action.formula', c.action?.formula], ['hitDie', c.hitDie],
+    ['item.weapon.oneHanded', c.item?.weapon?.oneHanded],
+    ['item.weapon.twoHanded', c.item?.weapon?.twoHanded],
   ];
   for (const [path, f] of formulas) {
     const problem = f === undefined ? null : checkFormula(f);
     if (problem) errors.push({ path, message: `Formula "${f}": ${problem}` });
+  }
+
+  const casts = c.item?.casts;
+  if (casts !== undefined) {
+    const target = get(casts);
+    if (!target) errors.push({ path: 'item.casts', message: `${quote(casts)} does not exist` });
+    else if (!target.spell) errors.push({ path: 'item.casts', message: `${quote(casts)} is not a spell` });
   }
 
   const effectLists: [string, Effect[] | undefined][] = [
@@ -313,6 +326,10 @@ function check(c: Content, lookup: (id: string) => Content | undefined): Content
   ];
   for (const [base, fx] of effectLists) {
     fx?.forEach((e, i) => {
+      if (typeof e.value === 'string' && !LIST_OR_SWITCH_KEYS.has(e.key)) {
+        const problem = checkFormula(e.value, { dice: e.op === 'add' });
+        if (problem) errors.push({ path: `${base}[${i}].value`, message: `Formula "${e.value}": ${problem}` });
+      }
       if (e.key.includes('{choice}') && !e.chooseFor) {
         errors.push({ path: `${base}[${i}].chooseFor`, message: 'A key with {choice} needs chooseFor: weapon, armor, ability or spell' });
       }

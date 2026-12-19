@@ -3,7 +3,7 @@ import type { AppliedEffect, Dice, Part, RollData } from '../content';
 import { evalFormula, FormulaError, parseDice } from './formula';
 
 export type EvalContext = {
-  /** Selectors of the item being rolled with: its properties, base weapon or armor, name slug. 'all' is always on. */
+  /** Selectors of the item being rolled with: its properties, base weapon or armor, name slug. 'all' is always on; 'this' comes from itemId, not from here. */
   selectors?: string[];
   /** Situations the player switched on: an effect's `situationId`, or its `when` text if it has none. */
   enabled?: string[];
@@ -18,13 +18,15 @@ const ALSO_COLLECTS: Record<string, string[]> = {
   'roll.ranged.bonus': ['roll.attack.bonus'],
 };
 
-function matchingKeys(key: string, selectors: string[]): Set<string> {
-  const suffixes = ['all', ...selectors];
+function matchingKeys(key: string, selectors: string[]): { keys: Set<string>; thisKeys: Set<string> } {
+  const suffixes = ['all', ...selectors.filter((s) => s !== 'this')];
   const keys = new Set([key]);
+  const thisKeys = new Set<string>();
   for (const base of [key, ...(ALSO_COLLECTS[key] ?? [])]) {
     for (const s of suffixes) keys.add(`${base}.${s}`);
+    thisKeys.add(`${base}.this`);
   }
-  return keys;
+  return { keys, thisKeys };
 }
 
 function applies(e: AppliedEffect, ctx: EvalContext): boolean {
@@ -58,8 +60,10 @@ export function evaluate(
   effects: AppliedEffect[],
   ctx: EvalContext,
 ): { value: number; dice: Dice[]; parts: Part[] } {
-  const keys = matchingKeys(key, ctx.selectors ?? []);
-  const live = effects.filter((e) => keys.has(e.key) && applies(e, ctx));
+  const { keys, thisKeys } = matchingKeys(key, ctx.selectors ?? []);
+  // `<base>.this` belongs to one owned item: it counts only while rolling with that item.
+  const mine = (e: AppliedEffect) => e.itemId !== undefined && e.itemId === ctx.itemId;
+  const live = effects.filter((e) => (keys.has(e.key) || (thisKeys.has(e.key) && mine(e))) && applies(e, ctx));
   const parts: Part[] = [];
   const dice: Dice[] = [];
   let value = base;
