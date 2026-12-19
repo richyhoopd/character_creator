@@ -230,7 +230,7 @@ export function describeDuration({ type, value }: Duration): string {
     case 'focus': return 'While they keep focus';
     case 'permanent': return 'Permanent';
     case 'unlimited': return 'No limit';
-    case 'unstated': return 'As the text says';
+    case 'unstated': return 'Not stated';
     default: {
       if (typeof value === 'number') return many(value, type.slice(0, -1));
       return value && /^\d*d\d+$/.test(value) ? `${value} ${type}` : `Some ${type}, worked out from the character`;

@@ -18,14 +18,18 @@ export type Warning = { id: string; name: string; reason: string; detail?: strin
 
 /** With `spell-targets.ts`, the only place in the app where one specific entry may be named, always by ID. */
 const OVERRIDES: {
-  grants: Record<string, Grant[]>; lightNeeds: Record<string, string>; shieldProperty: string; thrownProperty: string;
+  grants: Record<string, Grant[]>; when: Record<string, string>; lightNeeds: Record<string, string>; shields: string[]; shieldProperty: string; thrownProperty: string;
 } = {
   grants: {
     // Human "Ambitious": the source has only text.
     'shadowdark:DYWFJu5XeazJYc0P': [{ rollOn: 'class-talents', atLevel: 1 }],
   },
+  // Thievery helps with the tasks its text lists. The source gives the advantage to every check.
+  when: { 'shadowdark:TiaXUSTLoJpjfyxD': 'Climbing, sneaking, disguises, traps or delicate work' },
   // Oil burns in a lantern. The source says so only in the text.
   lightNeeds: { 'shadowdark:80bCpXdZcj0Cz1fE': 'shadowdark:lCWOUkVp4N1geMRt' },
+  // Round Shield: the source left out the properties that the plain Shield has.
+  shields: ['shadowdark:RSNMsNqyV39N9C29'],
   shieldProperty: 'shadowdark:61gM0DuJQwLbIBwu',
   thrownProperty: 'shadowdark:c35ROL1nXwC840kC',
 };
@@ -185,7 +189,7 @@ export function mapDocuments(
     const choice = key.includes('REPLACEME');
     return [{
       key: key.replace('REPLACEME', '{choice}'), op, value,
-      ...optional('when', effect.flags?.shadowdark?.situational ? effect.name : undefined),
+      ...optional('when', OVERRIDES.when[entry.id] ?? (effect.flags?.shadowdark?.situational ? effect.name : undefined)),
       ...optional('chooseFor', choice ? chooseFor(key) : undefined),
     } satisfies Effect];
   }
@@ -224,10 +228,12 @@ export function mapDocuments(
     };
   };
 
+  const isShield = (e: Entry) =>
+    OVERRIDES.shields.includes(e.id) || idsOf(e, e.doc.system.properties).includes(OVERRIDES.shieldProperty);
+
   function mapClass(entry: Entry): Partial<Content> {
     const s = entry.doc.system;
     const armor = follow(entry, s.armor);
-    const isShield = (e: Entry) => idsOf(e, e.doc.system.properties).includes(OVERRIDES.shieldProperty);
     const hitDie = /^1?(d\d+)$/.exec(s.hitPoints ?? '')?.[1];
     const [talentTable] = s.classTalentTable ? follow(entry, [s.classTalentTable]) : [];
 
@@ -294,7 +300,7 @@ export function mapDocuments(
 
   // ---- items ----
 
-  function armorOf(entry: Entry, properties: string[]): ItemBlock['armor'] {
+  function armorOf(entry: Entry): ItemBlock['armor'] {
     const { ac, baseArmor } = entry.doc.system;
     const base = ac.base || null;
     const modifier = ac.modifier || 0;
@@ -302,7 +308,7 @@ export function mapDocuments(
       warn(entry, 'armor without armor class');
       return undefined;
     }
-    const shield = properties.includes(OVERRIDES.shieldProperty);
+    const shield = isShield(entry);
     if (base === null && !shield) warn(entry, 'armor adds to armor class but is not marked as a shield');
     return {
       base, ...optional('ability', ABILITIES.has(ac.attribute) ? (ac.attribute as Ability) : undefined),
@@ -326,7 +332,7 @@ export function mapDocuments(
     const s = doc.system;
     const properties = idsOf(entry, s.properties);
     const weapon = doc.type === 'Weapon' ? weaponOf(entry, properties) : undefined;
-    const armor = doc.type === 'Armor' ? armorOf(entry, properties) : undefined;
+    const armor = doc.type === 'Armor' ? armorOf(entry) : undefined;
     const light = s.light?.isSource ? {
       minutes: s.light.longevityMins ?? 0,
       near: s.light.template === NEAR_LIGHT_TEMPLATE ? 1 : Math.round(Math.max(s.light.bright ?? 0, s.light.dim ?? 0) / NEAR_FEET),

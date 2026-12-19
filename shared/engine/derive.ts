@@ -233,6 +233,13 @@ function situated(prefix: string, effects: AppliedEffect[], usual: number, value
 const offered = (list: Situation[]) => (list.length ? { situations: list } : {});
 
 /** The attacks of a weapon in hand, with these situations switched on. */
+/** What this light burns in and the pack does not have ready, by name. */
+export function lightLacks(c: CharacterData, content: Content, lookup: Lookup): string | undefined {
+  const needs = content.item?.light?.needs;
+  if (!needs || c.inventory.some((i) => i.contentId === needs && !i.stashed && !i.broken && i.quantity > 0)) return undefined;
+  return lookup.get(needs)?.name ?? 'something to burn in';
+}
+
 export function weaponAttacks(o: Owned, { abilities, effects, data }: Rolling, lookup: Lookup, enabled: string[] = [], problems = new Set<string>()): Attack[] {
   const { item, content } = o;
   const weapon = content.item!.weapon!;

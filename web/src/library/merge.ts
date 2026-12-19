@@ -1,4 +1,5 @@
 import type { Content } from '../../../shared/content';
+import { SEE_BOOK } from '../../../shared/content';
 
 /** The blocks of an entry, in the order screens show them. */
 export const BLOCKS = [
@@ -23,7 +24,7 @@ export function merge(contents: Draft[]): { draft: Draft; questions: Question[] 
   const draft: Draft = {
     name: contents.map((c) => c.name).filter(Boolean).join(' + '),
     kind: contents[0]!.kind,
-    text: contents.map((c) => c.text.trim()).filter(Boolean).join('\n\n'),
+    text: contents.map((c) => c.text.trim()).filter((t, i, all) => t && (t !== SEE_BOOK || all.indexOf(t) === i)).join('\n\n'),
     tags: join(contents.map((c) => c.tags)),
   };
   for (const block of BLOCKS) {

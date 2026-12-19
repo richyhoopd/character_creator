@@ -2,36 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Content } from '../../content';
 import type { OwnedItem } from '../build';
 import { entry, lookupOf, owned } from '../test-content';
-import { context, dice, GOBLIN, pick, play, request, vendor } from './test-play';
-import type { ActionContext, ActionInput, ActionRequest, Step } from './types';
+import { context, GOBLIN, request, vendor, walk } from './test-play';
 
 // Everything imported can be started and walked to the end, whatever is rolled.
 const { lookup } = context();
-const answer = (step: Step, face: 'low' | 'high'): ActionInput => {
-  if (step.type === 'confirm') return pick(step.options[face === 'low' ? step.options.length - 1 : 0]!.id);
-  if (step.type !== 'roll') throw new Error('done');
-  return dice(...step.dice.flatMap((d) => Array<number>(d.count).fill(face === 'low' ? 1 : d.sides)));
-};
-
-/** No missing or impossible values, and no formula left to work out. Rules text in the summary may say anything. */
-function sound(value: unknown, path = 'step'): void {
-  if (value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value))) throw new Error(`${path} is ${value}`);
-  if (typeof value === 'string' && !path.endsWith('.summary') && /@|\b(NaN|undefined|null|Infinity)\b/.test(value)) throw new Error(`${path} is "${value}"`);
-  if (typeof value === 'object') for (const [key, v] of Object.entries(value)) sound(v, `${path}.${key}`);
-}
-
-function walk(ctx: ActionContext, req: ActionRequest) {
-  for (const face of ['low', 'high'] as const) {
-    const inputs: ActionInput[] = [];
-    let steps = play(ctx, req);
-    while (steps[steps.length - 1]!.type !== 'done') {
-      if (inputs.length > 8) throw new Error('It never ends');
-      inputs.push(answer(steps[steps.length - 1]!, face));
-      steps = play(ctx, req, ...inputs);
-    }
-    for (const step of steps) sound(step);
-  }
-}
 const label = (c: Content) => `${c.name} (${c.id})`;
 const problems = (contents: Content[], run: (c: Content) => void) => contents.flatMap((c) => {
   try { run(c); return []; } catch (e) { return [`${label(c)}: ${(e as Error).message.split('\n')[0]}`]; }

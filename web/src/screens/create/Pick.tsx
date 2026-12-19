@@ -27,7 +27,7 @@ const be = ({ name, kind }: Content) =>
 const cardNote = (c: Content, text: string) => {
   const said = text.split(/(?<=[.!?])\s+/);
   if (c.kind === 'class') return said[0];
-  const gives = said.slice(1).filter((s) => !s.startsWith('The app changes no numbers'));
+  const gives = said.slice(1).filter((s) => !/^(The app changes no numbers|See your book)/.test(s));
   return (gives.find((s) => !s.startsWith('Speaks')) ?? gives[0])?.replace(/^Choose \d+: /, '');
 };
 

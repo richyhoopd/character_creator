@@ -1,7 +1,7 @@
 // PINs, tokens and the `sid` cookie. The cookie helpers take plain headers, so the socket can use them as well.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, lte } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import type { Account } from '../shared/protocol';
 import type { Queryable } from './db/client';
@@ -26,19 +26,23 @@ export async function checkPin(pin: string, stored: string | undefined): Promise
 const SIGNED_IN_SECONDS = 180 * 86_400;
 const hashToken = (token: string) => createHash('sha256').update(token).digest('base64url');
 
-/** Not `Secure`: the table plays over http on the local network. */
-const cookie = (value: string, maxAge: number) => `sid=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
-export const signedOutCookie = cookie('', 0);
+/** `secure` only over https: the table also plays over http on the local network. */
+const cookie = (value: string, maxAge: number, secure: boolean) =>
+  `sid=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+export const signedOutCookie = (secure: boolean) => cookie('', 0, secure);
 
 export function tokenFrom(cookieHeader: string | undefined): string | undefined {
   return /(?:^|;)\s*sid=([\w-]{43})\s*(?:;|$)/.exec(cookieHeader ?? '')?.[1];
 }
 
-/** Returns the cookie to set. Only a hash of the token is stored. */
-export async function signIn(db: Queryable, accountId: string, now: number): Promise<string> {
+const oldest = (now: number) => new Date(now - SIGNED_IN_SECONDS * 1000);
+
+/** Returns the cookie to set. Only a hash of the token is stored. Sign-ins that have run out are deleted on the way. */
+export async function signIn(db: Queryable, accountId: string, now: number, secure: boolean): Promise<string> {
+  await db.delete(authTokens).where(lte(authTokens.createdAt, oldest(now)));
   const token = randomBytes(32).toString('base64url');
   await db.insert(authTokens).values({ tokenHash: hashToken(token), accountId, createdAt: new Date(now) });
-  return cookie(token, SIGNED_IN_SECONDS);
+  return cookie(token, SIGNED_IN_SECONDS, secure);
 }
 
 export async function signOut(db: Queryable, cookieHeader: string | undefined) {
@@ -51,7 +55,7 @@ export async function accountFrom(db: Queryable, cookieHeader: string | undefine
   if (!token) return undefined;
   const [account] = await db.select({ id: accounts.id, name: accounts.name }).from(authTokens)
     .innerJoin(accounts, eq(accounts.id, authTokens.accountId))
-    .where(and(eq(authTokens.tokenHash, hashToken(token)), gt(authTokens.createdAt, new Date(now - SIGNED_IN_SECONDS * 1000))));
+    .where(and(eq(authTokens.tokenHash, hashToken(token)), gt(authTokens.createdAt, oldest(now))));
   return account;
 }
 

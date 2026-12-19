@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, Crown, HeartPulse, Minus, Skull, Swords, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ActionInput, ActionRequest, Step, TargetRef } from '../../../../shared/engine/actions/types';
+import type { ActionInput, ActionRequest, RollStep, Step, TargetRef } from '../../../../shared/engine/actions/types';
 import type { SessionView } from '../../../../shared/protocol';
 import { ApiError, messageOf } from '../../api';
 import { newActionId } from '../../socket';
@@ -62,6 +62,8 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
   /** Only the answer to the last thing sent counts. */
   const turn = useRef(0);
   const step = current?.step;
+  /** The action the server holds, also when its dice are no longer shown. */
+  const held = useRef(doing.pending?.actionId);
 
   const me = view.me!.participantId;
   const people: Whom[] = view.participants
@@ -69,11 +71,16 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
     .map((p) => ({ key: p.id, name: p.id === me ? 'You' : p.name, picture: personPicture(p), ref: { participantId: p.id } }));
   const choices = [...(act?.mustAim ? people : [ENEMY]), ...names.map((name): Whom => ({ key: `name:${name}`, name, picture: ENEMY.picture, ref: { other: name } })), ...(act?.mustAim ? [ENEMY] : people)];
 
-  const answered = (mine: number, sent: Promise<{ step: Step }>, actionId: string) => {
+  const answered = (mine: number, sent: Promise<{ step: Step }>, actionId: string, starting = false) => {
     setBusy(true);
     setProblem(null);
-    sent.then((a) => { if (mine === turn.current) setCurrent({ actionId, step: a.step }); }, (e: unknown) => {
+    sent.then((a) => {
       if (mine !== turn.current) return;
+      held.current = actionId;
+      setCurrent({ actionId, step: a.step });
+    }, (e: unknown) => {
+      if (mine !== turn.current) return;
+      if (starting) setCurrent(undefined); // the dice on screen were for the choice before this one
       if (e instanceof ApiError && e.code === 'STALE_STEP') onClose(undefined, true);
       else setProblem(messageOf(e));
     }).finally(() => { if (mine === turn.current) setBusy(false); });
@@ -84,7 +91,7 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
       ...act!.request, targets: keys.flatMap((k) => known.find((c) => c.key === k)?.ref ?? []),
       options: { advantage: Number(adv) as -1 | 0 | 1, enabled: on },
     };
-    answered(++turn.current, say('action:start', { actionId, request }), actionId);
+    answered(++turn.current, say('action:start', { actionId, request }), actionId, true);
   }, [act, say]);
 
   const begun = useRef(false);
@@ -115,21 +122,21 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
     if (!whom.includes(key)) aim(key, [...choices, { key, name, picture: ENEMY.picture, ref: { other: name } }]);
   };
   const advance = (input: ActionInput) => {
-    if (!step || step.type === 'done') return;
+    if (!step || busy || step.type === 'done') return;
     setRolled(true);
     answered(++turn.current, say('action:advance', { actionId: current!.actionId, stepId: step.id, input }), current!.actionId);
   };
 
   const done = step?.type === 'done';
   const focus = current?.actionId.startsWith('focus-');
-  const close = () => onClose(done ? undefined : current?.actionId);
+  const close = () => onClose(done ? undefined : held.current);
   const chosen = whom.flatMap((k) => (k === ENEMY.key ? [] : choices.find((c) => c.key === k)?.name.replace(/^You$/, 'you') ?? []));
   const title = act?.name ?? (focus ? 'Keep your focus' : 'Your roll');
   const setting = act && !rolled && !done;
 
   return (
     <Screen title={title} narrow top
-      end={(!focus || done) && <IconButton label="Close" icon={<X size={24} aria-hidden />} onClick={close} />}
+      end={<IconButton label="Close" icon={<X size={24} aria-hidden />} onClick={close} />}
       foot={done ? (
         <div className="actions">
           {act?.request.type === 'use-item' && <Button grow icon={<HeartPulse size={20} aria-hidden />} onClick={() => { close(); onHp(); }}>Change HP</Button>}
@@ -179,6 +186,7 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
             <div className="play-roll-head">
               <div><h2>{step.title}</h2>{!!(rolled && chosen.length) && <p className="quiet">{act?.against ? 'Against' : 'On'} {spelled(chosen)}</p>}
                 {step.dc !== undefined && <p className="quiet">You need {step.dc} or more</p>}
+                {step.advantage && <p className="quiet">{helpOf(step)}</p>}
                 {!!step.multiplier && step.multiplier > 1 && <p className="quiet">The dice count ×{step.multiplier}</p>}</div>
               {(step.bonus !== 0 || step.parts.length > 0) && <NumberWithParts label="Bonus" bonus num={{ value: step.bonus, parts: step.parts }} />}
             </div>
@@ -201,6 +209,15 @@ export function ActionScreen({ doing, view, table, names, onName, onClose, onHp 
       {step?.type === 'done' && <Outcome summary={step.summary} whom={chosen} picture={act?.picture} />}
     </Screen>
   );
+}
+
+/** Who gives two dice, or why there is only one. */
+function helpOf({ advantage = [], dice }: RollStep) {
+  const from = (word: string, sign: 1 | -1) => {
+    const names = [...new Set(advantage.filter((p) => Number(p.value) * sign > 0).map((p) => p.label))];
+    return names.length ? [`${word} from ${spelled(names)}.`] : [];
+  };
+  return [...from('Advantage', 1), ...from('Disadvantage', -1), ...(dice[0]?.keep ? [] : ['Cancelled out.'])].join(' ');
 }
 
 /** `15. Say: "15 to hit."`: the number large, and the words to say larger than the rest. */

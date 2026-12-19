@@ -7,7 +7,7 @@ import {
   advanceAction, NotUsable, startAction, type ActionContext, type ActionRequest, type ActionState, type Light, type Mutation, type SessionState, type Step,
 } from '../../shared/engine/actions';
 import type { CharacterData } from '../../shared/engine/build';
-import { deriveSheet } from '../../shared/engine/derive';
+import { deriveSheet, lightLacks } from '../../shared/engine/derive';
 import type { ActiveEffect, sessionMessages, SessionSummary, SessionView } from '../../shared/protocol';
 import { loadCharacter } from '../characters';
 import { contentLookup } from '../content';
@@ -363,6 +363,8 @@ export function createSessions({ db, now, isConnected }: Deps) {
     if (!content) throw notFound('Item');
     if (!content.item?.light) throw new NotUsable(`${content.name} gives no light.`);
     if (item.broken) throw new NotUsable(`${content.name} is broken.`);
+    const lacks = lightLacks(me.character, content, c.table.lookup);
+    if (lacks) throw new NotUsable(`${content.name} needs this in your pack: ${lacks}.`);
     c.useUp(me.id, itemId, 1);
     const light: Light = { id: randomUUID(), itemId, label: content.name, endsAt: new Date(now() + content.item.light.minutes * 60_000).toISOString() };
     c.setState(me.id, { lights: [...burning, light] });
@@ -449,11 +451,14 @@ export function createSessions({ db, now, isConnected }: Deps) {
     });
     const mine = pending.filter((p) => p.participantId === me.id);
     const open = mine.find((p) => !p.state.due) ?? mine[0];
+    const due = mine.filter((p) => p.state.due)
+      .map(({ state: { actionId, action } }) => ({ actionId, step: action.step, spellId: spellIn(action.request.subject) }));
     return {
       participantId: me.id, character: me.character, sheet: sheetOf(table, me), state: me.state,
       effects: effects.filter((row) => row.targetId === me.id).map(shown),
       casting: effects.filter((row) => row.casterId === me.id).map(shown),
       ...(open && { pending: { actionId: open.state.actionId, step: open.state.action.step } }),
+      ...(due.length > 0 && { due }),
     };
   }
 

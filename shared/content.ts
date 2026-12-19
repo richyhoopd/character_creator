@@ -9,6 +9,9 @@ export const LIST_OR_SWITCH_KEYS: ReadonlySet<string> = new Set([
   'spellcasting.allowAllItems', 'spellcasting.classes', 'spellcasting.itemAbility',
 ]);
 
+/** The text of an imported entry in the hosted copy: the book says more than the fields do. */
+export const SEE_BOOK = 'See your book for this one.';
+
 // ---- Types ----
 
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';

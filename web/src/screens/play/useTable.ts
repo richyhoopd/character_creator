@@ -7,6 +7,8 @@ export type Told = Notice & { key: number };
 export type Say = <M extends SessionMessage>(message: M, input: SessionInput<M>) => Promise<SessionAnswers[M]>;
 
 const unanswered = (e: unknown) => e instanceof ApiError && e.code === 'OFFLINE';
+/** Trouble of the moment: the seat is still there, so ask again. */
+const passing = (e: unknown) => e instanceof ApiError && ['INTERNAL', 'TOO_MANY_ATTEMPTS'].includes(e.code);
 let told = 0;
 
 /**
@@ -26,9 +28,17 @@ export function useTable(code: string, heroId: string | undefined) {
     const s = tableSocket();
     socket.current = s;
     let over = false;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const later = (again: () => void) => {
+      clearTimeout(timer);
+      timer = setTimeout(again, Math.min(1000 * 2 ** tries++, 5000));
+    };
     const seated = () => {
       if (over || !s.connected) return;
+      tries = 0;
       ready.current = true;
+      setRefused(null);
       setOnline(true);
       for (const go of waiting.current.splice(0)) go();
     };
@@ -36,12 +46,14 @@ export function useTable(code: string, heroId: string | undefined) {
       if (!heroId) { seated(); return; }
       send(s, 'session:join', { code, characterId: heroId }).then(seated, (e: unknown) => {
         if (over) return;
-        if (!unanswered(e)) setRefused(e instanceof ApiError ? e : new ApiError(0, 'ERROR', messageOf(e)));
+        if (passing(e)) { if (s.connected) later(sit); }
+        else if (!unanswered(e)) setRefused(e instanceof ApiError ? e : new ApiError(0, 'ERROR', messageOf(e)));
         else if (s.connected) sit(); // no answer, but the line is open
       });
     };
     s.on('connect', sit);
     s.on('disconnect', (why) => {
+      clearTimeout(timer);
       ready.current = false;
       setOnline(false);
       // socket.io comes back by itself, except when the server hung up.
@@ -49,15 +61,20 @@ export function useTable(code: string, heroId: string | undefined) {
     });
     s.on('connect_error', (e) => {
       if (e.message === 'NOT_SIGNED_IN') setRefused(new ApiError(401, 'NOT_SIGNED_IN', 'Sign in again to come back to the table'));
+      else if (!s.active) later(() => s.connect()); // socket.io does not try again after the server said no
     });
-    s.on('session:view', (v) => { if (v.session.code === code) setView(v); });
+    s.on('session:view', (v) => {
+      // A host who also plays gets the view of the host first, without their hero. The one with the hero follows.
+      if (v.session.code === code && (!heroId || v.me || v.session.status === 'ended')) setView(v);
+    });
     s.on('notice', (n) => setNotices((all) => [...all, { ...n, key: ++told }]));
     s.connect();
     // A phone that was asleep should not wait for the next try.
-    const wake = () => { if (document.visibilityState === 'visible' && !s.connected) s.connect(); };
+    const wake = () => { if (document.visibilityState === 'visible' && !s.connected) { clearTimeout(timer); s.connect(); } };
     document.addEventListener('visibilitychange', wake);
     return () => {
       over = true;
+      clearTimeout(timer);
       ready.current = false;
       document.removeEventListener('visibilitychange', wake);
       s.removeAllListeners();

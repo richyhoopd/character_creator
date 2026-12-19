@@ -1,4 +1,4 @@
-import type { Content, Grant } from '../../../shared/content';
+import { SEE_BOOK, type Content, type Grant } from '../../../shared/content';
 import type { FieldProblem } from './problems';
 import type { Block, Draft } from '../library/merge';
 import { diceProblem } from './values';
@@ -92,7 +92,8 @@ export function startDraft(kind = 'talent'): Draft {
   return { name: '', kind, text: '', tags: [], ...(always && { [always]: startBlock(always, kind) }) };
 }
 
-export const draftOf = ({ id: _, source: __, ...draft }: Content): Draft => draft;
+/** Our notice that the book knows more is not something the player wrote, so a copy starts without it. */
+export const draftOf = ({ id: _, source: __, ...draft }: Content): Draft => ({ ...draft, text: draft.text === SEE_BOOK ? '' : draft.text });
 
 // ---- Before it is sent ----
 

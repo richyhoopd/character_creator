@@ -3,9 +3,11 @@ import type { FastifyInstance } from 'fastify';
 import { Server, type Socket } from 'socket.io';
 import type { z } from 'zod';
 import { sessionMessages, type Account, type ClientEvents, type ServerEvents, type SessionAnswers, type SessionMessage } from '../../shared/protocol';
+import { Attempts, tooMany } from '../attempts';
 import { accountFrom } from '../auth';
 import type { Db } from '../db/client';
 import { ApiError, refusalFor } from '../errors';
+import { addressOf } from '../proxy';
 import type { Delivery } from './changes';
 import { createSessions, type Caller, type Result, type Seat } from './service';
 
@@ -16,6 +18,7 @@ type Handlers = { [M in SessionMessage]: (phone: Phone, input: z.output<(typeof 
 
 /** A phone that goes to sleep is noticed within about twice this time. */
 const PING_MS = 5000;
+const CODES_MS = 10 * 60_000;
 
 const personRoom = (participantId: string) => `participant:${participantId}`;
 const tableRoom = (sessionId: string) => `session:${sessionId}`;
@@ -23,7 +26,7 @@ const tableRoom = (sessionId: string) => `session:${sessionId}`;
 const hostRoom = (sessionId: string) => `host:${sessionId}`;
 
 /** Returns what to call when a session was changed from somewhere else. */
-export function attachSockets(app: FastifyInstance, db: Db, now: () => number, clockMs: number): (sessionId: string) => void {
+export function attachSockets(app: FastifyInstance, db: Db, now: () => number, clockMs: number, behindProxy: boolean): (sessionId: string) => void {
   const io = new Server<ClientEvents, ServerEvents, Record<string, never>, Data>(app.server, {
     serveClient: false, maxHttpBufferSize: 64 * 1024, pingInterval: PING_MS, pingTimeout: PING_MS,
   });
@@ -123,12 +126,37 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number, c
     'light:toggle': (phone, input) => sessions.toggleLight(seatOf(phone), input),
   };
 
+  const codesByAccount = new Attempts(now, 10, CODES_MS);
+  const codesByAddress = new Attempts(now, 30, CODES_MS);
+
+  /** Runs what needs a session code. Wrong codes count against the account and the address, so nobody finds one by trying. */
+  async function guarded<T>(phone: Phone, run: () => Promise<T>): Promise<T> {
+    const address = addressOf(behindProxy, phone.handshake.headers, phone.handshake.address);
+    const counted: [Attempts, string][] = [[codesByAccount, phone.data.account.id], ...(address ? [[codesByAddress, address] as [Attempts, string]] : [])];
+    const refund = (those: [Attempts, string][]) => { for (const [attempts, key] of those) attempts.refund(key); };
+    for (const [i, [attempts, key]] of counted.entries()) {
+      const wait = attempts.start(key);
+      if (wait === undefined) continue;
+      refund(counted.slice(0, i));
+      throw tooMany('Too many wrong codes', wait);
+    }
+    try {
+      const result = await run();
+      refund(counted);
+      return result;
+    } catch (error) {
+      if (!(error instanceof ApiError && (error.status === 404 || error.status === 403))) refund(counted);
+      throw error;
+    }
+  }
+
   async function handle<M extends SessionMessage>(phone: Phone, message: M, args: unknown[]) {
     const last = args.at(-1);
     const answer = typeof last === 'function' ? (last as (ack: object) => void) : () => {};
     try {
       const input = sessionMessages[message].parse(args[0]) as z.output<(typeof sessionMessages)[M]>;
-      const result = await handlers[message](phone, input);
+      const run = () => handlers[message](phone, input);
+      const result = await ('code' in input && input.code ? guarded(phone, run) : run());
       // In this order: whoever has the answer or the new view has already heard about it.
       deliver(result.notices);
       answer({ ok: true, ...result.answer });

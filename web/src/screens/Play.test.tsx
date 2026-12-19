@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ActionRequest, RollStep, Step } from '../../../shared/engine/actions/types';
 import { deriveSheet } from '../../../shared/engine/derive';
 import type { Notice, SessionView } from '../../../shared/protocol';
 import { App } from '../App';
 import { lookupOver } from '../library/lookup';
 import { ASH, LIBRARY } from '../test/heroes';
-import { fakeServer } from '../test/server';
+import { entry, fakeServer } from '../test/server';
 
 type Answer = { ok: true; step?: Step } | { ok: false; error: { code: string; message: string } };
 type Sent = { message: string; input: Record<string, unknown> };
@@ -52,8 +52,8 @@ const table = (over: Partial<SessionView> = {}): SessionView => ({
   participants: [{ id: 'p1', name: 'Ash', hasPhone: true, connected: true, status: 'up' }, { id: 'p2', name: 'Wren', hasPhone: true, connected: true, status: 'up' }], ...over,
 });
 const tell = (view: SessionView) => act(() => hear('session:view', view));
-const sit = async (view: SessionView, path = '#/table/ABCD?hero=ash') => {
-  fakeServer({ content: LIBRARY, characters: { ash: ASH } });
+const sit = async (view: SessionView, path = '#/table/ABCD?hero=ash', content = LIBRARY) => {
+  fakeServer({ content, characters: { ash: ASH } });
   location.hash = path;
   render(<App />);
   await waitFor(() => expect(line.listeners.has('session:view')).toBe(true));
@@ -68,6 +68,7 @@ beforeEach(() => {
   line.connected = false;
   line.reply = () => ({ ok: true });
 });
+afterEach(() => { vi.useRealTimers(); });
 
 it('plays an attack from the dice to what happened, with the help chosen', async () => {
   line.reply = ({ message, input }) => {
@@ -144,4 +145,86 @@ it('somebody who only runs the game sees the table and ends it with its code', a
   await tap('End the session');
   await tap('End it');
   expect(sentAs('session:end')).toEqual([{ code: 'ABCD' }]);
+});
+
+it('a focus check waits at the top of the game: it opens, closes and opens again, and the rest still works', async () => {
+  const focus = { actionId: 'focus-p1-0a1b2c3d', step: { ...d20(2), title: 'Keep focus on Hush', advantage: [{ label: 'Lucky charm', op: 'add' as const, value: 1 }] }, spellId: 'hush' };
+  line.reply = ({ message }) => (message === 'turn:end' ? { ok: false, error: { code: 'FOCUS_DUE', message: 'Roll to keep focus before you end your turn' } } : { ok: true });
+  // What a phone gets after it is opened again: the main screen, not the check.
+  await sit(table({ me: me({ pending: focus, due: [focus] }) }));
+  await tap(/^HP 6/);
+  expect(await screen.findByRole('heading', { name: 'Hit points' })).toBeVisible();
+  await tap('Close');
+  await tap('End my turn');
+  expect(await screen.findByText(/Roll to keep focus/)).toBeVisible();
+  await tap(/^Keep focus on/);
+  expect(await screen.findByText('Advantage from Lucky charm.')).toBeVisible();
+  await tap('Close');
+  await tap(/^Keep focus on/);
+  await type('1', '4', 'Next', '9');
+  expect(sentAs('action:advance')).toEqual([{ actionId: focus.actionId, stepId: 'hit', input: { dice: [14, 9] } }]);
+});
+
+it('takes the dice away when the server refuses another target, also after closing', async () => {
+  await sit(table());
+  line.reply = ({ message, input }) => (message !== 'action:start' ? { ok: true }
+    : (input.request as ActionRequest).targets.length ? { ok: false, error: { code: 'NOT_USABLE', message: 'Wren cannot be chosen' } } : { ok: true, step: d20() });
+  await tap(/^Old club/);
+  expect(await screen.findByRole('heading', { name: 'Roll to hit' })).toBeVisible();
+  const [first] = sentAs('action:start');
+  await tap('Wren');
+  expect(await screen.findByText('Wren cannot be chosen')).toBeVisible();
+  expect(screen.queryByRole('heading', { name: 'Roll to hit' })).toBeNull();
+  // The server still holds the first one. It must not come back as a roll without a name.
+  await tell(table({ me: me({ pending: { actionId: first!.actionId as string, step: d20() } }) }));
+  await tap('Close');
+  expect(await screen.findByRole('button', { name: 'End my turn' })).toBeVisible();
+  expect(sentAs('action:advance')).toEqual([]);
+});
+
+it('a host who also plays keeps their dice through a reconnect, and still sees the end', async () => {
+  line.reply = ({ message }) => (message === 'action:start' ? { ok: true, step: d20() } : { ok: true });
+  await sit(table(), '#/table/ABCD?hero=ash&host=1');
+  await tap(/^Old club/);
+  await screen.findByRole('heading', { name: 'Roll to hit' });
+  await tap('1');
+  await tap('4');
+  act(() => { line.connected = false; hear('disconnect', 'transport close'); });
+  await act(async () => { line.connected = true; hear('connect'); });
+  await tell(table({ me: undefined }));
+  expect(screen.getByRole('textbox', { name: 'd20' })).toHaveValue('14');
+  await tell(table({ me: undefined, session: { id: 's', code: 'ABCD', status: 'ended' } }));
+  expect(await screen.findByRole('heading', { name: 'The session is over' })).toBeVisible();
+});
+
+it('keeps trying to come back after a refused connection and a server error, and stops at a real refusal', async () => {
+  await sit(table());
+  vi.useFakeTimers();
+  const refuse = (code: string) => { line.reply = () => ({ ok: false, error: { code, message: 'No.' } }); };
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  refuse('INTERNAL');
+  act(() => { line.connected = false; hear('disconnect', 'transport close'); hear('connect_error', new Error('INTERNAL')); });
+  await pass(1000);
+  expect(sentAs('session:join')).toHaveLength(2);
+  expect(screen.getByText(/No connection/)).toBeVisible();
+  expect(screen.queryByText('You are not at this table')).toBeNull();
+  refuse('FORBIDDEN');
+  await pass(2000);
+  expect(screen.getByText('You are not at this table')).toBeVisible();
+  await pass(20_000);
+  expect(sentAs('session:join')).toHaveLength(3);
+});
+
+it('says why oil cannot be lit without a lantern', async () => {
+  const thing = { costCp: 0, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [] };
+  const content = [...LIBRARY, entry('t:lamp', 'Lantern', { kind: 'gear', item: thing }),
+    entry('t:oil', 'Oil', { kind: 'gear', item: { ...thing, light: { minutes: 60, near: 1, needs: 't:lamp' } } })];
+  const own = (id: string, broken = false) => ({ id, contentId: id, mods: [], quantity: 1, grip: null, broken, stashed: false });
+  const withPack = (...inventory: ReturnType<typeof own>[]) => table({ me: me({ character: { ...ASH, inventory } }) });
+  await sit(withPack(own('t:oil'), own('t:lamp', true)), undefined, content);
+  expect(await screen.findByText('You need this in your pack: Lantern')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Oil/ })).toBeNull();
+  await tell(withPack(own('t:oil'), own('t:lamp')));
+  await tap(/^Oil/);
+  expect(sentAs('light:toggle')).toMatchObject([{ itemId: 't:oil' }]);
 });

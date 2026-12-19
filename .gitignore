@@ -2,6 +2,9 @@
 /node_modules
 /vendor/
 
+# stripped content for the hosted copy: uploaded, never committed
+/hosted-content.json
+
 # environment
 .env
 .env.*

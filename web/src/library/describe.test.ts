@@ -1,7 +1,8 @@
 import type { Content } from '../../../shared/content';
+import { SEE_BOOK } from '../../../shared/content';
 import { importedEntries } from '../../../scripts/pictures/check';
 import { entry } from '../test/server';
-import { describe as say } from './describe';
+import { describe as say, explain } from './describe';
 import { lookupOver } from './lookup';
 
 const blank = (importedEntries() as Content[]).map((c) => ({ ...c, text: '' }));
@@ -30,6 +31,14 @@ describe('describe', () => {
     expect(say(weapon({ twoHanded: 'd12' }), none)).toMatch(/^Hits for d12, in two hands\./);
   });
 
+  it('keeps the numbers, the notice and the words of a player together', () => {
+    const blade = weapon({ oneHanded: 'd8' });
+    const numbers = say(blade, none);
+    expect(explain(blade, none)).toBe(numbers);
+    expect(explain({ ...blade, text: 'Mine.' }, none)).toBe('Mine.');
+    expect(explain({ ...blade, text: `${SEE_BOOK}\n\nMine.` }, none)).toBe(`${numbers} ${SEE_BOOK}\n\nMine.`);
+  });
+
   it('tells what a spell does, to whom and for how long', () => {
     const spell = entry('x:2', 'Spark', { kind: 'spell', spell: { tier: 2, lists: ['wizard'], range: 'far', duration: { type: 'focus' }, target: 'one', formula: '1d6', outcome: 'damage' } as Content['spell'] });
     expect(say(spell, none)).toBe('Deals 1d6 damage to one target far away. It lasts as long as the caster keeps focus. A tier 2 wizard spell.');
@@ -44,7 +53,7 @@ describe('describe', () => {
     ['talent', 'Destined', 'A bonus to ability checks, attack rolls, spellcasting checks, damage and spell damage, but only at certain times. Comes with the Seer class.'],
     ['talent', 'Upgrade Destined Die', 'A bigger destined die. Rolled as a talent by the Seer.'],
     ['talent', 'Backstab', 'Extra damage dice that grow with level, but only at certain times. Comes with the Thief class.'],
-    ['talent', 'Thievery', 'Advantage on some ability checks. Comes with the Thief class.'],
+    ['talent', 'Thievery', 'Advantage on ability checks, but only at certain times. Comes with the Thief class.'],
     ['talent', 'Necrotic Reap', 'A special ability. The app changes no numbers for it, so agree with the game master on how it works. Comes with the Grave Warden class.'],
     ['talent', 'Extra Die on Elixir Use', 'It does what its name says. The app does not count it, so remember it when you play. Rolled as a talent by the Plague Doctor.'],
     ['talent', 'Petrifying Gaze', 'It has a limited number of uses before a rest. Comes with the Basilisk Warrior class.'],

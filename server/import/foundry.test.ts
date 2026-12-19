@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, Grant } from '../../shared/content';
 import { validateContent } from '../../shared/content';
+import { equip } from '../../shared/engine/derive';
 import { evaluate } from '../../shared/engine/effects';
+import { character, lookupOf, owned } from '../../shared/engine/test-content';
 import { mapDocuments, type FoundryDoc } from './foundry';
 import { readPacks, VENDOR_DIR } from './run';
 import { SPELL_TARGETS, UNCLEAR_SPELL_TARGETS } from './spell-targets';
@@ -178,6 +180,13 @@ describe('items', () => {
     expect(named('Shield', 'armor').item!.armor).toEqual({ base: null, modifier: 2, shield: true });
   });
 
+  it('Round Shield: takes a hand like the plain Shield, though the source does not mark it', () => {
+    const [round, sword] = [named('Round Shield', 'armor'), named('Greatsword', 'weapon')];
+    expect(round.item!.armor).toEqual(named('Shield', 'armor').item!.armor);
+    const hero = character({ inventory: [owned(round.id), owned(sword.id, { grip: 'two' })] });
+    expect(equip(hero, round.id, 'worn', lookupOf(everything))).toEqual({ ok: false, mustRemove: [sword.id] });
+  });
+
   it('Arrows: 20 in a slot, and the bows use them', () => {
     const arrows = everything.filter((c) => c.name === 'Arrows'); // one in gear, one in magic items
     expect(arrows).toHaveLength(2);
@@ -308,6 +317,10 @@ describe('effects', () => {
     const situations = core.contents.flatMap((c) => c.effects ?? []).filter((e) => e.when);
     expect(situations.length).toBeGreaterThan(0);
     for (const c of core.contents) for (const e of c.effects ?? []) expect(e.when).not.toBe('');
+  });
+
+  it('Thievery gives advantage only on the tasks its text lists, which the player switches on', () => {
+    expect(named('Thievery').effects).toEqual([{ key: 'roll.stat.advantage.all', op: 'add', value: 1, when: expect.stringContaining('Climbing') }]);
   });
 
   it('a player choice is {choice} with what to choose', () => {

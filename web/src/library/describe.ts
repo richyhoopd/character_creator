@@ -1,5 +1,6 @@
 // What an entry does, told to someone who has never played, from its numbers and links alone. The rules text is never read.
 import type { Content, Duration, Effect, Grant, ItemBlock, SpellBlock } from '../../../shared/content';
+import { SEE_BOOK } from '../../../shared/content';
 import type { Lookup } from '../../../shared/engine/build';
 import { BLOCKS } from './merge';
 import {
@@ -441,9 +442,17 @@ class Writer {
 }
 
 /**
- * A few plain sentences about what an entry does. Never empty, and never from `c.text`. `owned`: a hero has it or is
- * offered it, so who else hands it out is left out.
+ * A few plain sentences about what an entry does. Never empty, and never from `c.text`, except that the book knows more.
+ * `owned`: a hero has it or is offered it, so who else hands it out is left out.
  */
 export function describe(c: Content, lookup: Lookup, owned = false): string {
-  return new Writer(c, lookup, owned).write();
+  const said = new Writer(c, lookup, owned).write();
+  return c.text.includes(SEE_BOOK) ? `${said} ${SEE_BOOK}` : said;
+}
+
+/** What an opened entry says: its text, or else its description. Both when the text leaves the rules to the book. */
+export function explain(c: Content, lookup: Lookup, owned = false): string {
+  if (!c.text.includes(SEE_BOOK)) return c.text || describe(c, lookup, owned);
+  // A copy made by a player can have words of its own around the notice.
+  return [describe(c, lookup, owned), ...c.text.split(SEE_BOOK).map((t) => t.trim()).filter(Boolean)].join('\n\n');
 }

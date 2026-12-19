@@ -2,7 +2,7 @@ import { CirclePlus, Pencil, Copy, Gift, Sparkles, SlidersHorizontal, Trash2, Us
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ContentEntry } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
-import { describe } from '../library/describe';
+import { explain } from '../library/describe';
 import { BLOCKS } from '../library/merge';
 import { forgetSaved, wasSaved } from '../library/saved';
 import { search } from '../library/search';
@@ -255,7 +255,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
       )}
       {givable && <div className="actions"><Button look={saved ? 'main' : 'plain'} icon={<Gift size={20} aria-hidden />} onClick={() => setSheet({ give: undefined })}>Give to a hero</Button></div>}
       {archived && <Notice>This is no longer in the library. Characters that have it keep it.</Notice>}
-      {c.text ? <div className="prose">{c.text}</div> : <p className="prose">{describe(c, library.lookup)}</p>}
+      <div className="prose">{explain(c, library.lookup)}</div>
       {language && <p>Offered as a {language} language.</p>}
       {blocks.map(({ b, lines }) => (
         <section key={b} className="group"><h2>{BLOCK[b].title}</h2><Lines lines={lines} link={(ref) => to(['library', ref], { ...wanted, from: id })} /></section>

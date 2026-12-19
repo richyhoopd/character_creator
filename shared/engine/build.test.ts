@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Content, Grant } from '../content';
 import { resolveCharacter, tooMuch, type CharacterData, type Lookup } from './build';
 import { deriveSheet } from './derive';
+import { fillIn } from './actions/test-play';
 import { character, entry, loadVendorContent, lookupOf, owned } from './test-content';
 
 const vendor = loadVendorContent();
@@ -11,22 +12,6 @@ const WIZARD = 'shadowdark:035nuVkU9q2wtMPs';
 const WARLOCK = 'shadowdark:waXnHdAHSHSo0dQI';
 const HUMAN = 'shadowdark:w3gbUH2DOBxfZPHO';
 const ELF = 'shadowdark:mpqXJtii4nj4ukKk';
-
-/** Answers every open choice with its first options, the way a player tapping through would. */
-function fillIn(start: CharacterData, from: Lookup): CharacterData {
-  let c = start;
-  for (let step = 0; step < 200; step++) {
-    const p = resolveCharacter(c, from).pending[0];
-    if (!p) return c;
-    if (p.kind === 'hp') { c = { ...c, hpGains: [...c.hpGains, 1] }; continue; }
-    const picked = p.kind === 'distribute'
-      ? p.options.flatMap((o) => Array<string>(p.max!).fill(o)).slice(0, p.count)
-      : p.options.slice(0, p.count);
-    expect(picked, p.path).toHaveLength(p.count);
-    c = { ...c, choices: { ...c.choices, [p.path]: picked } };
-  }
-  throw new Error(`Still pending after 200 steps: ${JSON.stringify(resolveCharacter(c, from).pending)}`);
-}
 
 const classes = vendor.filter((c) => c.kind === 'class' && !c.tags.includes('level-0'));
 const ancestries = vendor.filter((c) => c.kind === 'ancestry');

@@ -8,10 +8,10 @@ import { characterRoutes } from './routes/characters';
 import { contentRoutes } from './routes/content';
 import { attachSockets } from './session/socket';
 
-/** `now` and `clockMs` (how often to look for what has run out) are there for the tests. */
-export type Deps = { db: Db; now?: () => number; clockMs?: number };
+/** `now` and `clockMs` (how often to look for what has run out) are there for the tests. `behindProxy`: see `BEHIND_PROXY`. */
+export type Deps = { db: Db; now?: () => number; clockMs?: number; behindProxy?: boolean };
 
-export async function buildApp({ db, now = Date.now, clockMs = 10_000 }: Deps): Promise<FastifyInstance> {
+export async function buildApp({ db, now = Date.now, clockMs = 10_000, behindProxy = false }: Deps): Promise<FastifyInstance> {
   const app = Fastify();
   handleErrors(app);
   app.decorateRequest('account', null);
@@ -25,8 +25,8 @@ export async function buildApp({ db, now = Date.now, clockMs = 10_000 }: Deps): 
     }
   });
 
-  const changed = attachSockets(app, db, now, clockMs);
-  authRoutes(app, db, now);
+  const changed = attachSockets(app, db, now, clockMs, behindProxy);
+  authRoutes(app, db, now, behindProxy);
   // Everything registered in here needs a sign-in.
   await app.register(async (signedIn) => {
     signedIn.addHook('onRequest', async (req) => {
