@@ -1,0 +1,92 @@
+// Effect evaluation. Reads effects by key; never looks at what kind of content they came from.
+import type { AppliedEffect, Dice, Part, RollData } from '../content';
+import { evalFormula, FormulaError, parseDice } from './formula';
+
+export type EvalContext = {
+  /** Selectors of the item being rolled with: its properties, base weapon or armor, name slug. 'all' is always on. */
+  selectors?: string[];
+  /** Situations the player switched on: an effect's `situationId`, or its `when` text if it has none. */
+  enabled?: string[];
+  /** The owned item being rolled with. Effects of scope 'this' apply only to the item they sit on. */
+  itemId?: string;
+  data: RollData;
+};
+
+/** Keys that also collect another key family. `roll.attack.bonus.*` covers melee and ranged alike. */
+const ALSO_COLLECTS: Record<string, string[]> = {
+  'roll.melee.bonus': ['roll.attack.bonus'],
+  'roll.ranged.bonus': ['roll.attack.bonus'],
+};
+
+function matchingKeys(key: string, selectors: string[]): Set<string> {
+  const suffixes = ['all', ...selectors];
+  const keys = new Set([key]);
+  for (const base of [key, ...(ALSO_COLLECTS[key] ?? [])]) {
+    for (const s of suffixes) keys.add(`${base}.${s}`);
+  }
+  return keys;
+}
+
+function applies(e: AppliedEffect, ctx: EvalContext): boolean {
+  if (e.scope === 'this' && (e.itemId === undefined || e.itemId !== ctx.itemId)) return false;
+  if (e.when !== undefined && !(ctx.enabled ?? []).includes(e.situationId ?? e.when)) return false;
+  return true;
+}
+
+type Resolved = { bonus: number; dice: Dice[]; shown: number | string };
+
+function resolve(e: AppliedEffect, data: RollData): Resolved | null {
+  if (typeof e.value === 'boolean') return null;
+  if (typeof e.value === 'number') return { bonus: e.value, dice: [], shown: e.value };
+  const text = evalFormula(e.value, data);
+  return { ...parseDice(text), shown: text };
+}
+
+function numeric(e: AppliedEffect, data: RollData): Resolved | null {
+  const r = resolve(e, data);
+  if (r && r.dice.length) throw new FormulaError(`${e.label}: dice only work with add, not ${e.op}`);
+  return r;
+}
+
+/**
+ * Value of a key: adds, then multiplies, then the last override, then downgrades cap it.
+ * Added dice go to `dice` and leave `value` alone. Throws FormulaError when an effect's formula is bad.
+ */
+export function evaluate(
+  key: string,
+  base: number,
+  effects: AppliedEffect[],
+  ctx: EvalContext,
+): { value: number; dice: Dice[]; parts: Part[] } {
+  const keys = matchingKeys(key, ctx.selectors ?? []);
+  const live = effects.filter((e) => keys.has(e.key) && applies(e, ctx));
+  const parts: Part[] = [];
+  const dice: Dice[] = [];
+  let value = base;
+
+  const each = (op: AppliedEffect['op'], fn: (r: Resolved) => void) => {
+    for (const e of live) {
+      if (e.op !== op) continue;
+      const r = op === 'add' ? resolve(e, ctx.data) : numeric(e, ctx.data);
+      if (!r) continue;
+      fn(r);
+      parts.push({ label: e.label, op, value: r.shown });
+    }
+  };
+
+  each('add', (r) => { value += r.bonus; dice.push(...r.dice); });
+  each('multiply', (r) => { value *= r.bonus; });
+  each('override', (r) => { value = r.bonus; });
+  each('downgrade', (r) => { value = Math.min(value, r.bonus); });
+  return { value, dice, parts };
+}
+
+/** Values of a key that holds a list or a switch (languages, allowAllItems), each once. Numbers are not collected. */
+export function collect(key: string, effects: AppliedEffect[]): (string | boolean)[] {
+  const out: (string | boolean)[] = [];
+  for (const e of effects) {
+    if (e.key !== key || e.op === 'downgrade' || typeof e.value === 'number') continue;
+    if (!out.includes(e.value)) out.push(e.value);
+  }
+  return out;
+}
