@@ -32,7 +32,7 @@ function indexOf(lookup: Lookup): Index {
 // ---- Small words ----
 
 const DIE = /^-?\d*d\d+$/;
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const lower = (s: string) => (s.startsWith('Armor Class') ? s : s.charAt(0).toLowerCase() + s.slice(1));
 const list = (words: string[], few = 4, more = 'more') => (words.length > few + 1 ? `${words.slice(0, few).join(', ')} and ${words.length - few} ${more}` : either(words, 'and'));
 const an = (word: string) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 const namesOf = (cs: Content[]) => [...new Set(cs.map((c) => c.name))];
@@ -44,27 +44,39 @@ const roll = (formula: string) => (DIE.test(formula) ? formula : undefined);
 /** 'Fire Bolt (Str)' → 'Fire Bolt'. */
 const bare = (name: string) => name.replace(/^(condition|effect|spell effect|talent)s?:\s*/i, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/!$/, '').trim();
 
+const UNCOUNTED = 'The app changes no numbers for it, so remember it when you play';
+
 // ---- Effects ----
+
+/** From d4 to d12 there are four sizes, so this many always reaches the top. */
+const TO_THE_TOP = 4;
 
 function oneEffect(e: Effect, name: (id: string) => string): string {
   const formula = String(e.value);
+  // The label of `when` is an internal name, so only the fact that there is a condition is told.
+  const end = e.when ? ', but only at certain times' : '';
   const ability = /@abilities\.(\w+)\.mod/.exec(formula)?.[1] as keyof typeof ABILITY | undefined;
-  return describeEffect(e, name)
-    .replace('an amount worked out from the character', ability && ABILITY[ability] ? `the ${ABILITY[ability]} modifier` : 'an amount that depends on the character')
-    .replace(/^Adds an amount that grows with level to (.*)$/, 'A bonus to $1 that grows with level')
+  return describeEffect({ ...e, when: undefined }, name)
+    .replace(/^Adds an amount worked out from the character to (.*)$/, ability && ABILITY[ability] ? `Adds the ${ABILITY[ability]} modifier to $1${/^max\(.*, ?0\)$/.test(formula) ? ', when it is positive' : ''}` : 'A bonus to $1')
+    .replace('an amount worked out from the character', 'an amount that depends on the character')
+    .replace(/^Adds an amount that grows with level to (.*)$/, 'A bonus to $1 that grows with level').replace('Extra damage dice, an amount that grows', 'Extra damage dice that grow')
+    .replace(/^\+\d+ to (\w+) die$/, 'A bigger $1 die')
+    .replace(/^Advantage on ability checks$/, e.when ? '$&' : 'Advantage on some ability checks')
     .replace('spellcasting bonus', 'spellcasting checks').replace('ability check bonus', 'ability checks').replace('attack bonus', 'attack rolls')
     .replace(/a (weapon|spell) of the player’s choice/, 'one $1 the player picks').replace('an armor of the player’s choice', 'one kind of armor the player picks').replace('an ability of the player’s choice', 'one ability the player picks')
+    .replace(/Damage die (\d+) steps bigger/, (said, steps) => (Number(steps) >= TO_THE_TOP ? 'The damage die becomes d12, the largest,' : said))
     .replace(/Damage die 1 step bigger/, 'The damage die is one size bigger').replace(/Damage die (\d+) steps bigger/, 'The damage die is $1 sizes bigger')
     .replace(/Critical hit on 20 or higher/, 'Critical hit on 20').replace(/Critical (hit|failure) on (\d+) or/, 'A critical $1 happens on $2 or')
-    .replace(/, only with “(.*)”$/, ', only when “$1” applies')
-    .replace('Hit point rolls', 'hit point rolls').replace(/^A special change/, 'A special change to how the character works');
+    .replace('Hit point rolls', 'hit point rolls').replace(/^A special change/, 'A special change to how the character works') + end;
 }
 
 /** "+1 to attack rolls and damage with this item": the same bonus to two things is said once. */
 function effectsOf(effects: Effect[], name: (id: string) => string): string[] {
   const groups: { start: string; what: string[]; end: string }[] = [];
-  for (const said of effects.map((e) => oneEffect(e, name))) {
-    const cut = /^(.*? (?:to|on) )(.*?)((?: with .*| that grows with level|, only.*)?)$/.exec(said);
+  // A number that only feeds another effect of the same entry is part of that effect.
+  const told = effects.filter((e) => !effects.some((other) => other !== e && String(other.value).includes(`@${e.key}`)));
+  for (const said of told.map((e) => oneEffect(e, name))) {
+    const cut = /^(.*? (?:to|on) )(.*?)((?: with .*?)?(?: that grows with level)?(?:, .*)?)$/.exec(said);
     const [start, what, end] = cut ? [cut[1]!, cut[2]!, cut[3]!] : [said, '', ''];
     const same = groups.find((g) => g.start === start && g.end === end);
     if (!same) groups.push({ start, what: [what], end });
@@ -94,7 +106,7 @@ const onWhom = ({ target, range }: SpellBlock) =>
 
 // ---- Items ----
 
-const WEAPON_RANGE: Record<string, string> = { close: 'someone right beside you', near: 'someone a few steps away', far: 'someone far away' };
+const WEAPON_RANGE: Record<string, string> = { close: 'someone up close', near: 'someone a few steps away', far: 'someone far away' };
 
 /** What the rules mean by each property, in our own words: an entry holds only its name. */
 const PROPERTY: Record<string, string> = {
@@ -102,20 +114,23 @@ const PROPERTY: Record<string, string> = {
   'disadvantage/stealth': 'Sneaking is harder while wearing it; roll twice and keep the worse', 'disadvantage/swim': 'Swimming is harder while wearing it; roll twice and keep the worse',
   finesse: 'Attack with Strength or Dexterity, whichever is better', lash: 'Can strike someone a few steps away without leaving the hand', loading: 'Reloading takes the time you would use to move',
   'no swim': 'Nobody can swim while wearing it', 'occupies one hand': 'Keeps one hand busy', returning: 'Comes back to the hand after a throw that misses',
-  shield: 'Protects the one who holds it', shuriken: 'Can be spread on the ground to hurt and slow whoever steps there', sundering: 'Can be destroyed to ignore the damage of one hit',
+  shield: 'Protects the one who holds it', shuriken: 'Can be spread on the ground to hurt and slow whoever steps there', sundering: 'Can be destroyed to ignore the damage of one melee hit',
   thrown: 'Can be thrown, with Strength or Dexterity', 'two-handed': 'Needs both hands', versatile: 'Use it with one hand or with two; two hands hit harder',
-  'beast attack': 'An attack of an animal body, not a held weapon', 'bite attack': 'An attack with the teeth, not a held weapon', 'firebond weapon': 'A weapon bound to its owner by fire',
-  gas: 'Turns an elixir into a cloud that lands further away and stays longer', injectable: 'Carries a poison or an elixir into whoever it hits',
+  'beast attack': 'An attack of an animal body', 'bite attack': 'An attack with the teeth',
+  gas: 'Turns an elixir into a cloud that lands further away and stays longer', injectable: 'Can carry a poison or an elixir into whoever it hits',
 };
 
-function weaponHits({ weapon }: ItemBlock): string[] {
+/** `bothHands`: the weapon has the two-handed property, so its one die is a two-handed one. `holder`: it carries a spell and is no weapon until it has dice. */
+function weaponHits({ weapon }: ItemBlock, bothHands: boolean, holder: boolean): string[] {
   if (!weapon) return [];
-  const { oneHanded: one, twoHanded: two, melee, ranged, range } = weapon;
+  const { melee, ranged, range } = weapon;
+  const [one, two] = bothHands && !weapon.twoHanded ? [undefined, weapon.oneHanded] : [weapon.oneHanded, weapon.twoHanded];
+  if (holder && !one && !two) return [];
   const hits = one && two ? (one === two ? `Hits for ${one}, in one hand or two` : `Hits for ${one} in one hand or ${two} in two`)
     : two ? `Hits for ${two}, in two hands` : one ? `Hits for ${one}, in one hand` : undefined;
   const where = WEAPON_RANGE[range] ?? 'someone in range';
   return [...(hits ? [hits] : []),
-    melee && ranged ? (range === 'close' ? 'Works up close, in the hand or thrown' : `A melee weapon that can also reach ${where}`) : ranged ? `A ranged weapon: it reaches ${where}` : range === 'close' ? 'A melee weapon for someone right beside you' : `A melee weapon with a long reach: ${where}`];
+    melee && ranged ? (range === 'close' ? 'Works up close' : `A melee weapon that can also reach ${where}`) : ranged ? `A ranged weapon: it reaches ${where}` : range === 'close' ? `A melee weapon for ${where}` : `A melee weapon with a long reach: ${where}`];
 }
 
 function armorGives({ armor }: ItemBlock, name: string): string[] {
@@ -127,7 +142,7 @@ function armorGives({ armor }: ItemBlock, name: string): string[] {
 /** Cost and room in the pack, for any item. */
 function carrying(i: ItemBlock): string {
   const { used, perSlot, freeCarry } = i.slots;
-  const price = i.costCp ? `Costs ${coins(i.costCp)}` : i.magic ? 'It has no shop price' : 'Costs nothing';
+  const price = i.costCp ? `Costs ${coins(i.costCp)}` : 'It has no listed price';
   const room = used === 0 ? 'takes no gear slot' : `takes ${many(used, 'gear slot')}${perSlot > 1 ? ` for every ${perSlot}` : ''}`;
   return `${price} and ${room}${used && freeCarry ? `, with the first ${freeCarry === 1 ? 'one' : freeCarry} free` : ''}`;
 }
@@ -174,7 +189,7 @@ class Writer {
     const time = lasts(s.duration);
     const lists = s.lists.map((l) => plain(l).toLowerCase());
     return [does, ...(both ? [both] : []),
-      time ? `It lasts ${time}` : s.duration.type === 'instant' ? 'It happens at once' : '',
+      time ? `It lasts ${time}` : '',
       ...(critical.length ? [`On a critical success: ${either(critical.map(lower), 'and')}`] : []),
       `A tier ${s.tier} ${lists.length ? `${either(lists, 'and')} ` : ''}spell`,
       ...(s.alignment ? [`Only ${s.alignment} casters can learn it`] : [])];
@@ -185,13 +200,16 @@ class Writer {
     const [, container, inside] = /^(Scroll|Wand|Potion) of (.+)$/i.exec(name) ?? [];
     const held = (i.casts ? this.lookup.get(i.casts) : undefined) ?? (inside ? this.called(inside, 'spell') : undefined);
     const kind = (i.useKind ?? container?.toLowerCase()) as string | undefined;
-    const use = kind === 'scroll' ? 'works once' : kind === 'wand' ? 'works until a casting fails' : '';
+    const use = kind === 'scroll' || kind === 'potion' ? 'works once' : '';
+    const properties = this.known(i.properties);
+    const bothHands = properties.some((p) => /^two-handed$/i.test(p.name));
+    const handsTold = i.weapon?.twoHanded || (bothHands && i.weapon?.oneHanded);
     // Hands are already told with the dice, and a shield with its Armor Class.
-    const meanings = this.known(i.properties).filter((p) => !(i.weapon?.twoHanded && /^(two-handed|versatile)$/i.test(p.name)) && !(i.armor && /^shield$/i.test(p.name)))
+    const meanings = properties.filter((p) => !(handsTold && /^(two-handed|versatile)$/i.test(p.name)) && !(i.armor && /^shield$/i.test(p.name)))
       .map((p) => PROPERTY[p.name.toLowerCase()] ?? `It has the property ${p.name}`);
     const main = [
-      ...weaponHits(i), ...armorGives(i, name),
-      ...(held?.spell ? [`A magic ${kind ?? 'item'} that holds the spell ${held.name}${use && `, and ${use}`}`, this.spellOf(held)] : []),
+      ...weaponHits(i, bothHands, !!held || !!container), ...armorGives(i, name),
+      ...(held?.spell ? [`A magic ${kind ?? 'item'} that holds the spell ${held.name}${use && `, and ${use}`}`, ...(kind === 'potion' ? [] : [this.spellOf(held)])] : []),
       ...(i.light ? [`Gives light for ${i.light.minutes % 60 ? many(i.light.minutes, 'minute') : many(i.light.minutes / 60, 'hour')}`] : []),
       ...(i.charges ? [`Can be used ${i.charges === 1 ? 'once' : `${i.charges} times`}`] : []),
       ...this.effects(), ...this.grants(this.c.grants),
@@ -199,7 +217,7 @@ class Writer {
     const ammo = !i.weapon && i.ammoClass;
     const magic = i.magic && !held;
     return [
-      ...(main.length ? main : [ammo ? 'Ammunition for a ranged weapon' : kind === 'potion' ? 'A drink that works once' : magic ? `A magic ${this.c.kind === 'weapon' ? 'weapon' : this.c.kind === 'armor' ? 'item to wear' : 'item'} with a power of its own. Ask the game master what it does` : 'Something useful to carry on an adventure']),
+      ...(main.length ? main : [ammo ? 'Ammunition for a ranged weapon' : kind === 'potion' ? `A ${i.magic ? 'magic ' : ''}potion. Drinking it uses it up` : magic ? `A magic ${this.c.kind === 'weapon' ? 'weapon' : this.c.kind === 'armor' ? 'item to wear' : 'item'} with a power of its own. Ask the game master what it does` : 'Something useful to carry on an adventure']),
       ...meanings,
       ...(magic && main.length ? ['It is magic'] : []),
       carrying(i),
@@ -241,11 +259,11 @@ class Writer {
     if (!a) return [];
     const dice = a.formula && roll(a.formula);
     return [
-      ...(a.ability ? [`To use it, roll 1d20 plus ${ABILITY[a.ability]}${a.dc ? `; ${a.dc} or more works` : ''}`] : []),
+      ...(a.ability ? [`It calls for a roll of 1d20 plus the ${ABILITY[a.ability]} modifier${a.dc ? `; ${a.dc} or more works` : ''}`] : []),
       ...(dice ? [`It rolls ${dice}`] : []),
-      ...(a.uses ? [`Works ${a.uses === 1 ? 'once' : `${a.uses} times`} before a rest`] : []),
+      // The number in the data is only where it starts: for some it depends on the character.
+      ...(a.uses ? ['It has a limited number of uses before a rest'] : []),
       ...(a.loseOnFailure ? ['After a failed roll it is gone until a rest'] : []),
-      ...(!a.ability && !a.uses ? ['Use it whenever it fits; there is no limit'] : []),
     ];
   }
 
@@ -259,20 +277,17 @@ class Writer {
   /** No number, no roll, no link: say so, and say what to do about it. */
   private unnumbered(): string {
     const { name } = this.c;
-    const more = /^(?:Additional|Extra) (?:Use of (.+)|(.+) Use)$/.exec(name);
-    if (more) return `One more use of ${more[1] ?? more[2]} before a rest`;
-    const another = /^Additional (.+)$/.exec(name);
-    if (another) return `One more: ${another[1]}. Write it down on the character`;
-    if (/^(\+\d|Advantage|Immunity|Improved|Increased?|Learn |Add |Force |Max |Make |Find |Triple|Extra|Speak|Know|Read|Ride|Train |Calm|Avoid|Go |Morale|Mesmerize)|(Bonus|Advantage|Reroll)$/.test(name)) return 'It does what its name says. The app does not count it, so remember it when you play';
+    if (/^(\+\d|Additional|Advantage|Immunity|Improved|Increased?|Learn |Add |Force |Max |Make |Find |Triple|Extra|Speak|Know|Read|Ride|Train |Calm|Avoid|Go |Morale|Mesmerize)|(Bonus|Advantage|Reroll)$/.test(name)) return 'It does what its name says. The app does not count it, so remember it when you play';
     if (/^Spellcasting/.test(name)) return 'This character can learn and cast spells';
-    return 'A special ability with no numbers to add. Agree with the game master on how it works, and use it when it fits';
+    return 'A special ability. The app changes no numbers for it, so agree with the game master on how it works';
   }
 
   private ability(): string[] {
     const twin = this.called(this.c.name, 'talent');
     const owners = twin ? namesOf((this.index.users.get(twin.id) ?? []).filter((u) => u.kind === 'class')) : [];
     const own = this.whence();
-    return ['Something a character can do on their turn', ...this.action(), ...this.effects(), ...this.grants(this.c.grants),
+    const does = [...this.action(), ...this.effects(), ...this.grants(this.c.grants)];
+    return [...(does.length ? ['A special ability', ...does] : [this.unnumbered()]),
       ...(own.length ? own : owners.length ? [`Comes with the ${list(owners)} class`] : [])];
   }
 
@@ -317,7 +332,7 @@ class Writer {
     const isState = /(ed|ing|ble|less|ous)$|^(afraid|asleep|blind|deaf|dead|dying|fragile|stuck|prone|weak|drunk|mute|unconscious|invisible)$/.test(what);
     const does = this.effects();
     return [`Put this on a character ${isState ? `who is ${what}` : `with ${what}`}, and take it off when it ends`,
-      ...(does.length ? does : ['It changes no numbers by itself; it helps everyone remember'])];
+      ...(does.length ? does : [UNCOUNTED])];
   }
 
   private spellEffect(): string[] {
@@ -326,14 +341,14 @@ class Writer {
     const time = spell?.spell && lasts(spell.spell.duration);
     const does = this.effects();
     return [...does, `Put this on a character while ${spell ? 'the spell ' : ''}${spell?.name ?? bare(full)} is on them${/critical/i.test(full) ? ', when the casting was a critical success' : ''}`,
-      ...(time ? [`It lasts ${time}`] : []), ...(does.length ? [] : ['It changes no numbers by itself; it helps everyone remember'])];
+      ...(time ? [`The spell lasts ${time}`] : []), ...(does.length ? [] : [UNCOUNTED])];
   }
 
   private effect(): string[] {
     const what = bare(this.c.name);
     const twin = this.called(what, 'talent') ?? this.called(what, 'class-ability');
     const does = this.effects();
-    return [...does, `Put this on a character while ${twin ? `their ${twin.name} is` : `“${what}” is`} active${does.length ? '' : '. It changes no numbers by itself; it helps everyone remember'}`];
+    return [...does, `Put this on a character while ${twin ? `their ${twin.name} is` : `“${what}” is`} active${does.length ? '' : `. ${UNCOUNTED}`}`];
   }
 
   private table(): string[] {
@@ -353,20 +368,20 @@ class Writer {
     const rare = this.c.tags.includes('rare');
     const speakers = this.users().filter((u) => ['ancestry', 'class', 'background'].includes(u.kind) && u.languages);
     const starts = namesOf(speakers.filter((u) => u.languages!.fixed.includes(this.c.id)));
-    return [rare ? 'A rare language: few people know it, and it must be learned' : this.c.tags.includes('common') ? 'A common language: many people speak it' : 'A language',
-      ...(starts.length ? [`${list(starts)} characters start with it`] : []), 'A character who knows it can speak, read and understand it'];
+    return [rare ? 'One of the rare languages' : this.c.tags.includes('common') ? 'One of the common languages' : 'A language',
+      ...(starts.length ? [`${list(starts)} characters start with it`] : []), 'A character who knows it understands others who use it'];
   }
 
   private deity(): string[] {
-    const side = this.c.tags.map((t) => ({ lawful: 'order and law', neutral: 'balance', chaotic: 'chaos and freedom' })[t.toLowerCase()]).find(Boolean);
-    return [`A god${side ? ` on the side of ${side}` : ''} that a character can follow`, 'A priest’s magic comes from their god'];
+    const side = this.c.tags.map((t) => ({ lawful: 'order and law', neutral: 'balance', chaotic: 'chaos' })[t.toLowerCase()]).find(Boolean);
+    return [`A god${side ? ` on the side of ${side}` : ''} that a character can follow`];
   }
 
   private patron(): string[] {
     const tables = this.known((this.c.grants ?? []).flatMap(refsOf)).filter((x) => x.kind === 'table');
     const gifts = namesOf(this.known(tables.flatMap((x) => (x.table?.rows ?? []).flatMap((row) => (row.grants ?? []).flatMap(refsOf)))));
     const levels = [...new Set((this.c.grants ?? []).map((g) => g.atLevel ?? 1))].sort((a, b) => a - b);
-    return ['A strange power that gives magic to those who serve it', ...(tables.length ? [`They roll for a gift at ${levels.length === 1 ? 'level' : 'levels'} ${either(levels.map(String), 'and')}`] : this.grants(this.c.grants)), gifts.length ? `Its gifts include ${list(gifts, 3)}` : '', ...this.effects()];
+    return ['A strange power that gives magic to those who serve it', ...(tables.length ? [`They can roll for a gift at ${levels.length === 1 ? 'level' : 'levels'} ${either(levels.map(String), 'and')}`] : this.grants(this.c.grants)), gifts.length ? `Its gifts include ${list(gifts, 3)}` : '', ...this.effects()];
   }
 
   private property(): string[] {
@@ -405,7 +420,7 @@ class Writer {
         case 'class-ability': return [this.ability(), ['effects', 'grants', 'action']];
         case 'class': return [this.classOf(), ['hitDie', 'proficiency', 'spellcasting', 'effects', 'grants', 'titles']];
         case 'ancestry': return [['The people a character is born into', ...this.tongues(), ...this.grants(c.grants), ...this.gifts(), ...this.effects()], ['languages', 'grants', 'effects']];
-        case 'background': return [[`A life before adventuring: ${c.name}`, ...this.grants(c.grants), ...this.effects(), 'It gives no numbers. When something from that life comes up in play, the character knows about it'], ['grants', 'effects']];
+        case 'background': return [[`A life before adventuring: ${c.name}`, ...this.grants(c.grants), ...this.effects(), ...(c.effects?.length ? [] : ['The app changes no numbers for it, so agree with the game master on when it helps'])], ['grants', 'effects']];
         case 'condition': return [this.condition(), ['effects']];
         case 'spell-effect': return [this.spellEffect(), ['effects']];
         case 'effect': return [this.effect(), ['effects']];
