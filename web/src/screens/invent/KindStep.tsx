@@ -9,7 +9,7 @@ const kinds = [...FIRST, ...KINDS.filter((k) => !FIRST.includes(k))];
 
 export function KindStep({ onPick, back, onBack }: { onPick: (kind: string) => void; back?: string; onBack?: () => void }) {
   return (
-    <Screen title="What do you want to make?" back={back} onBack={onBack}>
+    <Screen title="What do you want to make?" back={back} onBack={onBack} top={!!onBack}>
       <ul className="cards">
         {kinds.map((kind) => (
           <li key={kind}>

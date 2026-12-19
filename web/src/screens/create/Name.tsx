@@ -1,4 +1,4 @@
-import { Dices } from 'lucide-react';
+import { Check, Dices } from 'lucide-react';
 import { useState } from 'react';
 import type { NewCharacter } from '../../../../shared/protocol';
 import { api } from '../../api';
@@ -52,7 +52,7 @@ export function Name({ hero: { id, character: c }, busy, only, act, frame }: Ste
         {tried && !alignment && <FieldError>Pick an alignment</FieldError>}
         <ul className="rows">
           {ALIGNMENTS.map((a) => (
-            <li key={a.value}><Row title={a.label} picture={a.picture} pressed={alignment === a.value} onClick={() => write({ ...written, alignment: a.value })} /></li>
+            <li key={a.value}><Row title={a.label} picture={a.picture} pressed={alignment === a.value} end={alignment === a.value ? <Check size={20} aria-hidden /> : null} onClick={() => write({ ...written, alignment: a.value })} /></li>
           ))}
         </ul>
       </section>

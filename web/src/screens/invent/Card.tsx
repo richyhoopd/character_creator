@@ -298,7 +298,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
   const inSentence = sheet === 'sentence' || (stored && sayOf(stored));
 
   return (
-    <Screen title={saved ? `Change the ${kindTitle}` : `New ${kindTitle}`} onBack={onBack} back={back}
+    <Screen title={saved ? `Change the ${kindTitle}` : `New ${kindTitle}`} onBack={onBack} top={!!onBack} back={back}
       foot={<>
         {(failure || problems.length > 0) && <div className="foot-note">{failure
           ? <Notice kind="error">Not saved. {failure}. What you wrote stays on this device.</Notice>

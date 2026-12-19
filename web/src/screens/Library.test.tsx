@@ -143,3 +143,25 @@ it('says what an entry does when it has no text', async () => {
   render(<App />);
   expect(await screen.findByText(/^Deals 4d6 damage to .*far away/)).toBeInTheDocument();
 });
+
+it('gives an invented magic item to a hero, once, and lets them hold it', async () => {
+  const blade = entry('x:moon', 'Moon blade', {
+    kind: 'weapon',
+    item: {
+      costCp: 0, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [], magic: true,
+      weapon: { melee: true, ranged: false, range: 'close', oneHanded: 'd8' },
+    },
+  });
+  const server = fakeServer({ mine: [blade], characters: { c1: person('Brakka') } });
+  server.unheard = '/api/characters/c1/items';
+  location.hash = '#/library/x%3Amoon';
+  render(<App />);
+  await tap('Give to a hero');
+  await tap(/^Brakka/);
+  // The answer was lost after the hero got it: trying again must not give a second one.
+  await tap('Try again');
+  expect(await screen.findByText(/^Brakka has Moon blade now/)).toBeInTheDocument();
+  expect(server.characters.c1!.inventory.map((i) => i.contentId)).toEqual(['x:moon']);
+  await tap('Hold it');
+  await waitFor(() => expect(server.characters.c1!.inventory[0]!.grip).toBe('one'));
+});

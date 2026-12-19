@@ -1,5 +1,5 @@
 import type { CharacterData, Lookup, OwnedItem } from '../../../../shared/engine/build';
-import { equip } from '../../../../shared/engine/derive';
+import { CannotHold, equip } from '../../../../shared/engine/derive';
 import { levelUp } from '../../../../shared/engine/level';
 import type { CharacterView } from '../../../../shared/protocol';
 import { api, ApiError } from '../../api';
@@ -34,6 +34,26 @@ function adding(by: Partial<Record<Count, number>>, what: string, send: (view: C
 }
 export const addCoins = (by: Purse): Work => adding(by, 'coins', (now) => api.characters.coins(now.id, by));
 export const addXp = (delta: number): Work => adding({ xp: delta }, 'XP', (now) => api.characters.xp(now.id, { delta }));
+
+/** The newest of these on the hero. */
+export const lastOf = (c: CharacterData, contentId: string): OwnedItem | undefined => c.inventory.filter((i) => i.contentId === contentId).at(-1);
+
+export type Grip = NonNullable<OwnedItem['grip']>;
+export const gripWord = (grip: Grip) => (grip === 'worn' ? 'Wear it' : 'Hold it');
+
+/** How this hero can use an item now, best without putting anything away. `off`: what has to go first. */
+export function firstGrip(c: CharacterData, itemId: string, lookup: Lookup): { grip: Grip; off: string[] } | null {
+  const ways = (['worn', 'one', 'two'] as const).flatMap((grip) => {
+    try {
+      const fit = equip(c, itemId, grip, lookup);
+      return [{ grip, off: fit.ok ? [] : fit.mustRemove }];
+    } catch (e) {
+      if (e instanceof CannotHold) return [];
+      throw e;
+    }
+  });
+  return ways.find((w) => !w.off.length) ?? ways[0] ?? null;
+}
 
 /** Holds or wears an item, or puts it away. Only what the player agreed to take off comes off. */
 export const hold = (itemId: string, grip: OwnedItem['grip'], lookup: Lookup, agreed: string[] = []): Work => async (now) => {

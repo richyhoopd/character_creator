@@ -76,6 +76,11 @@ export function pickedNote({ kind, table }: PendingChoice, picked: string[], loo
   return picked.map((p) => optionName(p, lookup)).join(', ');
 }
 
+/** What dice gave, to say after the question is gone. Nothing for an answer that was not rolled. */
+export const rolledNote = (choice: PendingChoice, picked: string[], lookup: Lookup): string | null =>
+  (choice.kind === 'hp' ? `Hit points: rolled ${either(picked, 'and')}.`
+    : choice.kind === 'roll' ? `${choiceTitle(choice, lookup)}: ${pickedNote(choice, picked, lookup).replace(/^R/, 'r')}` : null);
+
 type Asked = { choice: PendingChoice; start: string[]; onPick: (picked: string[]) => void };
 
 /** Points shared out over the abilities, one tap each. The last one hands them over. */
@@ -121,7 +126,7 @@ function Options({ options, picked, several, onTap }: { options: string[]; picke
         return (
           <li key={o}>
             <Row title={optionName(o, lookup)} note={short || undefined} picture={entryOf(o, lookup)} onClick={() => onTap(o)}
-              {...(several ? { pressed: on, end: on ? <Check size={20} aria-hidden /> : <Plus size={20} aria-hidden /> } : { current: on })} />
+              {...(several ? { pressed: on, end: on ? <Check size={20} aria-hidden /> : <Plus size={20} aria-hidden /> } : on ? { pressed: on, end: <Check size={20} aria-hidden /> } : {})} />
           </li>
         );
       })}
@@ -170,6 +175,7 @@ export function Question({ hero, choice, start = [], atOnce = true, onPick }: {
   return (
     <>
       {problem && <Notice kind="error">{problem}</Notice>}
+      {/\/languages\//.test(choice.path) && <p>Any will do. Your game master can say which ones will come up.</p>}
       {kind === 'roll' || kind === 'hp'
         ? <DiceInput key={tries} dice={dice} atOnce={atOnce} action="Use it" onDone={rolled} />
         : kind === 'distribute'

@@ -104,7 +104,7 @@ export function Characters() {
         </div>
       )}
       {!!heroes?.length && <ul className="rows">{heroes.map((h) => <li key={h.id}><HeroRow hero={h} /></li>)}</ul>}
-      {!!heroes?.length && (
+      {heroes && (
         <nav className="rows" aria-label="Table">
           <Row title={place ? `Back to table ${place.code}` : 'Play at a table'} note={place ? 'The session goes on' : 'Join your friends, or open one'}
             picture={{ id: '', kind: 'table' }} href={place ? address(place) : to(['table'])} />

@@ -34,7 +34,12 @@ function Result({ result }: { result: Preview }) {
 }
 
 /** What an entry changes on one of my characters. Nothing is saved. */
-export function TryOnHero({ content, onClose }: { content: Content; onClose: () => void }) {
+export function TryOnHero({ content, onGive, onClose }: {
+  content: Content;
+  /** Gives it for real, to this hero when one is open. */
+  onGive?: (heroId?: string) => void;
+  onClose: () => void;
+}) {
   const library = useLibrary();
   const [people, setPeople] = useState<Who[] | null>(null);
   const [who, setWho] = useState<Who | null>(null);
@@ -75,7 +80,12 @@ export function TryOnHero({ content, onClose }: { content: Content; onClose: () 
 
   return (
     <Sheet title={who ? `${content.name || `This ${kindName(content.kind).toLowerCase()}`} on ${who.id ? who.name : 'a plain hero'}` : 'Try it on a hero'} onClose={onClose}
-      foot={who && people && people.length > 0 && <div className="actions"><Button grow onClick={() => { setWho(null); setCharacter(null); }}>Try another hero</Button></div>}>
+      foot={who && people && people.length > 0 && (
+        <div className="actions">
+          <Button grow onClick={() => { setWho(null); setCharacter(null); }}>Try another hero</Button>
+          {onGive && <Button look="main" grow onClick={() => onGive(who.id || undefined)}>{who.id ? `Give it to ${who.name}` : 'Give to a hero'}</Button>}
+        </div>
+      )}>
       {error ? <Notice kind="error" actions={<Button onClick={() => setTries(tries + 1)}>Try again</Button>}>{error}</Notice>
         : !people || (who && !character) ? <Loading what="your heroes" />
           : !who ? (
@@ -86,7 +96,7 @@ export function TryOnHero({ content, onClose }: { content: Content; onClose: () 
             <>
               {result?.how && <p>{result.how}.</p>}
               {broken ? <Notice kind="error">This cannot be worked out on {who.id ? who.name : 'a plain hero'}. Try another hero.</Notice> : <Result result={result!} />}
-              <p className="quiet">Only a preview: nothing is saved on the hero.</p>
+              <p className="quiet">{onGive ? 'Only a preview: the hero does not have it yet.' : 'Only a preview: nothing is saved on the hero.'}</p>
             </>
           )}
     </Sheet>

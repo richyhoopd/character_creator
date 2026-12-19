@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { CharacterView } from '../../../../shared/protocol';
+import { markSaved } from '../../library/saved';
 import { useLibrary } from '../../library/store';
 import { capital } from '../../library/words';
 import { go, to } from '../../route';
@@ -19,8 +20,8 @@ export type StepProps = {
   busy: boolean;
   /** Only this part of a hero that is there already. */
   only: boolean;
-  /** Sends a change. Then goes on as soon as nothing is left to answer here, unless `stay`. */
-  act: (work: Work, stay?: boolean) => void;
+  /** Sends a change. Then goes on as soon as nothing is left to answer here, unless `stay`. `says` is what the dice gave. */
+  act: (work: Work, stay?: boolean, says?: () => string | null) => void;
   next: () => void;
   /** The screen around the step, with the buttons at its bottom. */
   frame: (foot: ReactNode, children: ReactNode) => ReactNode;
@@ -34,10 +35,13 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
   const { lookup } = useLibrary();
   const { hero, gone, problem, canRetry, busy, change, retry, load, dismiss } = useHero(id);
   const moving = useRef(false);
+  // Outlives the step: most answers lead straight to the next one.
+  const says = useRef<(() => string | null) | undefined>(undefined);
   const title = capital(step);
   const home = to(['characters', id]);
 
   const move = (view: CharacterView) => {
+    if (step === 'name' && !only) markSaved(id);
     if (only || step === 'name') go(home, { replace: only });
     else go(to(['characters', id, nextStep(view, step, lookup)]));
   };
@@ -62,11 +66,12 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
     );
   }
 
+  const rolled = !busy && !problem ? says.current?.() : null;
   const before = STEPS[STEPS.indexOf(step) - 1];
   const props: StepProps = {
     hero, busy, only,
-    act: (work, stay = false) => { moving.current = !stay; void change(work); },
-    next: () => move(hero),
+    act: (work, stay = false, tell) => { moving.current = !stay; says.current = tell; void change(work); },
+    next: () => { says.current = undefined; move(hero); },
     frame: (foot, children) => (
       <Screen key={step} title={title} back={only ? home : before ? to(['characters', id, before]) : to([])}
         under={!only && <Steps hero={hero} step={step} />} foot={foot}>
@@ -75,6 +80,8 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
             ? <Button busy={busy} onClick={() => void retry()}>Try again</Button>
             : <Button onClick={dismiss}>Close</Button>}>{problem}</Notice>
         )}
+        {rolled && <Notice kind="good">{rolled}</Notice>}
+        {!only && <p className="quiet">Saved as you go. “Surprise me” fills only this step.</p>}
         {/* The first step is the numbers themselves. */}
         {step === 'abilities' ? children : (
           <div className="hero">

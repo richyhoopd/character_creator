@@ -115,12 +115,12 @@ export function ItemSheet({ item, hero, onWork, onClose }: {
 }
 
 /** Something found, bought or given. */
-export function AddItem({ onWork, onClose }: { onWork: (work: Work) => void; onClose: () => void }) {
+export function AddItem({ onWork, onClose }: { onWork: (work: Work, contentId: string) => void; onClose: () => void }) {
   const { lookup, entries } = useLibrary();
   const kinds = KINDS.filter((k) => entries.some((e) => e.content.kind === k && e.content.item));
   return (
     <ContentPicker title="Add to gear" kinds={kinds} filter={(e) => !!e.content.item} onClose={onClose}
-      onPick={([id]) => id && onWork(addItem(id, bundleOf(lookup.get(id)!)))} />
+      onPick={([id]) => id && onWork(addItem(id, bundleOf(lookup.get(id)!)), id)} />
   );
 }
 

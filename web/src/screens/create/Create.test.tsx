@@ -269,8 +269,7 @@ it('never takes back what the hero gained after the gear was looked at', async (
   const server = fakeServer({ content: CREATION, characters: { new: blank({ ...GUARD, gp: 9, inventory: [own('i1', 'c:blade')] }) } });
   location.hash = '#/characters/new/gear?only=1';
   const first = render(<App />);
-  await tap('Change gear');
-  await user.click(screen.getByRole('button', { name: 'Armor' }));
+  await tap('Armor');
   await tap(/^Board shield/);
   first.unmount();
   const gained = { gp: 109, inventory: [own('i1', 'c:blade'), own('i2', 'c:maul')] };

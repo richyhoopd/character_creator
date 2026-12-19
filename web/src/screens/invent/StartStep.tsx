@@ -32,7 +32,7 @@ export function StartStep({ kind, onPick, onGoOn, onEmpty, back, onBack }: {
   const shown = all || text ? found.slice(0, 200) : found.slice(0, MANY);
   const name = kindName(kind).toLowerCase();
   return (
-    <Screen title={`New ${name}`} back={back} onBack={onBack}>
+    <Screen title={`New ${name}`} back={back} onBack={onBack} top={!!onBack}>
       {kept.length > 0 && (
         <ul className="rows" aria-label="Not saved yet">
           {kept.map(({ of, draft }) => (

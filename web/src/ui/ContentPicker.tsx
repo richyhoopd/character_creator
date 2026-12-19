@@ -69,11 +69,11 @@ export function ContentPicker({ title, kinds, ids, filter, multiple, count, star
             action={(text || kind) && <Button onClick={() => { setTyped(''); setKind(''); }}>Show everything</Button>} />
         ) : (
           <LongList key={`${text}|${kind}`} items={found}>
-            {({ content }) => {
+            {({ content, mine }) => {
               const on = picked.includes(content.id);
               return (
                 <li key={content.id}>
-                  <Row title={content.name} note={shortNote(content)} picture={content} onClick={() => tap(content.id)} pressed={multiple ? on : undefined}
+                  <Row title={content.name} note={[mine && 'Yours', shortNote(content)].filter(Boolean).join(' · ')} picture={content} onClick={() => tap(content.id)} pressed={multiple ? on : undefined}
                     end={multiple ? <span className={`tick-box${on ? ' tick-on' : ''}`}>{on && <Check size={18} aria-hidden />}</span> : <Plus size={20} aria-hidden />} />
                 </li>
               );

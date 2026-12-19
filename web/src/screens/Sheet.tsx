@@ -1,4 +1,4 @@
-import { CirclePlus } from 'lucide-react';
+import { CirclePlus, Hammer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { resolveCharacter, type PendingChoice } from '../../../shared/engine/build';
 import { xpToLevel } from '../../../shared/engine/level';
@@ -22,7 +22,7 @@ import { hitNote } from './sheet/words';
 
 /** The part of the hero that is open. One at a time. */
 export type Open =
-  | { part: BarPart | 'alignment' | 'coins' | 'xp' | 'slots' | 'add' | 'languages' | 'remove' }
+  | { part: BarPart | 'alignment' | 'coins' | 'xp' | 'slots' | 'add' | 'make' | 'languages' | 'remove' }
   | { part: 'origin' | 'pick'; origin: Origin }
   | { part: 'choice'; choice: PendingChoice; start?: string[] }
   | { part: 'entry'; id: string }
@@ -119,6 +119,7 @@ export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }:
         </section>
         <div className="actions actions-wrap">
           <Button icon={<CirclePlus size={20} aria-hidden />} onClick={() => setOpen({ part: 'add' })}>Add to gear</Button>
+          <Button icon={<Hammer size={20} aria-hidden />} onClick={() => setOpen({ part: 'make' })}>Make your own</Button>
           {gear && <LinkButton href={gear}>{c.inventory.length ? 'Change gear' : 'Buy gear'}</LinkButton>}
         </div>
       </>

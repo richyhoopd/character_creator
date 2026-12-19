@@ -14,7 +14,7 @@ import { Invent } from '../Invent';
 import type { Work } from '../useHero';
 import type { StepProps } from './Create';
 import { answer, choicesMade, originOf, questions, replaceOrigin, type Made, type Origin } from './draft';
-import { choiceTitle, Pending, pickedNote, Question } from './Pending';
+import { choiceTitle, Pending, pickedNote, Question, rolledNote } from './Pending';
 
 const MANY = 30;
 const LEVEL_0 = 'level-0';
@@ -60,6 +60,7 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
   const surprise = () => {
     const first = chosen && !picking ? undefined : all[fair(all.length) - 1]?.id;
     const drawn = new Map<string, string[]>();
+    const rolls = new Map<string, string | null>();
     const work: Work = async (start) => {
       let now = first ? await replaceOrigin(origin, first, lookup)(start) : start;
       for (let [open] = questions(now, origin, lookup); open; [open] = questions(now, origin, lookup)) {
@@ -68,12 +69,13 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
           ? (open.dice ?? []).flatMap((d) => Array.from({ length: d.count }, () => String(fair(d.sides))))
           : randomPicks(open, now.character, lookup, fair));
         drawn.set(key, picked);
+        rolls.set(key, rolledNote(open, picked, lookup));
         now = await answer(now, open.path, picked, lookup)(now);
       }
       return now;
     };
     setPicking(false); setOpen(null);
-    act(work);
+    act(work, false, () => [...rolls.values()].filter(Boolean).join(' ') || null);
   };
 
   if (making) return <Invent kind={origin} onDone={(c) => choose(c.id)} onClose={() => setMaking(false)} />;
@@ -99,7 +101,7 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
         {question && (
           <section className="asked">
             <h2>{extra ? 'Roll one more die' : choiceTitle(question, lookup)}</h2>
-            <Question key={`${question.path}|${extra}`} hero={hero.character} choice={question} onPick={(picked) => act(answer(hero, question.path, picked, lookup))} />
+            <Question key={`${question.path}|${extra}`} hero={hero.character} choice={question} onPick={(picked) => act(answer(hero, question.path, picked, lookup), false, () => rolledNote(question, picked, lookup))} />
           </section>
         )}
         {made.length > 0 && (
@@ -114,7 +116,7 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
         )}
         {changing && (
           <Pending hero={hero.character} choice={changing.choice} start={changing.picked} onClose={() => setChanging(null)}
-            onPick={(picked) => { setChanging(null); act(answer(hero, changing.choice.path, picked, lookup), true); }} />
+            onPick={(picked) => { setChanging(null); act(answer(hero, changing.choice.path, picked, lookup), true, () => rolledNote(changing.choice, picked, lookup)); }} />
         )}
       </>,
     );
@@ -137,7 +139,7 @@ export function Pick({ hero, busy, only, act, next, frame, origin }: StepProps &
                 {twice(c) && <p className="quiet">{sourceName(c.source)}</p>}
               </div>
               <div className="stack">
-                <p className="prose">{describe(c, lookup)}</p>
+                <p className="prose">{describe(c, lookup).replace(/\bChoose (\d+): /g, 'Next you choose $1: ')}</p>
                 <Button look="main" grow busy={busy} onClick={() => choose(c.id)}>{be(c)}</Button>
               </div>
             </li>

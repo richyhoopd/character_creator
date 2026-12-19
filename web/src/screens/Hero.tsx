@@ -1,8 +1,10 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Ability } from '../../../shared/content';
 import { canLevelUp } from '../../../shared/engine/level';
 import type { CharacterView } from '../../../shared/protocol';
 import { api } from '../api';
+import { forgetSaved, wasSaved } from '../library/saved';
 import { useLibrary } from '../library/store';
 import { ABILITY, either, formatDice, kindName, plain, rangeName } from '../library/words';
 import { go, to } from '../route';
@@ -17,8 +19,8 @@ import { Sheet } from '../ui/Sheet';
 import { ALIGNMENTS } from './create/alignments';
 import { another, answer, extraDie, finish, hpChoice, originOf, replaceOrigin, unfinished } from './create/draft';
 import { HeroBar } from './create/HeroBar';
-import { Pending } from './create/Pending';
-import { ordinary, unusable } from './create/purse';
+import { Pending, rolledNote } from './create/Pending';
+import { bundleOf, ordinary, unusable } from './create/purse';
 import { nextStep } from './create/Steps';
 import { HeroTabs, type Open, type Tab } from './Sheet';
 import { About } from './sheet/About';
@@ -26,6 +28,8 @@ import { CoinsSheet, XpSheet } from './sheet/Amounts';
 import { AddItem, ItemSheet } from './sheet/Item';
 import { inPlainWords } from './sheet/problems';
 import { SlotsSheet } from './sheet/Slots';
+import { addItem, firstGrip, gripWord, hold, lastOf } from './sheet/works';
+import { Invent } from './Invent';
 import { useHero, type Work } from './useHero';
 
 function NameSheet({ name, onSave, onClose }: { name: string; onSave: (name: string) => void; onClose: () => void }) {
@@ -62,6 +66,11 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   const [noGear, setNoGear] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
   const drawing = useRef(false);
+  /** What the last change did, until the next one. */
+  const [did, setDid] = useState<{ got: string; made?: boolean } | { rolled: string } | null>(null);
+  const [making, setMaking] = useState<string | null>(null);
+  const [saved, setSaved] = useState(() => wasSaved(id));
+  useEffect(forgetSaved, []);
 
   if (!hero || gone) {
     return (
@@ -89,6 +98,8 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   /** The sheet closes at once; if the change cannot be made, the page says so. */
   const set = (work: Work, stay = false) => {
     if (!stay) close();
+    setDid(null);
+    setSaved(false);
     if (fresh) go(to(['characters', id]), { replace: true }); // changed by hand: no longer one to throw back
     void change(work);
   };
@@ -96,6 +107,8 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   const draw = (work: Work) => {
     if (drawing.current) return;
     drawing.current = true;
+    setDid(null);
+    setSaved(false);
     void change(work).finally(() => { drawing.current = false; });
   };
   const sheetFor = (): ReactNode => {
@@ -121,14 +134,22 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       case 'alignment': return (
         <Sheet title="Alignment" onClose={close}>
           <ul className="rows">
-            {ALIGNMENTS.map((a) => <li key={a.value}><Row title={a.label} picture={a.picture} current={c.alignment === a.value} onClick={() => set(() => api.characters.update(id, { alignment: a.value }))} /></li>)}
+            {ALIGNMENTS.map((a) => <li key={a.value}><Row title={a.label} picture={a.picture} pressed={c.alignment === a.value} end={c.alignment === a.value ? <Check size={20} aria-hidden /> : null} onClick={() => set(() => api.characters.update(id, { alignment: a.value }))} /></li>)}
           </ul>
         </Sheet>
       );
       case 'coins': return <CoinsSheet hero={hero} onClose={close} onSet={set} />;
       case 'xp': return <XpSheet hero={hero} onClose={close} onSet={set} />;
       case 'slots': return <SlotsSheet c={c} room={sheet.slots} onClose={close} />;
-      case 'add': return <AddItem onClose={close} onWork={set} />;
+      case 'add': return <AddItem onClose={close} onWork={(work, got) => { set(work); setDid({ got }); }} />;
+      case 'make': return (
+        <Sheet title="What do you want to make?" onClose={close}>
+          <p>{`Magic or not. ${c.name} gets it as soon as you save it.`}</p>
+          <ul className="rows">
+            {['weapon', 'armor', 'gear'].map((kind) => <li key={kind}><Row title={kindName(kind)} picture={{ id: '', kind }} onClick={() => { close(); setMaking(kind); }} /></li>)}
+          </ul>
+        </Sheet>
+      );
       case 'languages': return (
         <Sheet title="Languages" onClose={close}>
           <ul className="rows">{sheet.languages.map((l) => { const e = lookup.get(l); return <li key={l}><Row title={e?.name ?? plain(l)} picture={e} /></li>; })}</ul>
@@ -160,7 +181,11 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       );
       case 'choice': return (
         <Pending key={open.choice.path} hero={c} choice={open.choice} start={open.start} onClose={close}
-          onPick={(picked) => set(answer(hero, open.choice.path, picked, lookup))} />
+          onPick={(picked) => {
+            set(answer(hero, open.choice.path, picked, lookup));
+            const rolled = rolledNote(open.choice, picked, lookup);
+            if (rolled) setDid({ rolled });
+          }} />
       );
       case 'entry': {
         const entry = lookup.get(open.id);
@@ -198,6 +223,21 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
     }
   };
 
+  if (making) {
+    return (
+      <Invent kind={making} onClose={() => setMaking(null)} onDone={(content) => {
+        setMaking(null);
+        if (!content.item) return;
+        set(addItem(content.id, bundleOf(content)));
+        setDid({ got: content.id, made: true });
+      }} />
+    );
+  }
+
+  const got = did && 'got' in did && !busy ? lastOf(c, did.got) : undefined;
+  const gotName = got && (lookup.get(got.contentId)?.name ?? 'it');
+  const grip = got && !got.grip ? firstGrip(c, got.id, lookup) : null;
+
   return (
     <Screen title="Hero" back={to([])}
       foot={missing
@@ -214,6 +254,18 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
           ? <Button busy={busy} onClick={() => void retry()}>Try again</Button>
           : <Button onClick={dismiss}>Close</Button>}>{problem}</Notice>
       )}
+      {got && (
+        <Notice kind="good" actions={grip && (
+          <Button onClick={() => {
+            if (grip.off.length) return setOpen({ part: 'item', id: got.id });
+            set(hold(got.id, grip.grip, lookup));
+            setDid(did);
+          }}>{gripWord(grip.grip)}</Button>
+        )}>{`${did && 'made' in did ? 'Saved. ' : ''}${c.name} has ${gotName}${got.grip ? (got.grip === 'worn' ? ' and wears it' : ' in hand') : grip ? ', in the pack for now' : ''}.`}</Notice>
+      )}
+      {did && 'rolled' in did && !busy && !problem && <Notice kind="good">{did.rolled}</Notice>}
+      {saved && <Notice kind="good">{`${c.name} is saved with your characters.`}</Notice>}
+      {fresh && !missing && <p className="quiet">Saved with your characters. “Another one” puts a new hero in its place.</p>}
       {noGear && !c.inventory.length && <Notice kind="info" actions={buyable && <LinkButton href={step('gear')}>Buy gear</LinkButton>}>Your hero has gold but no gear yet.</Notice>}
       {buyable && wrong.length > 0 && (
         <Notice kind="info" actions={<LinkButton href={step('gear')}>Change gear</LinkButton>}>

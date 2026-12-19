@@ -16,6 +16,7 @@ import { Sheet } from '../../ui/Sheet';
 import { Invent } from '../Invent';
 import type { StepProps } from './Create';
 import { keep, kept, originOf, unequipped } from './draft';
+import { addItem } from '../sheet/works';
 import { add, bundleOf, coinsOf, forSale, kitFor, less, ordinary, outfitted, swap, toSend, total, usableBy } from './purse';
 
 /** `from`: the coins and gear on the server that it was made from. */
@@ -28,17 +29,19 @@ const GOLD = [{ count: 2, sides: 6 }];
 /** The first gear: a kit that is paid for, or what the player puts together with the same gold. */
 export function Gear(step: StepProps) {
   const { lookup } = useLibrary();
-  const { hero: { id, character: c }, frame } = step;
+  const { hero: { id, character: c }, only, next, frame } = step;
   if (!originOf(c, 'class', lookup)) {
     return frame(null, <Empty title="Choose a class first" action={<Button look="main" onClick={() => go(to(['characters', id, 'class']))}>To the classes</Button>}>It says what your hero can use.</Empty>);
   }
   if (!c.inventory.every((i) => ordinary(i, lookup))) {
-    return frame(null, <Empty title="This gear is not from a shop" action={<Button look="main" onClick={() => go(to(['characters', id]))}>Back to your hero</Button>}>Your hero owns something special, so it stays as it is.</Empty>);
+    return frame(null, <Empty title="Your gear is ready"
+      action={<Button look="main" onClick={() => (only ? go(to(['characters', id])) : next())}>{only ? 'Back to your hero' : 'Next'}</Button>}>{`You have ${either(c.inventory.filter((i) => !ordinary(i, lookup)).map((i) => lookup.get(i.contentId)?.name ?? 'something special'), 'and')}. That is not from a shop, so your gear stays as it is here.`}</Empty>);
   }
-  return <Shop {...step} />;
+  // Something given on the way changes what there is: the shop starts again from it.
+  return <Shop key={JSON.stringify(c.inventory)} {...step} />;
 }
 
-function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
+function Shop({ hero: { id, character: c }, busy, only, act, frame }: StepProps) {
   const { entries, lookup } = useLibrary();
   const slot = `gear:${id}`;
   const key = c.sources.join();
@@ -48,10 +51,10 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
     // Taking a draft from before the hero gained or lost something would undo that.
     const old = last?.from === from ? last : null;
     // Another class may use other things. What the player picked stays.
-    if (old && (old.touched || old.key === key) && old.items.every((i) => lookup.get(i.contentId)?.item)) return old;
+    if (old && (old.touched || old.key === key) && old.items.every((i) => lookup.get(i.contentId)?.item)) return only ? { ...old, open: true } : old;
     const budget = old?.budget ?? (unequipped(c) ? rollStartingGold(fair) * 100 : coinsOf(c) + total(c.inventory, lookup));
     const owned = !old && c.inventory.length > 0;
-    const first = { from, key, budget, items: owned ? c.inventory : kitFor(c, budget, lookup), touched: owned, open: false };
+    const first = { from, key, budget, items: owned ? c.inventory : kitFor(c, budget, lookup), touched: owned, open: only };
     // Only rolled gold has to last. For the rest, nothing is changed yet.
     keep(slot, unequipped(c) ? first : null);
     return first;
@@ -82,6 +85,19 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
     write({ items: bought.items, touched: true });
   };
 
+  /** What the player made is theirs, also when no shop has it or the gold is gone: the gear so far is taken, and it comes on top. */
+  const own = (content: Content) => {
+    if (!content.item) return;
+    if (forSale(content) && !('no' in add(c, items, budget, content, lookup))) return buy(content);
+    const gear = toSend(items, budget, lookup);
+    act(async (now) => {
+      if (now.character.inventory.some((i) => i.contentId === content.id)) return now;
+      const view = await api.characters.update(now.id, { gear });
+      keep(slot, null);
+      return addItem(content.id, bundleOf(content))(view);
+    }, true, () => `Saved. Your hero has ${content.name}.`);
+  };
+
   const surprise = () => {
     let next = kitFor(c, budget, lookup);
     const extras = shop.filter((e) => !e.item!.weapon && !e.item!.armor);
@@ -105,14 +121,15 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
   };
 
   if (making) {
-    return <Invent kind={tab} onClose={() => setMaking(false)} onDone={(content) => { setMaking(false); if (content.item) buy(content); }} />;
+    return <Invent kind={tab} onClose={() => setMaking(false)} onDone={(content) => { setMaking(false); own(content); }} />;
   }
 
   const name = (i: OwnedItem) => lookup.get(i.contentId)?.name ?? 'Item';
   const fits = (contentId: string, note: string) => (usable(lookup.get(contentId)!) ? note : `${note} · your class cannot use it`);
   const nameOf = (itemId: string) => name(conflict!.items.find((i) => i.id === itemId)!);
-  const facts = ({ item }: Content) => [
-    coins(item!.costCp), item!.slots.used ? many(item!.slots.used, 'slot') : 'no slot',
+  const mine = new Set(entries.filter((e) => e.mine).map((e) => e.content.id));
+  const facts = ({ id: of, item }: Content) => [
+    mine.has(of) && 'Yours', coins(item!.costCp), item!.slots.used ? many(item!.slots.used, 'slot') : 'no slot',
     item!.weapon && [item!.weapon.oneHanded, item!.weapon.twoHanded].filter(Boolean).join(' or '),
     item!.armor && (item!.armor.base === null ? `+${item!.armor.modifier} AC` : `AC ${item!.armor.base}`),
     bundleOf({ item } as Content) > 1 && `${bundleOf({ item } as Content)} at once`,
@@ -151,10 +168,10 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
             {TABS.map(([kind, label]) => <button key={kind} type="button" className="tab" aria-pressed={tab === kind} onClick={() => setTab(kind)}>{label}</button>)}
           </div>
           <ul className="rows">
+            <li><Row title={`Make your own ${kindName(tab).toLowerCase()}`} note="Magic or not" picture={{ id: '', kind: tab }} end={<Plus size={20} aria-hidden />} onClick={() => setMaking(true)} /></li>
             {shop.filter((e) => e.kind === tab).map((e) => (
               <li key={e.id}><Row title={e.name} note={fits(e.id, facts(e))} picture={e} end={<Plus size={20} aria-hidden />} onClick={() => buy(e)} /></li>
             ))}
-            <li><Row title={`Make your own ${kindName(tab).toLowerCase()}`} picture={{ id: '', kind: tab }} end={<Plus size={20} aria-hidden />} onClick={() => setMaking(true)} /></li>
           </ul>
         </section>
       )}

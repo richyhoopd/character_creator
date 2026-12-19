@@ -1,4 +1,4 @@
-import { CirclePlus, Pencil, Copy, Sparkles, SlidersHorizontal, Trash2, UserRound, X } from 'lucide-react';
+import { CirclePlus, Pencil, Copy, Gift, Sparkles, SlidersHorizontal, Trash2, UserRound, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ContentEntry } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
@@ -7,6 +7,7 @@ import { BLOCKS } from '../library/merge';
 import { forgetSaved, wasSaved } from '../library/saved';
 import { search } from '../library/search';
 import { inUse, useLibrary } from '../library/store';
+import { GiveToHero } from './invent/GiveToHero';
 import { TryOnHero } from './invent/TryOnHero';
 import { BLOCK, describeBlock, KINDS, kindName, kindPlural, languageFrom, plain, shortNote, sourceName, type Line } from '../library/words';
 import { go, to } from '../route';
@@ -88,7 +89,7 @@ function List({ wanted, openId, pane }: { wanted: Wanted; openId?: string; pane:
 
   const row = (e: ContentEntry) => (
     <li key={e.content.id}>
-      <Row title={e.content.name} note={shortNote(e.content, !!kind)} picture={e.content} href={to(['library', e.content.id], wanted)} current={openId === e.content.id} />
+      <Row title={e.content.name} note={[e.mine && 'Yours', shortNote(e.content, !!kind)].filter(Boolean).join(' · ')} picture={e.content} href={to(['library', e.content.id], wanted)} current={openId === e.content.id} />
     </li>
   );
   const kinds = useMemo(() => {
@@ -188,7 +189,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
   const entry = library.get(id);
   const [problem, setProblem] = useState<{ gone: boolean; message: string } | null>(null);
   const [tries, setTries] = useState(0);
-  const [sheet, setSheet] = useState<'try' | 'remove' | null>(null);
+  const [sheet, setSheet] = useState<'try' | 'remove' | { give: string | undefined } | null>(null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved] = useState(() => wasSaved(id));
@@ -221,6 +222,7 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
 
   const { content: c, mine, archived } = entry;
   const language = languageFrom(c);
+  const givable = !!c.item && !archived;
   const blocks = BLOCKS.filter((b) => c[b] !== undefined).map((b) => ({ b, lines: describeBlock(b, c[b]!, library.name) })).filter((x) => x.lines.length);
   const remove = async () => {
     setRemoving(true);
@@ -245,7 +247,13 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
         </div>
       )}>
       <div className="entry-head"><Picture of={c} size="hero" /><p className="entry-note">{shortNote(c)}</p></div>
-      {saved && <Notice kind="good">Saved. Everyone can find it in the library.</Notice>}
+      {saved && (
+        <Notice kind="good">
+          <p>Saved. Everyone can find it in the library.</p>
+          {givable && <p>A hero has it once you give it to them.</p>}
+        </Notice>
+      )}
+      {givable && <div className="actions"><Button look={saved ? 'main' : 'plain'} icon={<Gift size={20} aria-hidden />} onClick={() => setSheet({ give: undefined })}>Give to a hero</Button></div>}
       {archived && <Notice>This is no longer in the library. Characters that have it keep it.</Notice>}
       {c.text ? <div className="prose">{c.text}</div> : <p className="prose">{describe(c, library.lookup)}</p>}
       {language && <p>Offered as a {language} language.</p>}
@@ -259,7 +267,8 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
           <Button look="danger" icon={<Trash2 size={20} aria-hidden />} onClick={() => setSheet('remove')}>Remove from the library</Button>
         </div>
       )}
-      {sheet === 'try' && <TryOnHero content={c} onClose={() => setSheet(null)} />}
+      {sheet === 'try' && <TryOnHero content={c} onGive={givable ? (give) => setSheet({ give }) : undefined} onClose={() => setSheet(null)} />}
+      {sheet !== null && typeof sheet === 'object' && <GiveToHero content={c} heroId={sheet.give} onClose={() => setSheet(null)} />}
       {sheet === 'remove' && (
         <Sheet title={`Remove ${c.name}?`} onClose={() => setSheet(null)} foot={(
           <div className="actions">
