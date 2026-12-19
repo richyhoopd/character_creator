@@ -15,17 +15,22 @@ import { markSaved } from '../library/saved';
 import { inUse, useLibrary } from '../library/store';
 import { TryIt } from '../library/TryIt';
 import { BLOCK, describeBlock, KINDS, kindName, languageFrom, plain, TAG_MEANING, type NameOf } from '../library/words';
+import { ownPicture, pictureFor } from '../pictures/pictures';
 import { go, to } from '../route';
 import { Button, IconButton, LinkButton } from '../ui/Button';
 import { ContentPicker } from '../ui/ContentPicker';
 import { Empty, Notice } from '../ui/feedback';
 import { Choice, FieldError, Select, TextArea, TextField } from '../ui/fields';
+import { Picture } from '../ui/Picture';
+import { PicturePicker } from '../ui/PicturePicker';
 import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
 
 /** The engine knows these properties by name. */
 const RULES = ['finesse', 'thrown', 'two-handed'];
+/** A copy has another id, so it carries the picture with it. */
+const withPicture = (draft: Draft, picture: string | undefined): Draft => (picture ? { ...draft, picture } : draft);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function BlockPicker({ draft, onPick, onClose }: { draft: Draft; onPick: (block: Block) => void; onClose: () => void }) {
@@ -99,7 +104,7 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
   const library = useLibrary();
   const { account } = useAccount();
   // What the form starts from. It stays while the screen is open, also if the library loads again behind it.
-  const [base] = useState<Draft>(() => (saved ? draftOf(saved) : origin ? { ...draftOf(origin), name: `${origin.name} copy` } : startDraft(kind)));
+  const [base] = useState<Draft>(() => (saved ? draftOf(saved) : origin ? withPicture({ ...draftOf(origin), name: `${origin.name} copy` }, ownPicture(origin)) : startDraft(kind)));
   const [kept] = useState(() => readDraft(account.id, slot));
   const [draft, setDraft] = useState<Draft>(kept ?? base);
   const [restored, setRestored] = useState(kept !== null && !same(kept, base));
@@ -107,7 +112,7 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
   const [problems, setProblems] = useState<FieldProblem[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [sheet, setSheet] = useState<'block' | 'start' | 'try' | null>(null);
+  const [sheet, setSheet] = useState<'block' | 'start' | 'try' | 'picture' | null>(null);
   const [asking, setAsking] = useState<{ draft: Draft; questions: Question[] } | null>(null);
   const added = useRef<Block | null>(null);
   const finished = useRef(false);
@@ -153,13 +158,13 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
   };
 
   const startFrom = (ids: string[]) => {
-    const picked = ids.map((x) => library.get(x)?.content).filter((c): c is Content => !!c).map(draftOf);
+    const picked = ids.map((x) => library.get(x)?.content).filter((c): c is Content => !!c).map((c) => withPicture(draftOf(c), ownPicture(c)));
     setSheet(null);
     if (!picked.length) return;
     const blank = !draft.text.trim() && !draft.tags.length && BLOCKS.every((b) => draft[b] === undefined || same(draft[b], base[b]));
     const merged = merge(blank ? picked : [{ ...draft, name: draft.name || 'What you have' }, ...picked]);
     const called = draft.name.trim() || (blank && picked.length === 1 ? `${picked[0]!.name} copy` : blank ? merged.draft.name : '');
-    const next = { draft: { ...merged.draft, name: called }, questions: merged.questions };
+    const next = { draft: withPicture({ ...merged.draft, name: called }, draft.picture ?? picked.find((c) => c.picture)?.picture), questions: merged.questions };
     if (next.questions.length) setAsking(next);
     else { setGone(null); setProblems([]); setDraft(next.draft); }
   };
@@ -226,6 +231,9 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
       {rule && slug(draft.name) !== rule && <Notice>The {rule} rule only works on a property called exactly “{(saved ?? origin)!.name}”.</Notice>}
       <Select label="Type" value={draft.kind} onChange={(v) => update({ kind: v }, 'kind')} options={kinds.map((k) => ({ value: k, label: kindName(k) }))}
         hint={draft.kind !== 'class' && (draft.hitDie !== undefined || draft.titles !== undefined) ? 'Only the type Class can be picked as a class at level 1' : undefined} />
+      <button type="button" className="row-link" onClick={() => setSheet('picture')}>
+        <Picture of={{ ...draft, id: own }} size={64} /><span className="row-main"><span className="row-title">Choose a picture</span></span>
+      </button>
       <TextArea label="What it says" value={draft.text} onChange={(v) => update({ text: v }, 'text')} />
 
       {shown.map((block) => {
@@ -262,6 +270,11 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
 
       {sheet === 'block' && <BlockPicker draft={draft} onPick={addBlock} onClose={() => setSheet(null)} />}
       {sheet === 'start' && <ContentPicker title="Start from" multiple onPick={startFrom} onClose={() => setSheet(null)} />}
+      {sheet === 'picture' && (
+        <Sheet title="Choose a picture" tall onClose={() => setSheet(null)}>
+          <PicturePicker value={pictureFor({ ...draft, id: own })} onPick={(picture) => { update({ picture }, 'picture'); setSheet(null); }} />
+        </Sheet>
+      )}
       {sheet === 'try' && <TryIt content={content()} onClose={() => setSheet(null)} />}
       {asking && <Questions {...asking} name={name} onClose={() => setAsking(null)} onDone={(d) => { setAsking(null); setGone(null); setProblems([]); setDraft(d); }} />}
     </Screen>

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import type { Account } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
-import { Button } from '../ui/Button';
+import { to } from '../route';
+import { Button, LinkButton } from '../ui/Button';
 import { Notice } from '../ui/feedback';
 import { FieldError, TextField } from '../ui/fields';
 import { Keypad } from '../ui/Keypad';
@@ -94,6 +95,7 @@ export function SignIn({ expired, onDone }: { expired?: boolean; onDone: (accoun
             : creating && <p className="field-hint pin-warning" id="pin-hint">You will need it on any other phone. It cannot be recovered, so choose one you remember.</p>}
         </div>
         <Keypad onDigit={(d) => change(pin + d)} onDelete={() => change(pin.slice(0, -1))} />
+        <LinkButton look="quiet" href={to(['credits'])}>Picture credits</LinkButton>
       </div>
     </Screen>
   );

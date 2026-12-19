@@ -20,7 +20,8 @@ export default defineConfig({
         test: {
           name: 'shared',
           environment: 'node',
-          include: ['shared/**/*.test.ts'],
+          // describe.test.ts reads the imported files, which needs node's own URL.
+          include: ['shared/**/*.test.ts', 'web/src/library/describe.test.ts'],
           globals: true,
         },
       },
@@ -30,6 +31,7 @@ export default defineConfig({
           name: 'web',
           environment: 'jsdom',
           include: ['web/**/*.test.{ts,tsx}'],
+          exclude: ['web/src/library/describe.test.ts'],
           setupFiles: ['web/src/test/setup.ts'],
           globals: true,
         },

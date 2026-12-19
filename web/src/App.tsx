@@ -5,6 +5,7 @@ import { api, ApiError, messageOf, onSignedOut } from './api';
 import { LibraryProvider, useLibraryState } from './library/store';
 import { go, to, useRoute } from './route';
 import { ContentEditor } from './screens/ContentEditor';
+import { Credits } from './screens/Credits';
 import { Library } from './screens/Library';
 import { SignIn } from './screens/SignIn';
 import { Button } from './ui/Button';
@@ -40,6 +41,8 @@ export function App() {
   const [expired, setExpired] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const { parts } = useRoute();
+
   const load = useCallback(async () => {
     setProblem(null);
     try {
@@ -63,6 +66,7 @@ export function App() {
     },
   }, [account]);
 
+  if (parts[0] === 'credits') return <Credits />;
   if (problem) return <Screen title="Table Companion" narrow><Trouble message={problem} retry={() => void load()} /></Screen>;
   if (account === undefined) return <Screen title="Table Companion" narrow><Loading what="your table" /></Screen>;
   if (!session) return <SignIn expired={expired} onDone={(who) => { setExpired(false); setAccount(who); }} />;

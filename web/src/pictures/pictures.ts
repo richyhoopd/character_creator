@@ -22,6 +22,9 @@ const KIND_PICTURES: Record<string, string> = {
 };
 const ANY_KIND = 'icons/perspective-dice-six-faces-random';
 
+/** The kinds that have a picture of their own. */
+export const picturedKinds = Object.keys(KIND_PICTURES);
+
 /** Every picture used as a fallback, so the scripts keep their files. */
 export const fallbackPictures = [...Object.values(KIND_PICTURES), ANY_KIND];
 
@@ -29,9 +32,17 @@ const own = (record: Record<string, string>, key: string) => (Object.hasOwn(reco
 
 export const kindPicture = (kind: string): string => own(KIND_PICTURES, kind) ?? ANY_KIND;
 
+/** What a picture is looked up by. */
+export type PictureOf = { id: string; kind: string; picture?: string };
+
+/** The entry's own picture, else the one mapped to its id. Nothing when only its kind has one. */
+export const ownPicture = (c: PictureOf): string | undefined => c.picture ?? own(map, c.id);
+
 /** The entry's own picture, else the one mapped to its id, else the one for its kind. */
-export const pictureFor = (c: { id: string; kind: string; picture?: string }): string =>
-  c.picture ?? own(map, c.id) ?? kindPicture(c.kind);
+export const pictureFor = (c: PictureOf): string => ownPicture(c) ?? kindPicture(c.kind);
+
+/** Every picture of our set, once. */
+export const allPictures = (): string[] => [...new Set([...fallbackPictures, ...Object.values(map)])].sort();
 
 export const pictureUrl = (id: string): string =>
   `/pictures/${id}.${id.startsWith('art/') ? 'webp' : 'svg'}`;

@@ -112,3 +112,28 @@ it('says so when the character already has the entry', async () => {
   await tap('Try it on a character');
   expect(await screen.findByText(/already has this/)).toBeInTheDocument();
 });
+
+it('shows the picture of each entry in the list and on its card, next to its name', async () => {
+  fakeServer({ content: [...content, entry('s:4', 'Broken', { kind: 'spell', picture: 'icons/nope' })] });
+  render(<App />);
+  const kind = (await screen.findByRole('link', { name: /^Spells/ })).querySelector('img');
+  expect(kind).toHaveAttribute('alt', '');
+  await search('broken');
+  const inRow = (await screen.findByRole('link', { name: /Broken/ })).querySelector('img')!;
+  expect(inRow).toHaveAttribute('alt', '');
+  expect(inRow).toHaveAttribute('width', '48');
+  expect(inRow).toHaveAttribute('height', '48');
+  fireEvent.error(inRow);
+  expect(inRow.getAttribute('src')).toBe(kind!.getAttribute('src'));
+  await open(/Broken/);
+  const onCard = (await screen.findByRole('heading', { name: 'Broken' })).closest('main, .pane, body')!.querySelector('.picture-hero');
+  expect(onCard).toHaveAttribute('alt', '');
+  expect(onCard).toHaveAttribute('width');
+});
+
+it('says what an entry does when it has no text', async () => {
+  fakeServer({ content });
+  location.hash = '#/library/s%3A1';
+  render(<App />);
+  expect(await screen.findByText(/^Deals 4d6 damage to .*far away/)).toBeInTheDocument();
+});

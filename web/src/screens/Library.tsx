@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternal
 import type { ContentEntry } from '../../../shared/protocol';
 import { useAccount } from '../account';
 import { api, ApiError, messageOf } from '../api';
+import { describe } from '../library/describe';
 import { BLOCKS } from '../library/merge';
 import { forgetSaved, wasSaved } from '../library/saved';
 import { search } from '../library/search';
@@ -14,6 +15,7 @@ import { Button, IconButton, LinkButton } from '../ui/Button';
 import { Empty, Loading, Notice } from '../ui/feedback';
 import { SearchField, Select } from '../ui/fields';
 import { LongList } from '../ui/LongList';
+import { Picture } from '../ui/Picture';
 import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
@@ -46,6 +48,7 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
     <Sheet title={account.name} onClose={onClose}
       foot={<div className="actions"><Button grow busy={busy} onClick={() => { setBusy(true); signOut().catch((e) => { setError(messageOf(e)); setBusy(false); }); }}>Sign out</Button></div>}>
       <p>You are signed in on this device. Your characters and everything you made stay safe when you sign out.</p>
+      <div><LinkButton look="quiet" href={to(['credits'])}>Picture credits</LinkButton></div>
       {error && <Notice kind="error">{error}</Notice>}
     </Sheet>
   );
@@ -99,7 +102,7 @@ function List({ wanted, openId, pane }: { wanted: Wanted; openId?: string; pane:
 
   const row = (e: ContentEntry) => (
     <li key={e.content.id}>
-      <Row title={e.content.name} note={shortNote(e.content, !!kind)} href={to(['library', e.content.id], wanted)} current={openId === e.content.id} />
+      <Row title={e.content.name} note={shortNote(e.content, !!kind)} picture={e.content} href={to(['library', e.content.id], wanted)} current={openId === e.content.id} />
     </li>
   );
   const kinds = useMemo(() => {
@@ -141,7 +144,7 @@ function List({ wanted, openId, pane }: { wanted: Wanted; openId?: string; pane:
             : (
               <section className="group">
                 <h2>Browse</h2>
-                <ul className="rows">{kinds.map(([k, n]) => <li key={k}><Row title={kindPlural(k)} href={to(['library'], { kind: k })} end={<span className="count">{n}</span>} /></li>)}</ul>
+                <ul className="rows">{kinds.map(([k, n]) => <li key={k}><Row title={kindPlural(k)} picture={{ id: '', kind: k }} href={to(['library'], { kind: k })} end={<span className="count">{n}</span>} /></li>)}</ul>
               </section>
             )}
         </>
@@ -174,10 +177,10 @@ function Lines({ lines, link }: { lines: Line[]; link: (id: string) => string })
         const refs = known(line.refs);
         return (
           <li key={i}>
-            {refs.length === 1 ? <Row title={line.text} note={line.note} href={link(refs[0]!)} /> : (
+            {refs.length === 1 ? <Row title={line.text} note={line.note} picture={library.get(refs[0]!)!.content} href={link(refs[0]!)} /> : (
               <div className="line">
                 <span className="row-main"><span>{line.text}</span>{line.note && <span className="row-note">{line.note}</span>}</span>
-                {refs.length > 1 && <span className="line-refs">{refs.map((id) => <a key={id} className="chip" href={link(id)}>{library.name(id)}</a>)}</span>}
+                {refs.length > 1 && <span className="line-refs">{refs.map((id) => <a key={id} className="chip chip-picture" href={link(id)}><Picture of={library.get(id)!.content} size={48} />{library.name(id)}</a>)}</span>}
               </div>
             )}
           </li>
@@ -248,15 +251,14 @@ function Entry({ id, wanted, from, pane }: { id: string; wanted: Wanted; from?: 
           <Button look="main" grow aria-label="Try it on a character" icon={<Sparkles size={20} aria-hidden />} onClick={() => setSheet('try')}>Try it<span className="long"> on a character</span></Button>
         </div>
       )}>
-      <p className="entry-note">{shortNote(c)}</p>
+      <div className="entry-head"><Picture of={c} size="hero" /><p className="entry-note">{shortNote(c)}</p></div>
       {saved && <Notice kind="good">Saved. Everyone can find it in the library.</Notice>}
       {archived && <Notice>This is no longer in the library. Characters that have it keep it.</Notice>}
-      {c.text && <div className="prose">{c.text}</div>}
+      {c.text ? <div className="prose">{c.text}</div> : <p className="prose">{describe(c, library.lookup)}</p>}
       {language && <p>Offered as a {language} language.</p>}
       {blocks.map(({ b, lines }) => (
         <section key={b} className="group"><h2>{BLOCK[b].title}</h2><Lines lines={lines} link={(ref) => to(['library', ref], { ...wanted, from: id })} /></section>
       ))}
-      {!c.text && !blocks.length && !language && <p className="quiet">Nothing is written about it yet.</p>}
       {c.tags.length > 0 && <p className="quiet">Tags: {c.tags.map((t) => plain(t).toLowerCase()).join(', ')}</p>}
       {mine && !archived && (
         <div className="entry-more">

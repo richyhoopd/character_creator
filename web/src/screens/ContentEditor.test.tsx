@@ -402,3 +402,39 @@ it('says that it is saved and offers to try it, once', async () => {
   expect(await screen.findByRole('heading', { name: 'Rope of zz' })).toBeInTheDocument();
   expect(screen.queryByText(/^Saved\./)).toBeNull();
 });
+
+it('shows pictures when picking something to give', async () => {
+  fakeServer({ content });
+  location.hash = '#/new';
+  render(<App />);
+  await tap('Start from something that exists');
+  const img = (await within(await screen.findByRole('dialog')).findByRole('button', { name: /Wizard/ })).querySelector('img');
+  expect(img).toHaveAttribute('alt', '');
+  expect(img).toHaveAttribute('width', '48');
+});
+
+it('saves the picture picked for a homemade entry and shows it', async () => {
+  const server = fakeServer({ content });
+  location.hash = '#/new';
+  render(<App />);
+  await type('Name', 'Moonblade');
+  await tap(/picture/i);
+  await pick(/^Crossed swords$/);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await tap('Save');
+  const heading = await screen.findByRole('heading', { name: 'Moonblade' });
+  expect([...server.entries.values()].at(-1)!.content).toMatchObject({ name: 'Moonblade', picture: 'icons/crossed-swords' });
+  expect(heading.closest('body')!.querySelector('.picture-hero')).toHaveAttribute('src', '/pictures/icons/crossed-swords.svg');
+});
+
+it('starts a copy with the picture of the original', async () => {
+  const mapped = { ...wizard, picture: 'icons/crossed-swords' };
+  const server = fakeServer({ content: [tough, mapped] });
+  location.hash = '#/library/s%3Awizard';
+  render(<App />);
+  fireEvent.click(await screen.findByRole('link', { name: 'Make a copy' }));
+  expect((await screen.findByRole('button', { name: /picture/i })).querySelector('img')).toHaveAttribute('src', '/pictures/icons/crossed-swords.svg');
+  await tap('Save');
+  await screen.findByRole('heading', { name: 'Wizard copy' });
+  expect([...server.entries.values()].at(-1)!.content).toMatchObject({ picture: 'icons/crossed-swords' });
+});
