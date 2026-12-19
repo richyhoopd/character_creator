@@ -11,7 +11,7 @@ import {
   type CharacterSummary, type FirstGear,
 } from '../../shared/protocol';
 import { accountOf } from '../auth';
-import { changeCharacter, createCharacter, loadCharacter, replaceCharacter, viewCharacter } from '../characters';
+import { changeCharacter, createCharacter, loadCharacter, mustBeUnplayed, replaceCharacter, viewCharacter } from '../characters';
 import { contentLookup, type ContentLookup } from '../content';
 import { blank, complete, completeExisting, randomHero, settle } from '../creation';
 import type { Db } from '../db/client';
@@ -49,7 +49,6 @@ function hold(c: CharacterData, itemId: string, grip: 'worn' | 'one' | 'two', lo
 
 /** Everything the hero owns, replaced by what was bought before the first game. */
 function outfit(c: CharacterData, { items, ...coins }: FirstGear, lookup: ContentLookup): CharacterData {
-  if (c.level > 1 || c.xp > 0) throw new ApiError(409, 'ALREADY_PLAYED', 'This hero has already played, so their gear stays');
   mustBeOffered(items.map((i) => i.contentId), lookup);
   mustBeItems(items.map((i) => i.contentId), lookup);
   const bare = items.map(({ grip: _, ...i }): OwnedItem => ({ ...i, mods: [], grip: null, broken: false, stashed: false }));
@@ -59,10 +58,11 @@ function outfit(c: CharacterData, { items, ...coins }: FirstGear, lookup: Conten
 
 /** `changed` hears which session a character is in when they change. */
 export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionId: string) => void) {
-  /** `rolled`: this is a roll for hit points. */
-  async function change(accountId: string, id: string, how: Parameters<typeof changeCharacter>[3], rolled = false) {
+  /** `rolled`: this is a roll for hit points. `outfitted`: this replaces all gear, which only a hero who has not played may do. */
+  async function change(accountId: string, id: string, how: Parameters<typeof changeCharacter>[3], { rolled = false, outfitted = false } = {}) {
     let sessionId: string | undefined;
     const view = await changeCharacter(db, accountId, id, how, async (tx, before, after, lookup) => {
+      if (outfitted) await mustBeUnplayed(tx, id, before, 'their gear stays');
       sessionId = await keepUp(tx, id, before, after, lookup, rolled);
     });
     if (sessionId) changed(sessionId);
@@ -114,7 +114,7 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
       const settled = settle(c, { ...c, ...sent(input) }, lookup);
       const changed = gear ? outfit(settled, gear, lookup) : settled;
       return random ? completeExisting(changed, lookup) : changed;
-    });
+    }, { outfitted: !!gear });
   });
 
   app.delete<ById>('/api/characters/:id', async (req, reply) => {
@@ -134,7 +134,7 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
   app.post<ById>('/api/characters/:id/choices', async (req) => {
     const { path, picked } = choiceInput.parse(req.body);
     return change(accountOf(req).id, req.params.id, (c, lookup) =>
-      settle(c, applyChoice(c, path, picked, lookup), lookup), path.startsWith('hp/'));
+      settle(c, applyChoice(c, path, picked, lookup), lookup), { rolled: path.startsWith('hp/') });
   });
 
   app.get<ById>('/api/characters/:id/level-up', async (req) => {
@@ -148,7 +148,7 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
     return change(accountOf(req).id, req.params.id, (c, lookup) => {
       if (c.level !== fromLevel) throw new ApiError(409, 'LEVEL_CHANGED', `This character is now level ${c.level}`);
       return levelUp(c, lookup, input).character;
-    }, true);
+    }, { rolled: true });
   });
 
   /** Adds in the database, so requests sent together all count, and changes nothing if any balance would go below 0. */

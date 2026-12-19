@@ -43,12 +43,25 @@ export const loadCharacter = async (db: Queryable, accountId: string, id: string
 
 const toRow = ({ inventory: _, alignment, ...c }: CharacterData) => ({ ...c, alignment: alignment || null });
 
-export const viewOf = (id: string, character: CharacterData, lookup: Lookup): CharacterView =>
-  ({ id, character, sheet: deriveSheet(character, lookup), pending: resolveCharacter(character, lookup).pending });
+async function hasPlayed(db: Queryable, id: string, c: CharacterData): Promise<boolean> {
+  if (c.xp > 0 || c.level > 1) return true;
+  const [seat] = await db.select({ id: participants.id }).from(participants).where(eq(participants.characterId, id)).limit(1);
+  return !!seat;
+}
+
+/** For what is only allowed before the first game. `tx` must have the character's row locked. */
+export async function mustBeUnplayed(tx: Queryable, id: string, c: CharacterData, what: string) {
+  if (await hasPlayed(tx, id, c)) throw new ApiError(409, 'ALREADY_PLAYED', `This hero has already played, so ${what}`);
+}
+
+const viewOf = async (db: Queryable, id: string, character: CharacterData, lookup: Lookup): Promise<CharacterView> => ({
+  id, character, sheet: deriveSheet(character, lookup), pending: resolveCharacter(character, lookup).pending,
+  played: await hasPlayed(db, id, character),
+});
 
 export async function viewCharacter(db: Queryable, accountId: string, id: string): Promise<CharacterView> {
   const character = await loadCharacter(db, accountId, id);
-  return viewOf(id, character, await contentLookup(db, [character]));
+  return viewOf(db, id, character, await contentLookup(db, [character]));
 }
 
 async function saveInventory(tx: Queryable, characterId: string, before: OwnedItem[], after: OwnedItem[]) {
@@ -67,7 +80,7 @@ export async function createCharacter(db: Db, accountId: string, character: Char
     const [row] = await tx.insert(characters).values({ ...toRow(character), accountId, ...(id && { id }) }).onConflictDoNothing().returning();
     if (row) {
       await saveInventory(tx, row.id, [], character.inventory);
-      return viewOf(row.id, await withInventory(tx, row), lookup);
+      return viewOf(tx, row.id, await withInventory(tx, row), lookup);
     }
     const [taken] = await tx.select().from(characters).where(eq(characters.id, id!));
     if (taken?.accountId !== accountId) throw new ApiError(409, 'ID_TAKEN', 'That did not work. Try again');
@@ -79,10 +92,9 @@ export async function createCharacter(db: Db, accountId: string, character: Char
 export async function replaceCharacter(db: Db, accountId: string, id: string, next: CharacterData, lookup: Lookup): Promise<CharacterView> {
   return db.transaction(async (tx) => {
     const before = await loadCharacter(tx, accountId, id, true);
-    const [played] = await tx.select({ id: participants.id }).from(participants).where(eq(participants.characterId, id)).limit(1);
-    if (played || before.xp > 0 || before.level > 1) throw new ApiError(409, 'ALREADY_PLAYED', 'This hero has already played, so they stay');
+    await mustBeUnplayed(tx, id, before, 'they stay');
     await storeCharacter(tx, id, before, next);
-    return viewOf(id, await loadCharacter(tx, accountId, id), lookup);
+    return viewOf(tx, id, await loadCharacter(tx, accountId, id), lookup);
   });
 }
 

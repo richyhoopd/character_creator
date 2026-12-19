@@ -403,6 +403,21 @@ describe('the first gear', () => {
     expect((await ana.patch(at(c), { gear })).body.error.code).toBe('ALREADY_PLAYED');
     expect(((await ana.get(at(c))).body as CharacterView).character.inventory).toEqual([]);
   });
+
+  it('stays once the hero has been in a session, also when that is over and gave no XP', async () => {
+    const c = await create();
+    const before = (await ana.patch(at(c), { gear })).body as CharacterView;
+    expect(before.played).toBe(false);
+    const [account] = await db.select().from(accounts);
+    const [session] = await db.insert(sessions).values({ code: 'GEAR', hostAccountId: account!.id }).returning();
+    await db.insert(participants).values({ sessionId: session!.id, name: 'Mira', accountId: account!.id, characterId: c.id });
+    for (const live of [true, false]) {
+      await db.update(participants).set({ live });
+      const refused = await ana.patch(at(c), { gear: { items: [], gp: 1, sp: 0, cp: 0 } });
+      expect([refused.status, refused.body.error.code]).toEqual([409, 'ALREADY_PLAYED']);
+    }
+    expect((await ana.get(at(c))).body).toEqual({ ...before, played: true });
+  });
 });
 
 describe('items', () => {

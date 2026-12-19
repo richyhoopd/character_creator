@@ -128,7 +128,8 @@ export const itemPatch = z.strictObject({
 export type ItemPatch = z.input<typeof itemPatch>;
 
 /** Every read and change of a character answers with this. `alignment` is '' until it is chosen. */
-export type CharacterView = { id: string; character: CharacterData; sheet: Sheet; pending: PendingChoice[] };
+/** `played`: they were in a session, or have XP or a level. What was settled before the first game stays as it is. */
+export type CharacterView = { id: string; character: CharacterData; sheet: Sheet; pending: PendingChoice[]; played: boolean };
 /** What a list says about a hero. `sources` are the entries it is made of, as far as they still exist. */
 export type CharacterSummary = {
   id: string; name: string; level: number; xp: number; alignment: string;

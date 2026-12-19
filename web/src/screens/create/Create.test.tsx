@@ -264,6 +264,38 @@ it('keeps changed gear through a reload', async () => {
   expect(screen.getByText(/Long rope/)).toBeVisible();
 });
 
+it('never takes back what the hero gained after the gear was looked at', async () => {
+  const own = (id: string, contentId: string) => ({ id, contentId, quantity: 1, mods: [], grip: null, broken: false, stashed: false });
+  const server = fakeServer({ content: CREATION, characters: { new: blank({ ...GUARD, gp: 9, inventory: [own('i1', 'c:blade')] }) } });
+  location.hash = '#/characters/new/gear?only=1';
+  const first = render(<App />);
+  await tap('Change gear');
+  await user.click(screen.getByRole('button', { name: 'Armor' }));
+  await tap(/^Board shield/);
+  first.unmount();
+  const gained = { gp: 109, inventory: [own('i1', 'c:blade'), own('i2', 'c:maul')] };
+  Object.assign(server.characters.new!, gained);
+  render(<App />);
+  await tap('Take this gear');
+  await waitFor(() => expect(location.hash).toBe('#/characters/new'));
+  expect(server.characters.new).toMatchObject(gained);
+});
+
+it('says which gear a new class cannot use, leads back to it, and lets the player keep it', async () => {
+  const maul = { id: 'i1', contentId: 'c:maul', quantity: 1, mods: [], grip: 'two' as const, broken: false, stashed: false };
+  const { now } = begin('class', { ...GUARD, gp: 9, inventory: [maul] });
+  await tap('Change');
+  await tap(/^Pact keeper/);
+  await tap('Be a Pact keeper');
+  await tap(/^The Moth/);
+  await tap('Roll for me');
+  await at('gear');
+  expect(await screen.findByText(/your class cannot use it/)).toBeVisible();
+  await tap('Take this gear');
+  await at('name');
+  expect(now().inventory).toMatchObject([{ contentId: 'c:maul', grip: 'two' }]);
+});
+
 it('makes a new entry over the step and selects it', async () => {
   const { now } = begin('background', { sources: ['c:plain', 'c:guard'] });
   await tap(/^Make your own/);

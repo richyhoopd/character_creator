@@ -6,7 +6,7 @@ import type { CharacterView } from '../../../shared/protocol';
 import { api } from '../api';
 import { describe } from '../library/describe';
 import { useLibrary } from '../library/store';
-import { ABILITY, capital, formatDice, kindName, plain, rangeName, shortNote } from '../library/words';
+import { ABILITY, capital, either, formatDice, kindName, plain, rangeName, shortNote } from '../library/words';
 import { go, to } from '../route';
 import { SCREEN_PICTURES } from '../pictures/pictures';
 import { Button, LinkButton } from '../ui/Button';
@@ -22,7 +22,7 @@ import { ALIGNMENTS } from './create/alignments';
 import { another, answer, choicesMade, extraDie, finish, hpChoice, originOf, ORIGINS, replaceOrigin, unfinished, type Origin } from './create/draft';
 import { HeroBar, type BarPart } from './create/HeroBar';
 import { choiceTitle, Pending, pickedNote } from './create/Pending';
-import { ordinary } from './create/purse';
+import { ordinary, unusable } from './create/purse';
 import { nextStep } from './create/Steps';
 import { useHero, type Work } from './useHero';
 
@@ -173,7 +173,9 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   const missing = unfinished(hero, lookup);
   const extra = extraDie(hero, lookup);
   /** Before the first game the abilities can be rolled and the gear bought again. */
-  const unplayed = c.level <= 1 && !c.xp;
+  const unplayed = !hero.played;
+  const buyable = unplayed && !!originOf(c, 'class', lookup) && c.inventory.every((i) => ordinary(i, lookup));
+  const wrong = unusable(c, lookup);
   const step = (name: string) => to(['characters', id, name], { only: '1' });
   const close = () => setOpen(null);
   /** The sheet closes at once; if the change cannot be made, the page says so. */
@@ -247,7 +249,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
     <Group key="gear" title="Gear" side={`${sheet.slots.used} of ${sheet.slots.max} slots`}>
       {c.inventory.map((item) => {
         const entry = lookup.get(item.contentId);
-        return <li key={item.id}><Row title={entry?.name ?? 'Item'} note={itemNote(item)} picture={entry} onClick={() => setOpen({ part: 'item', id: item.id })} /></li>;
+        return <li key={item.id}><Row title={entry?.name ?? 'Item'} note={wrong.includes(item) ? `${itemNote(item)} · your class cannot use it` : itemNote(item)} picture={entry} onClick={() => setOpen({ part: 'item', id: item.id })} /></li>;
       })}
       <li><Row title="Coins" note={purse} picture={{ id: '', kind: 'gear', picture: SCREEN_PICTURES.coins }} onClick={() => setOpen({ part: 'coins' })} /></li>
     </Group>,
@@ -352,7 +354,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       foot={missing
         ? (
           <div className="actions">
-            <LinkButton href={to(['characters', id, nextStep(hero, null, lookup)])}>Step by step</LinkButton>
+            {unplayed && <LinkButton href={to(['characters', id, nextStep(hero, null, lookup)])}>Step by step</LinkButton>}
             <Button look="main" grow busy={busy} onClick={() => draw((now) => finish(now, lookup, () => setNoGear(true)))}>Choose the rest for me</Button>
           </div>
         )
@@ -362,14 +364,19 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
           ? <Button busy={busy} onClick={() => void retry()}>Try again</Button>
           : <Button onClick={dismiss}>Close</Button>}>{problem}</Notice>
       )}
-      {noGear && !c.inventory.length && <Notice kind="info" actions={<LinkButton href={step('gear')}>Buy gear</LinkButton>}>Your hero has gold but no gear yet.</Notice>}
+      {noGear && !c.inventory.length && <Notice kind="info" actions={buyable && <LinkButton href={step('gear')}>Buy gear</LinkButton>}>Your hero has gold but no gear yet.</Notice>}
+      {buyable && wrong.length > 0 && (
+        <Notice kind="info" actions={<LinkButton href={step('gear')}>Change gear</LinkButton>}>
+          {`Your class cannot use ${either([...new Set(wrong.map((i) => lookup.get(i.contentId)!.name))])}.`}
+        </Notice>
+      )}
       <div className="hero">
         <HeroBar hero={hero} onPart={(part) => setOpen({ part })} />
         <div className="hero-parts">
           {missing ? [about, choices, ...play] : [...play, about, choices]}
           <div className="actions actions-wrap">
             {unplayed && <LinkButton href={step('abilities')}>Roll abilities again</LinkButton>}
-            {unplayed && originOf(c, 'class', lookup) && c.inventory.every((i) => ordinary(i, lookup)) && <LinkButton href={step('gear')}>{c.inventory.length ? 'Change gear' : 'Buy gear'}</LinkButton>}
+            {buyable && <LinkButton href={step('gear')}>{c.inventory.length ? 'Change gear' : 'Buy gear'}</LinkButton>}
             <Button look="quiet" onClick={() => setOpen({ part: 'remove' })}>Remove hero</Button>
           </div>
         </div>

@@ -18,7 +18,8 @@ import type { StepProps } from './Create';
 import { keep, kept, originOf, unequipped } from './draft';
 import { add, bundleOf, coinsOf, forSale, kitFor, less, ordinary, outfitted, swap, toSend, total, usableBy } from './purse';
 
-type Cart = { key: string; budget: number; items: OwnedItem[]; touched: boolean; open: boolean };
+/** `from`: the coins and gear on the server that it was made from. */
+type Cart = { from: string; key: string; budget: number; items: OwnedItem[]; touched: boolean; open: boolean };
 
 const TABS = [['weapon', 'Weapons'], ['armor', 'Armor'], ['gear', 'Gear']] as const;
 const GRIP = { worn: 'Worn', one: 'In hand', two: 'In both hands' } as const;
@@ -41,14 +42,18 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
   const { entries, lookup } = useLibrary();
   const slot = `gear:${id}`;
   const key = c.sources.join();
+  const from = JSON.stringify([c.gp, c.sp, c.cp, c.inventory]);
   const [cart, setCart] = useState<Cart>(() => {
-    const old = kept<Cart>(slot);
+    const last = kept<Cart>(slot);
+    // Taking a draft from before the hero gained or lost something would undo that.
+    const old = last?.from === from ? last : null;
     // Another class may use other things. What the player picked stays.
     if (old && (old.touched || old.key === key) && old.items.every((i) => lookup.get(i.contentId)?.item)) return old;
     const budget = old?.budget ?? (unequipped(c) ? rollStartingGold(fair) * 100 : coinsOf(c) + total(c.inventory, lookup));
     const owned = !old && c.inventory.length > 0;
-    const first = { key, budget, items: owned ? c.inventory : kitFor(c, budget, lookup), touched: owned, open: false };
-    keep(slot, first);
+    const first = { from, key, budget, items: owned ? c.inventory : kitFor(c, budget, lookup), touched: owned, open: false };
+    // Only rolled gold has to last. For the rest, nothing is changed yet.
+    keep(slot, unequipped(c) ? first : null);
     return first;
   });
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('weapon');
@@ -104,6 +109,7 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
   }
 
   const name = (i: OwnedItem) => lookup.get(i.contentId)?.name ?? 'Item';
+  const fits = (contentId: string, note: string) => (usable(lookup.get(contentId)!) ? note : `${note} · your class cannot use it`);
   const nameOf = (itemId: string) => name(conflict!.items.find((i) => i.id === itemId)!);
   const facts = ({ item }: Content) => [
     coins(item!.costCp), item!.slots.used ? many(item!.slots.used, 'slot') : 'no slot',
@@ -127,7 +133,7 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
       <ul className="rows">
         {items.map((i) => (
           <li key={i.id}>
-            <Row title={i.quantity > 1 ? `${name(i)} ×${i.quantity}` : name(i)} note={i.grip ? GRIP[i.grip] : 'In the pack'} picture={lookup.get(i.contentId)}
+            <Row title={i.quantity > 1 ? `${name(i)} ×${i.quantity}` : name(i)} note={fits(i.contentId, i.grip ? GRIP[i.grip] : 'In the pack')} picture={lookup.get(i.contentId)}
               end={cart.open && <IconButton label={`Remove ${name(i)}`} icon={<Minus size={20} aria-hidden />} onClick={() => write({ items: less(items, i.id, lookup), touched: true })} />} />
           </li>
         ))}
@@ -146,7 +152,7 @@ function Shop({ hero: { id, character: c }, busy, act, frame }: StepProps) {
           </div>
           <ul className="rows">
             {shop.filter((e) => e.kind === tab).map((e) => (
-              <li key={e.id}><Row title={e.name} note={usable(e) ? facts(e) : `${facts(e)} · your class cannot use it`} picture={e} end={<Plus size={20} aria-hidden />} onClick={() => buy(e)} /></li>
+              <li key={e.id}><Row title={e.name} note={fits(e.id, facts(e))} picture={e} end={<Plus size={20} aria-hidden />} onClick={() => buy(e)} /></li>
             ))}
             <li><Row title={`Make your own ${kindName(tab).toLowerCase()}`} picture={{ id: '', kind: tab }} end={<Plus size={20} aria-hidden />} onClick={() => setMaking(true)} /></li>
           </ul>

@@ -55,7 +55,8 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
   const hero = (method: string, [id, part]: string[], body: object): { status: number; body?: unknown } => {
     const lookup = lookupOver(all());
     const view = (who: string, status = 200) => ({
-      status, body: { id: who, character: characters[who]!, sheet: deriveSheet(characters[who]!, lookup), pending: resolveCharacter(characters[who]!, lookup).pending },
+      status, body: { id: who, character: characters[who]!, sheet: deriveSheet(characters[who]!, lookup), pending: resolveCharacter(characters[who]!, lookup).pending,
+        played: characters[who]!.level > 1 || characters[who]!.xp > 0 },
     });
     if (id === undefined && method === 'GET') {
       return {

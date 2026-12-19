@@ -41,7 +41,7 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
     if (only || step === 'name') go(home, { replace: only });
     else go(to(['characters', id, nextStep(view, step, lookup)]));
   };
-  const played = !!hero && (hero.character.level > 1 || hero.character.xp > 0);
+  const played = !!hero?.played;
   useEffect(() => { if (played) go(home, { replace: true }); }, [played, home]);
   useEffect(() => {
     if (problem && !canRetry) moving.current = false;

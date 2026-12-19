@@ -4,7 +4,7 @@ import { resolveCharacter, type CharacterData, type Lookup, type OwnedItem } fro
 import { CannotHold, deriveSheet, equip } from '../../../../shared/engine/derive';
 import { suggestKit, wearKit } from '../../../../shared/engine/kit';
 import type { FirstGear } from '../../../../shared/protocol';
-import { uuid } from './draft';
+import { originOf, uuid } from './draft';
 
 export const purse = (cp: number) => ({ gp: Math.floor(cp / 100), sp: Math.floor((cp % 100) / 10), cp: cp % 10 });
 export const coinsOf = (c: CharacterData) => c.gp * 100 + c.sp * 10 + c.cp;
@@ -43,6 +43,13 @@ export function usableBy(c: CharacterData, lookup: Lookup): (item: Content) => b
     may.some((p) => p[list] === 'all' || (p[list] as string[]).some((t) => tags.includes(t)));
   return ({ item, tags }) => (item?.armor?.shield ? may.some((p) => p.shields)
     : item?.armor ? allowed('armor', tags) : item?.weapon ? allowed('weapons', tags) : true);
+}
+
+/** Things from a shop that this hero owns and their class cannot use. A magic item does not always say what it is, so it is left out. */
+export function unusable(c: CharacterData, lookup: Lookup): OwnedItem[] {
+  if (!originOf(c, 'class', lookup)) return [];
+  const usable = usableBy(c, lookup);
+  return c.inventory.filter((i) => ordinary(i, lookup) && !usable(lookup.get(i.contentId)!));
 }
 
 export type Added = { items: OwnedItem[] } | { no: string } | { items: OwnedItem[]; added: string; off: string[] };
