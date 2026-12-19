@@ -124,14 +124,18 @@ const actionInput = z.union([
 ]);
 
 const nothing = z.strictObject({});
+const code = z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, 'The code has 4 letters');
+/** Without a code: the session I sit in, or else the one I made. */
+const which = z.strictObject({ code: code.optional() });
 /** What the browser may send. Each one is answered with an `Ack`. */
 export const sessionMessages = {
   'session:create': nothing,
   /** Also how a player comes back: the same character gets the same place. */
-  'session:join': z.strictObject({ code: z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, 'The code has 4 letters'), characterId: uuid }),
-  'session:add-person': z.strictObject({ name: personName }),
-  'session:start': nothing,
-  'session:end': nothing,
+  'session:join': z.strictObject({ code, characterId: uuid }),
+  /** These three also work for the host without a seat. Only the host can end it. */
+  'session:add-person': which.extend({ name: personName }),
+  'session:start': which,
+  'session:end': which,
   'action:start': z.strictObject({ actionId, request: actionRequest }),
   'action:advance': z.strictObject({ actionId, stepId: z.string().min(1).max(60), input: actionInput }),
   'turn:end': z.strictObject({ actionId }),
@@ -154,6 +158,7 @@ export type SessionAnswers = {
     : M extends 'session:join' ? { sessionId: string; participantId: string }
     : M extends 'session:add-person' ? { participantId: string }
     : M extends 'action:start' | 'action:advance' ? { step: Step }
+    : M extends 'self:status' ? { hp: number }
     : object;
 };
 export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: { code: string; message: string } };

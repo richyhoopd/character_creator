@@ -7,7 +7,7 @@ import { accountFrom } from '../auth';
 import type { Db } from '../db/client';
 import { ApiError, refusalFor } from '../errors';
 import type { Delivery } from './changes';
-import { createSessions, type Result, type Seat } from './service';
+import { createSessions, type Caller, type Result, type Seat } from './service';
 
 type Data = { account: Account; seat?: Seat };
 type Phone = Socket<ClientEvents, ServerEvents, Record<string, never>, Data>;
@@ -70,6 +70,8 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
     return seat;
   };
 
+  const callerOf = ({ data: { account, seat } }: Phone): Caller => ({ accountId: account.id, seat });
+
   async function sit(phone: Phone, seat: Seat) {
     const { seat: old } = phone.data;
     // It can have gone while the database was answering.
@@ -90,9 +92,9 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
       await sit(phone, result.answer);
       return result;
     },
-    'session:add-person': (phone, input) => sessions.addPerson(seatOf(phone), input),
-    'session:start': (phone) => sessions.start(seatOf(phone)),
-    'session:end': (phone) => sessions.end(seatOf(phone)),
+    'session:add-person': (phone, input) => sessions.addPerson(callerOf(phone), input),
+    'session:start': (phone, input) => sessions.start(callerOf(phone), input),
+    'session:end': (phone, input) => sessions.end(callerOf(phone), input),
     'action:start': (phone, input) => sessions.startStep(seatOf(phone), input),
     'action:advance': (phone, input) => sessions.advance(seatOf(phone), input),
     'turn:end': (phone, input) => sessions.endTurn(seatOf(phone), input),
@@ -111,8 +113,9 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number) {
       // In this order: whoever has the answer or the new view has already heard about it.
       deliver(result.notices);
       answer({ ok: true, ...result.answer });
-      const { seat } = phone.data;
-      if (seat) track(show(seat.sessionId));
+      // A host without a seat changes a session that their own phone is not in.
+      const changed = result.sessionId ?? phone.data.seat?.sessionId;
+      if (changed) track(show(changed));
     } catch (error) {
       const { code, message: text } = refusalFor(error);
       answer({ ok: false, error: { code, message: text } });

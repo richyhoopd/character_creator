@@ -19,7 +19,12 @@ import { isPlayer, openTable, saveTable, sessionRow, sheetOf, type Pending, type
 
 /** The place of a socket: which participant it speaks for. */
 export type Seat = { sessionId: string; participantId: string };
-export type Result<A = object> = { answer: A; notices: Delivery[] };
+/** Who sends a message about the session itself. The host needs no seat for those. */
+export type Caller = { accountId: string; seat?: Seat };
+/** `sessionId`: the session that may have changed. */
+export type Result<A = object> = { answer: A; notices: Delivery[]; sessionId?: string };
+type Place = { sessionId: string; participantId?: string };
+type Change<A> = { answer: A; text?: string };
 type Input<M extends keyof typeof sessionMessages> = z.output<(typeof sessionMessages)[M]>;
 type Deps = { db: Db; now: () => number; isConnected: (participantId: string) => boolean };
 type LogEntry = { participantId?: string; text?: string };
@@ -51,34 +56,62 @@ function mustBeUp({ state: { status } }: Player) {
 export function createSessions({ db, now, isConnected }: Deps) {
   /** Runs once for each action and step. Whatever `change` throws leaves everything as it was. */
   const once = <A extends object>(
-    seat: Seat, actionId: string, stepId: string, allowed: string[],
-    change: (c: Changes, me: Player, tx: Queryable) => Promise<{ answer: A; text?: string }> | { answer: A; text?: string },
+    { sessionId, participantId }: Place, actionId: string, stepId: string, allowed: string[],
+    change: (c: Changes, tx: Queryable) => Promise<Change<A>> | Change<A>,
   ): Promise<Result<A>> => db.transaction(async (tx) => {
-    const session = await sessionRow(tx, seat.sessionId, true);
+    const session = await sessionRow(tx, sessionId, true);
     const [done] = await tx.select().from(sessionLog)
-      .where(and(eq(sessionLog.sessionId, seat.sessionId), eq(sessionLog.actionId, actionId), eq(sessionLog.stepId, stepId)));
+      .where(and(eq(sessionLog.sessionId, sessionId), eq(sessionLog.actionId, actionId), eq(sessionLog.stepId, stepId)));
     if (done) {
-      if ((done.entry as LogEntry).participantId !== seat.participantId) throw forbidden('That is not your action');
-      return { answer: done.response as A, notices: [] };
+      if ((done.entry as LogEntry).participantId !== participantId) throw forbidden('That is not your action');
+      return { answer: done.response as A, notices: [], sessionId };
     }
     mustBe(session, ...allowed);
-    const table = await openTable(tx, seat.sessionId, true);
-    const c = new Changes(table, now(), isConnected, seat.participantId);
+    const table = await openTable(tx, sessionId, true);
+    const c = new Changes(table, now(), isConnected, participantId);
     c.expire();
-    const { answer, text } = await change(c, c.player(seat.participantId), tx);
+    const { answer, text } = await change(c, tx);
     await saveTable(tx, table);
-    await writeLog(tx, seat.sessionId, actionId, stepId, answer, { participantId: seat.participantId, text: [text, ...c.lines].filter(Boolean).join(' ') });
-    return { answer, notices: c.notices };
+    await writeLog(tx, sessionId, actionId, stepId, answer, { participantId, text: [text, ...c.lines].filter(Boolean).join(' ') });
+    return { answer, notices: c.notices, sessionId };
   });
 
   const writeLog = (tx: Queryable, sessionId: string, actionId: string, stepId: string, response: object, entry: LogEntry) =>
     // Not the start of the transaction: two that waited for each other would be in the wrong order.
     tx.insert(sessionLog).values({ sessionId, actionId, stepId, response, entry, at: sql`clock_timestamp()` });
 
-  /** For messages that bring no action ID: doing them twice does no harm. */
-  const plainly = <A extends object>(seat: Seat, change: Parameters<typeof once<A>>[4]) => once(seat, randomUUID(), 'only', ['lobby', 'active'], change);
-  const playing = <A extends object>(seat: Seat, actionId: string, stepId: string, change: Parameters<typeof once<A>>[4]) =>
-    once(seat, actionId, stepId, ['active'], change);
+  const playing = <A extends object>(
+    seat: Seat, actionId: string, stepId: string, change: (c: Changes, me: Player, tx: Queryable) => Promise<Change<A>> | Change<A>,
+  ) => once(seat, actionId, stepId, ['active'], (c, tx) => change(c, c.player(seat.participantId), tx));
+
+  /** For messages about the session itself. They bring no action ID: doing them twice does no harm. */
+  const running = async <A extends object>(caller: Caller, code: string | undefined, change: (c: Changes, tx: Queryable) => Promise<Change<A>>) =>
+    once(await placeOf(caller, code), randomUUID(), 'only', ['lobby', 'active'], change);
+
+  /** The session a caller may run: the one they sit in, or one they made. */
+  async function placeOf({ accountId, seat }: Caller, code: string | undefined): Promise<Place> {
+    if (code !== undefined) {
+      const { id: sessionId, hostAccountId } = await withCode(db, code);
+      if (seat?.sessionId === sessionId) return seat;
+      if (hostAccountId !== accountId) throw forbidden('That is not your session');
+      return { sessionId };
+    }
+    if (seat && (await sessionRow(db, seat.sessionId, false)).status !== 'ended') return seat;
+    const open = await db.select({ sessionId: sessions.id }).from(sessions)
+      .where(and(eq(sessions.hostAccountId, accountId), ne(sessions.status, 'ended'))).limit(2);
+    if (open.length > 1) throw new ApiError(409, 'WHICH_SESSION', 'You have more than one session open. Say which one with its code');
+    const place = open[0] ?? seat;
+    if (!place) throw forbidden('Join a session first');
+    return place;
+  }
+
+  async function withCode(tx: Queryable, code: string): Promise<SessionRow> {
+    // Codes are used again once a session has ended.
+    const [found] = await tx.select().from(sessions).where(eq(sessions.code, code))
+      .orderBy(sql`${sessions.status} = 'ended'`, desc(sessions.endedAt)).limit(1);
+    if (!found) throw notFound('Session');
+    return found;
+  }
 
   /** Stores what an action decided and says who has to hear about it. `actionId` is the caster's open action. */
   async function applyMutations(
@@ -104,11 +137,7 @@ export function createSessions({ db, now, isConnected }: Deps) {
   });
 
   const join = (accountId: string, { code, characterId }: Input<'session:join'>): Promise<Result<Seat>> => db.transaction(async (tx) => {
-    // Codes are used again once a session has ended.
-    const [found] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.code, code))
-      .orderBy(sql`${sessions.status} = 'ended'`, desc(sessions.endedAt)).limit(1);
-    if (!found) throw notFound('Session');
-    const session = await sessionRow(tx, found.id, true);
+    const session = await sessionRow(tx, (await withCode(tx, code)).id, true);
     mustBe(session, 'lobby', 'active');
     const character = await loadCharacter(tx, accountId, characterId, true).catch((error: unknown) => {
       throw error instanceof ApiError ? forbidden('That is not your character') : error;
@@ -131,30 +160,30 @@ export function createSessions({ db, now, isConnected }: Deps) {
   });
   const notReady = ({ name }: { name: string }) => new ApiError(409, 'NOT_READY', `${name} has no hit points yet. Finish the character first`);
 
-  const addPerson = (seat: Seat, { name }: Input<'session:add-person'>) => plainly(seat, async ({ table }, _me, tx) => {
+  const addPerson = (caller: Caller, { code, name }: Input<'session:add-person'>) => running(caller, code, async ({ table }, tx) => {
     const taken = table.people.find((p) => sameName(p.name, name));
     if (taken) throw nameTaken(taken.name);
     if (table.people.length >= MAX_PEOPLE) throw new ApiError(409, 'SESSION_FULL', `A session has room for ${MAX_PEOPLE} people`);
-    const [row] = await tx.insert(participants).values({ sessionId: seat.sessionId, name }).returning({ id: participants.id });
+    const [row] = await tx.insert(participants).values({ sessionId: table.session.id, name }).returning({ id: participants.id });
     return { answer: { participantId: row!.id } };
   });
 
   /** Starting again changes nothing. */
-  const start = (seat: Seat) => plainly(seat, async (c, _me, tx) => {
+  const start = (caller: Caller, { code }: Input<'session:start'>) => running(caller, code, async (c, tx) => {
     if (c.table.session.status === 'active') return { answer: {} };
     for (const person of c.table.people.filter(isPlayer)) {
       const hpMax = sheetOf(c.table, person).hpMax.value;
       if (hpMax < 1) throw notReady(person);
       c.setState(person.id, fresh(hpMax));
     }
-    await tx.update(sessions).set({ status: 'active', startedAt: new Date(now()) }).where(eq(sessions.id, seat.sessionId));
+    await tx.update(sessions).set({ status: 'active', startedAt: new Date(now()) }).where(eq(sessions.id, c.table.session.id));
     return { answer: {}, text: 'The session starts.' };
   });
 
-  const end = (seat: Seat) => plainly(seat, async ({ table }, me, tx) => {
-    if (table.session.hostAccountId !== me.accountId) throw forbidden('Only the person who made the session can end it');
-    await tx.update(sessions).set({ status: 'ended', endedAt: new Date(now()) }).where(eq(sessions.id, seat.sessionId));
-    await tx.update(participants).set({ live: false }).where(eq(participants.sessionId, seat.sessionId));
+  const end = (caller: Caller, { code }: Input<'session:end'>) => running(caller, code, async ({ table: { session } }, tx) => {
+    if (session.hostAccountId !== caller.accountId) throw forbidden('Only the person who made the session can end it');
+    await tx.update(sessions).set({ status: 'ended', endedAt: new Date(now()) }).where(eq(sessions.id, session.id));
+    await tx.update(participants).set({ live: false }).where(eq(participants.sessionId, session.id));
     return { answer: {}, text: 'The session has ended.' };
   });
 
@@ -279,15 +308,18 @@ export function createSessions({ db, now, isConnected }: Deps) {
 
   const setStatus = (seat: Seat, { actionId, status, hp = 1 }: Input<'self:status'>) => playing(seat, actionId, 'only', (c, me) => {
     if (me.state.status === 'died') {
-      if (status === 'died') return { answer: {} };
+      if (status === 'died') return { answer: { hp: 0 } };
       throw new ApiError(409, 'DIED', 'This character has died');
     }
     if (status !== 'up') {
       c.fall(me.id, status);
-      return { answer: {} };
+      return { answer: { hp: 0 } };
     }
+    // Somebody healed me before my tap arrived: that stands.
+    if (me.state.status === 'up') return { answer: { hp: me.state.hp } };
     c.setHp(me.id, hp);
-    return { answer: {}, text: `${me.name} is up with ${c.player(me.id).state.hp} HP.` };
+    const { state } = c.player(me.id);
+    return { answer: { hp: state.hp }, text: `${me.name} is up with ${state.hp} HP.` };
   });
 
   const toggleLight = (seat: Seat, { actionId, itemId }: Input<'light:toggle'>) => playing(seat, actionId, 'only', (c, me) => {

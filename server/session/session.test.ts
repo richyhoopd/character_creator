@@ -131,6 +131,70 @@ describe('a session', () => {
     const next = await ana.ok('session:create', {});
     await join(ana, next.code);
   });
+
+  describe('whose host has no seat', () => {
+    /** Signed in as the host, with no character: what the GM's phone is. */
+    const hostPhone = () => open(new Phone(app, people.get('Gm'), ''));
+    async function hosted() {
+      people.set('Gm', await signedIn(app, 'Gm'));
+      const gm = hostPhone();
+      return { gm, ...await gm.ok('session:create', {}) };
+    }
+
+    it('is started, filled and ended by the host, also after the host reconnects', async () => {
+      const { gm, code } = await hosted();
+      const ana = await phone('Ana');
+      await join(ana, code);
+      await gm.ok('session:add-person', { name: 'Bram' });
+      await ana.until((x) => x.view.participants.some((p) => p.name === 'Bram'));
+      await gm.ok('session:start', {});
+      await ana.until((x) => x.view.session.status === 'active');
+
+      gm.close();
+      const back = hostPhone();
+      await back.ok('session:add-person', { name: 'Cleo' });
+      await ana.until((x) => x.view.participants.some((p) => p.name === 'Cleo'));
+      await back.ok('session:end', {});
+      await ana.until((x) => x.view.session.status === 'ended');
+
+      const next = await ana.ok('session:create', {});
+      await join(ana, next.code);
+      await ana.until((x) => x.view.session.code === next.code && x.view.session.status === 'lobby');
+    });
+
+    it('obeys nobody else as a host', async () => {
+      const { gm, code } = await hosted();
+      const [ana, ben] = [await phone('Ana'), await phone('Ben')];
+      await join(ana, code);
+      expect(await ana.refused('session:end', {})).toBe('FORBIDDEN');
+      expect(await ana.refused('session:end', { code })).toBe('FORBIDDEN');
+      for (const input of [{}, { code }]) {
+        expect(await ben.refused('session:start', input)).toBe('FORBIDDEN');
+        expect(await ben.refused('session:add-person', { ...input, name: 'Bram' })).toBe('FORBIDDEN');
+        expect(await ben.refused('session:end', input)).toBe('FORBIDDEN');
+      }
+      expect(await gm.refused('turn:end', { actionId: newId() })).toBe('FORBIDDEN');
+      expect((await db.select().from(sessions)).map((row) => row.status)).toEqual(['lobby']);
+    });
+
+    it('is told apart by its code when the host has more than one', async () => {
+      const { gm, code } = await hosted();
+      const other = await gm.ok('session:create', {});
+      expect(await gm.refused('session:end', {})).toBe('WHICH_SESSION');
+      await gm.ok('session:end', { code: other.code });
+      expect((await db.select().from(sessions)).filter((row) => row.status !== 'ended').map((row) => row.code)).toEqual([code]);
+      await gm.ok('session:end', {});
+      expect(await gm.refused('session:end', { code })).toBe('SESSION_ENDED');
+    });
+
+    it('can be ended by a host whose own seat is in a session that is over', async () => {
+      const { all: [ana] } = await table('Ana');
+      await ana.ok('session:end', {});
+      await ana.ok('session:create', {});
+      await ana.ok('session:end', {});
+      expect((await db.select().from(sessions)).map((row) => row.status)).toEqual(['ended', 'ended']);
+    });
+  });
 });
 
 describe('an effect on somebody else', () => {
@@ -338,6 +402,15 @@ describe('the same thing twice, or two things at once', () => {
 });
 
 describe('my own numbers', () => {
+  it('keeps a heal that landed just before Back up', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    await ben.ok('self:status', { actionId: newId(), status: 'down' });
+    await ana.act({ type: 'spell', subject: 'mend', targets: [on(ben)] }, [15], [6]);
+    expect(await ben.ok('self:status', { actionId: newId(), status: 'up' })).toEqual({ ok: true, hp: 6 });
+    expect(await ben.ok('self:status', { actionId: newId(), status: 'up', hp: 3 })).toEqual({ ok: true, hp: 6 });
+    await ben.until((x) => hp(x) === 6 && x.view.me.state.status === 'up');
+  });
+
   it('keeps HP between 0 and the maximum, and 0 is down', async () => {
     const { all: [ana, ben] } = await table('Ana', 'Ben');
     await ana.cast('mend', [on(ben)], [15], [6]);
