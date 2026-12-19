@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Content } from '../../shared/content';
+import { SEE_BOOK } from '../../shared/content';
 import { deriveSheet } from '../../shared/engine/derive';
 import { context, fillIn, GOBLIN, request, vendor, walk } from '../../shared/engine/actions/test-play';
 import { character, entry, lookupOf, owned } from '../../shared/engine/test-content';
-import { describe as inWords } from '../../web/src/library/describe';
+import { describe as inWords, explain } from '../../web/src/library/describe';
 import { readPacks, VENDOR_DIR } from './run';
-import { SEE_BOOK, stripContents } from './strip';
+import { stripContents } from './strip';
 
 const stripped = stripContents(vendor);
 const full = lookupOf(vendor);
@@ -72,9 +73,23 @@ describe('the content without the texts', () => {
     expect(stripContents([{ ...one, effects: [{ ...one.effects![0]!, when }] }])[0]!.effects![0]!.when).toBe('Only sometimes: see your book');
   });
 
+  it('says that the book knows more wherever a text was taken out, next to what the numbers say', () => {
+    for (const c of stripped) {
+      const had = !!full.get(c.id)!.text.trim();
+      expect(c.text, c.name).toBe(had ? SEE_BOOK : '');
+      const numbers = inWords({ ...c, text: '' }, hosted);
+      expect(numbers, c.name).not.toContain(SEE_BOOK);
+      for (const said of [explain(c, hosted), inWords(c, hosted)]) expect(said, c.name).toBe(had ? `${numbers} ${SEE_BOOK}` : numbers);
+    }
+    const spell = stripped.find((c) => c.name === 'Cloudkill' || c.name === 'Cloud Kill')!;
+    expect(explain(spell, hosted)).toMatch(/2d6 damage.* See your book for this one\.$/);
+    // With the full texts, the text alone, as before.
+    for (const c of vendor) if (c.text) expect(explain(c, full), c.name).toBe(c.text);
+  });
+
   it('always leaves something to read', () => {
     for (const c of stripped) {
-      expect(c.text || inWords(c, hosted), c.name).toMatch(/\S.*[.!?]$/s);
+      expect(explain(c, hosted), c.name).toMatch(/\S.*[.!?]$/s);
       for (const [i, row] of (c.table?.rows ?? []).entries()) {
         const had = full.get(c.id)!.table!.rows[i]!;
         if (had.text.trim()) expect(!!row.text || !!row.grants?.length, `${c.name} ${i}`).toBe(true);

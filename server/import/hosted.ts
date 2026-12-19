@@ -2,10 +2,11 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { and, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { SEE_BOOK } from '../../shared/content';
 import type { Db } from '../db/client';
 import { content } from '../db/schema';
 import { readSources, saveContents } from './run';
-import { checkHosted, SEE_BOOK, stripContents } from './strip';
+import { checkHosted, stripContents } from './strip';
 
 export const HOSTED_FILE = fileURLToPath(new URL('../../hosted-content.json', import.meta.url));
 

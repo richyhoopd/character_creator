@@ -1,7 +1,8 @@
 import type { Content } from '../../../shared/content';
+import { SEE_BOOK } from '../../../shared/content';
 import { importedEntries } from '../../../scripts/pictures/check';
 import { entry } from '../test/server';
-import { describe as say } from './describe';
+import { describe as say, explain } from './describe';
 import { lookupOver } from './lookup';
 
 const blank = (importedEntries() as Content[]).map((c) => ({ ...c, text: '' }));
@@ -28,6 +29,14 @@ describe('describe', () => {
   it('tells how hard a weapon hits', () => {
     expect(say(weapon({ oneHanded: 'd8', twoHanded: 'd10' }), none)).toMatch(/^Hits for d8 in one hand or d10 in two\./);
     expect(say(weapon({ twoHanded: 'd12' }), none)).toMatch(/^Hits for d12, in two hands\./);
+  });
+
+  it('keeps the numbers, the notice and the words of a player together', () => {
+    const blade = weapon({ oneHanded: 'd8' });
+    const numbers = say(blade, none);
+    expect(explain(blade, none)).toBe(numbers);
+    expect(explain({ ...blade, text: 'Mine.' }, none)).toBe('Mine.');
+    expect(explain({ ...blade, text: `${SEE_BOOK}\n\nMine.` }, none)).toBe(`${numbers} ${SEE_BOOK}\n\nMine.`);
   });
 
   it('tells what a spell does, to whom and for how long', () => {

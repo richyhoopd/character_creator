@@ -3,11 +3,9 @@
 // not listed, or that holds anything else, stops the export instead of being passed on.
 import { z } from 'zod';
 import type { Content, Effect, Grant } from '../../shared/content';
-import { LIST_OR_SWITCH_KEYS } from '../../shared/content';
+import { LIST_OR_SWITCH_KEYS, SEE_BOOK } from '../../shared/content';
 import { checkFormula } from '../../shared/engine/formula';
 
-/** Shown where the text was the only rule. */
-export const SEE_BOOK = 'See your book for this one.';
 /** Takes the place of a condition that is longer than a label. */
 const SOMETIMES = 'Only sometimes: see your book';
 const MAX_LABEL = 50;
@@ -122,13 +120,6 @@ export function checkHosted(input: unknown): Content[] {
 
 // ---- From the full content ----
 
-/** Whether the fields of an entry say what it does, so that nothing is lost for the player without its text. */
-function tellsItself({ effects, grants, proficiency, hitDie, spellcasting, languages, names, table: rolls, item, spell }: Content): boolean {
-  if (effects?.length || grants?.length || proficiency || hitDie || spellcasting || languages || names || rolls) return true;
-  if (item) return !!item.casts || (!item.magic && !!(item.weapon || item.armor || item.light));
-  return !!spell && (spell.outcome !== 'none' || !!spell.applies?.length);
-}
-
 const label50 = (effects: Effect[] | undefined) =>
   effects?.map((e) => (e.when !== undefined && e.when.length > MAX_LABEL ? { ...e, when: SOMETIMES } : e));
 
@@ -136,7 +127,8 @@ function strip(c: Content, isNameTable: boolean): Content {
   const { effects, spell, table: rolls } = c;
   return {
     ...c,
-    text: !c.text.trim() || tellsItself(c) ? '' : SEE_BOOK,
+    // Also where the fields say something: they may not say everything, and nobody would know.
+    text: c.text.trim() && SEE_BOOK,
     ...(effects && { effects: label50(effects) }),
     ...(spell && { spell: {
       ...spell,
