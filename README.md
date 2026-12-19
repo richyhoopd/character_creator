@@ -52,11 +52,13 @@ The rules content is not in the repo. Fetch and import it once: `npm run content
 ## On the phones
 
 1. Connect the computer and the phones to the same Wi-Fi.
-2. If macOS asks whether `node` may accept incoming network connections, choose **Allow**. If you chose otherwise, change it in System Settings, Network, Firewall, Options.
+2. If the macOS firewall is on, it may ask whether to allow or deny the connection: allow it. To change that later: System Settings, Network, Firewall, Options ([Apple's guide](https://support.apple.com/guide/mac-help/block-connections-to-your-mac-with-a-firewall-mh34041/mac)).
 3. On each phone open the `http://<LAN address>:3000` address that `npm run play` printed. `localhost` works only on the computer itself.
 4. Everybody makes an account and a hero. One person opens a table, and the others join with its four-letter code. People without a phone are added by name.
 
 The computer has to stay awake while you play. If a phone cannot connect, check the firewall first, then whether the Wi-Fi keeps devices apart, as guest networks often do.
+
+Not confirmed yet: these steps with a real phone, and the firewall's question for this app.
 
 ## Tests
 
