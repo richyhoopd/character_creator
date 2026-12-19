@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, Grant } from '../../shared/content';
 import { validateContent } from '../../shared/content';
+import { equip } from '../../shared/engine/derive';
 import { evaluate } from '../../shared/engine/effects';
+import { character, lookupOf, owned } from '../../shared/engine/test-content';
 import { mapDocuments, type FoundryDoc } from './foundry';
 import { readPacks, VENDOR_DIR } from './run';
 import { SPELL_TARGETS, UNCLEAR_SPELL_TARGETS } from './spell-targets';
@@ -176,6 +178,13 @@ describe('items', () => {
 
   it('Shield: a modifier and no base', () => {
     expect(named('Shield', 'armor').item!.armor).toEqual({ base: null, modifier: 2, shield: true });
+  });
+
+  it('Round Shield: takes a hand like the plain Shield, though the source does not mark it', () => {
+    const [round, sword] = [named('Round Shield', 'armor'), named('Greatsword', 'weapon')];
+    expect(round.item!.armor).toEqual(named('Shield', 'armor').item!.armor);
+    const hero = character({ inventory: [owned(round.id), owned(sword.id, { grip: 'two' })] });
+    expect(equip(hero, round.id, 'worn', lookupOf(everything))).toEqual({ ok: false, mustRemove: [sword.id] });
   });
 
   it('Arrows: 20 in a slot, and the bows use them', () => {
