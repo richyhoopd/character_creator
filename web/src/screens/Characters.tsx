@@ -8,9 +8,11 @@ import { Button, IconButton } from '../ui/Button';
 import { fair } from '../ui/DiceInput';
 import { Empty, Loading, Notice } from '../ui/feedback';
 import { Picture } from '../ui/Picture';
+import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { AccountSheet } from './AccountSheet';
 import { creationId, forgetCreation, NEW_NAME, type Way } from './create/draft';
+import { address, lastPlace } from './play/place';
 
 /** Sent again with the same ID after a lost answer, so it finds the hero it already made. */
 async function make(way: Way, again = true): Promise<string> {
@@ -71,6 +73,7 @@ export function Characters() {
     ).finally(() => { busy.current = false; setMaking(null); });
   };
 
+  const place = lastPlace();
   const trouble = problem && <Notice kind="error">{problem}</Notice>;
   return (
     <Screen title="Characters" narrow
@@ -101,6 +104,13 @@ export function Characters() {
         </div>
       )}
       {!!heroes?.length && <ul className="rows">{heroes.map((h) => <li key={h.id}><HeroRow hero={h} /></li>)}</ul>}
+      {!!heroes?.length && (
+        <nav className="rows" aria-label="Table">
+          <Row title={place ? `Back to table ${place.code}` : 'Play at a table'} note={place ? 'The session goes on' : 'Join your friends, or open one'}
+            picture={{ id: '', kind: 'table' }} href={place ? address(place) : to(['table'])} />
+          {place && <Row title="Another table" picture={{ id: '', kind: 'table' }} href={to(['table'])} />}
+        </nav>
+      )}
       {account && <AccountSheet onClose={() => setAccount(false)} />}
     </Screen>
   );

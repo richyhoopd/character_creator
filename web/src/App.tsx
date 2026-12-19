@@ -9,6 +9,8 @@ import { Invent } from './screens/Invent';
 import { Credits } from './screens/Credits';
 import { Hero } from './screens/Hero';
 import { Library } from './screens/Library';
+import { Join } from './screens/Lobby';
+import { Play } from './screens/Play';
 import { SignIn } from './screens/SignIn';
 import { Button } from './ui/Button';
 import { Empty, Loading } from './ui/feedback';
@@ -28,7 +30,7 @@ function Screens() {
   const editing = area === 'new' || (area === 'edit' && id);
   if (!library) {
     return (
-      <Screen title={editing ? 'Create' : area === 'library' ? 'Library' : area === 'characters' && id ? 'Hero' : 'Characters'}>
+      <Screen title={editing ? 'Create' : area === 'library' ? 'Library' : area === 'table' ? 'Table' : area === 'characters' && id ? 'Hero' : 'Characters'}>
         {error ? <Trouble message={error} retry={reload} /> : <Loading what="the library" />}
       </Screen>
     );
@@ -36,6 +38,12 @@ function Screens() {
   if (editing) {
     const from = query.get('from') ?? undefined;
     return <Invent key={`${area}|${id ?? ''}|${from ?? ''}|${query.toString()}`} empty={query.has('empty')} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} draft={query.get('draft') ?? undefined} />;
+  }
+  if (area === 'table') {
+    const hero = query.get('hero') ?? undefined;
+    const host = query.has('host');
+    const code = id?.toUpperCase();
+    return code && (hero || host) ? <Play key={`${code}|${hero ?? ''}`} place={{ code, hero, host }} /> : <Join hero={hero} code={code} />;
   }
   if (area === 'library') return <Library id={id} query={query} />;
   if (area === 'characters' && id && isStep(step)) return <Create key={`create|${id}`} id={id} step={step} only={query.has('only')} />;

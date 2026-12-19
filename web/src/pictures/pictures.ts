@@ -26,7 +26,8 @@ const ANY_KIND = 'icons/perspective-dice-six-faces-random';
 export const picturedKinds = Object.keys(KIND_PICTURES);
 
 /** Pictures the screens name themselves, for what is not in the library. */
-export const SCREEN_PICTURES = { lawful: 'icons/sun', neutral: 'icons/scales', chaotic: 'icons/moon', coins: 'icons/open-treasure-chest' } as const;
+export const SCREEN_PICTURES = { lawful: 'icons/sun', neutral: 'icons/scales', chaotic: 'icons/moon', coins: 'icons/open-treasure-chest',
+  person: 'icons/hooded-figure', enemy: 'icons/goblin-head', sheet: 'icons/scroll-unfurled', death: 'icons/death-skull' } as const;
 
 /** Every picture that no line of map.json names, so the scripts keep their files. */
 export const fallbackPictures = [...Object.values(KIND_PICTURES), ANY_KIND, ...Object.values(SCREEN_PICTURES)];

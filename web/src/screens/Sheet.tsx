@@ -1,12 +1,11 @@
 import { CirclePlus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { resolveCharacter, type PendingChoice } from '../../../shared/engine/build';
-import type { Attack } from '../../../shared/engine/derive';
 import { xpToLevel } from '../../../shared/engine/level';
 import type { CharacterView } from '../../../shared/protocol';
 import { describe } from '../library/describe';
 import { useLibrary } from '../library/store';
-import { capital, formatDice, kindName, plain, rangeName, shortNote } from '../library/words';
+import { capital, kindName, plain, shortNote } from '../library/words';
 import { SCREEN_PICTURES } from '../pictures/pictures';
 import { Button, LinkButton } from '../ui/Button';
 import { signed } from '../ui/NumberWithParts';
@@ -19,6 +18,7 @@ import { unusable } from './create/purse';
 import { COINS } from './sheet/Amounts';
 import { itemNote } from './sheet/Item';
 import { Slots } from './sheet/Slots';
+import { hitNote } from './sheet/words';
 
 /** The part of the hero that is open. One at a time. */
 export type Open =
@@ -40,12 +40,6 @@ function Group({ title, side, children }: { title: string; side?: ReactNode; chi
     </section>
   );
 }
-
-const hitNote = (a: Attack) => [
-  `${signed(a.bonus.value)}, ${formatDice(a.damage.dice, a.damage.bonus.value)} damage`,
-  rangeName(a.range).toLowerCase(),
-  a.hands === 2 && 'two hands',
-].filter(Boolean).join(', ');
 
 /** What a hero does, carries, casts and is. Every row opens in place. */
 export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }: {

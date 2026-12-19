@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 const depth = new Map<string, number>();
 
 /** Title on top, content in the middle, the main action at the bottom under the thumb. */
-export function Screen({ title, back, onBack, end, under, foot, narrow, pane, children }: {
+export function Screen({ title, back, onBack, end, under, foot, narrow, pane, top, children }: {
   title: string;
   /** Address to go back to. */
   back?: string;
@@ -19,16 +19,19 @@ export function Screen({ title, back, onBack, end, under, foot, narrow, pane, ch
   narrow?: boolean;
   /** Beside another screen: that one has the page title and the scroll of the window. */
   pane?: boolean;
+  /** Takes the place of another screen at the same address: starts at the top, and the other one keeps its own depth. */
+  top?: boolean;
   children: ReactNode;
 }) {
   useLayoutEffect(() => {
     if (pane) return;
+    if (top) { window.scrollTo(0, 0); return; }
     window.scrollTo(0, depth.get(location.hash) ?? 0);
     // The address may change while the screen stays, as with a search.
     const keep = () => { depth.set(location.hash, window.scrollY); };
     window.addEventListener('scroll', keep, { passive: true });
     return () => window.removeEventListener('scroll', keep);
-  }, [pane]);
+  }, [pane, top]);
   useEffect(() => { if (!pane) document.title = title === 'Table Companion' ? title : `${title} · Table Companion`; }, [title, pane]);
   const Title = pane ? 'h2' : 'h1';
   return (
