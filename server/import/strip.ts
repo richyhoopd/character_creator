@@ -6,8 +6,6 @@ import type { Content, Effect, Grant } from '../../shared/content';
 import { LIST_OR_SWITCH_KEYS, SEE_BOOK } from '../../shared/content';
 import { checkFormula } from '../../shared/engine/formula';
 
-/** Takes the place of a condition that is longer than a label. */
-const SOMETIMES = 'Only sometimes: see your book';
 const MAX_LABEL = 50;
 
 // ---- What may be in the file ----
@@ -120,8 +118,9 @@ export function checkHosted(input: unknown): Content[] {
 
 // ---- From the full content ----
 
-const label50 = (effects: Effect[] | undefined) =>
-  effects?.map((e) => (e.when !== undefined && e.when.length > MAX_LABEL ? { ...e, when: SOMETIMES } : e));
+/** A condition longer than a label tells the rule. The player switches it on by the name of the entry instead. */
+const named = (effects: Effect[] | undefined, entryName: string) =>
+  effects?.map((e) => (e.when !== undefined && e.when.length > MAX_LABEL ? { ...e, when: entryName.slice(0, MAX_LABEL).trim() } : e));
 
 function strip(c: Content, isNameTable: boolean): Content {
   const { effects, spell, table: rolls } = c;
@@ -129,11 +128,11 @@ function strip(c: Content, isNameTable: boolean): Content {
     ...c,
     // Also where the fields say something: they may not say everything, and nobody would know.
     text: c.text.trim() && SEE_BOOK,
-    ...(effects && { effects: label50(effects) }),
+    ...(effects && { effects: named(effects, c.name) }),
     ...(spell && { spell: {
       ...spell,
-      ...(spell.applies && { applies: label50(spell.applies) }),
-      ...(spell.criticalApplies && { criticalApplies: label50(spell.criticalApplies) }),
+      ...(spell.applies && { applies: named(spell.applies, c.name) }),
+      ...(spell.criticalApplies && { criticalApplies: named(spell.criticalApplies, c.name) }),
     } }),
     ...(rolls && !isNameTable && { table: {
       ...rolls, rows: rolls.rows.map((row) => ({ ...row, text: !row.text.trim() || row.grants?.length ? '' : SEE_BOOK })),

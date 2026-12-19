@@ -11,6 +11,8 @@ import { stripContents } from './strip';
 const stripped = stripContents(vendor);
 const full = lookupOf(vendor);
 const hosted = lookupOf(stripped);
+/** The one condition that is too long for the hosted copy has the name of its entry there. */
+const relabelled = vendor.map((c) => (c.name === 'Thievery' ? { ...c, effects: c.effects!.map((e) => ({ ...e, when: 'Thievery' })) } : c));
 const nameTables = new Set(vendor.flatMap((c) => c.names ?? []));
 
 function strings(value: unknown, key = ''): { key: string; text: string }[] {
@@ -47,7 +49,7 @@ describe('the content without the texts', () => {
 
   it('keeps everything else as it was, and the names ancestries roll for', () => {
     const bare = (c: Content) => ({ ...c, text: '', ...(c.table && { table: { ...c.table, rows: c.table.rows.map((r) => ({ ...r, text: '' })) } }) });
-    expect(stripped.map(bare)).toEqual(vendor.map(bare));
+    expect(stripped.map(bare)).toEqual(relabelled.map(bare));
     expect(nameTables.size).toBeGreaterThan(0);
     for (const id of nameTables) expect(hosted.get(id)!.table).toEqual(full.get(id)!.table);
   });
@@ -67,10 +69,10 @@ describe('the content without the texts', () => {
     refused({ ...one, id: 'custom:lucky-hat' }, 'id');
   });
 
-  it('puts our own words in place of a long condition', () => {
+  it('puts the name of the entry in place of a long condition', () => {
     const one = vendor.find((c) => c.effects?.length)!;
     const when = 'Only while somebody reads a whole paragraph out of the book aloud to the table';
-    expect(stripContents([{ ...one, effects: [{ ...one.effects![0]!, when }] }])[0]!.effects![0]!.when).toBe('Only sometimes: see your book');
+    expect(stripContents([{ ...one, effects: [{ ...one.effects![0]!, when }] }])[0]!.effects![0]!.when).toBe(one.name);
   });
 
   it('says that the book knows more wherever a text was taken out, next to what the numbers say', () => {
@@ -103,6 +105,7 @@ describe('playing with it', () => {
   const ancestries = vendor.filter((c) => c.kind === 'ancestry');
 
   it('makes the same heroes of every class and ancestry', () => {
+    const same = lookupOf(relabelled);
     expect([classes.length, ancestries.length]).toEqual([21, 19]);
     for (const cls of classes) for (const ancestry of ancestries) for (const level of [1, 10]) {
       const start = character({ level, sources: [cls.id, ancestry.id] });
@@ -111,7 +114,7 @@ describe('playing with it', () => {
       expect(hero, name).toEqual(fillIn(start, full));
       const sheet = deriveSheet(hero, hosted);
       expect(sheet.problems, name).toEqual([]);
-      expect(sheet, name).toEqual(deriveSheet(hero, full));
+      expect(sheet, name).toEqual(deriveSheet(hero, same));
     }
   }, 60_000);
 
