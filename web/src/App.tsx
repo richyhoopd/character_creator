@@ -34,7 +34,7 @@ function Screens() {
   }
   if (editing) {
     const from = query.get('from') ?? undefined;
-    return <Invent key={`${area}|${id ?? ''}|${from ?? ''}|${query.toString()}`} empty={query.has('empty')} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} />;
+    return <Invent key={`${area}|${id ?? ''}|${from ?? ''}|${query.toString()}`} empty={query.has('empty')} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} draft={query.get('draft') ?? undefined} />;
   }
   if (area === 'library') return <Library id={id} query={query} />;
   if (area === 'characters' && id && isStep(step)) return <Create key={`create|${id}`} id={id} step={step} only={query.has('only')} />;

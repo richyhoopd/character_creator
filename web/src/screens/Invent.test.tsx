@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import { AccountContext } from '../account';
 import { App } from '../App';
+import { LibraryProvider, useLibraryState } from '../library/store';
 import { KINDS } from '../library/words';
-import { entry, fakeServer } from '../test/server';
+import { entry, fakeServer, ME } from '../test/server';
+import { Invent } from './Invent';
 
 const tap = async (name: string | RegExp) => fireEvent.click(await screen.findByRole('button', { name }));
 const type = async (label: string, value: string) => fireEvent.change(await screen.findByLabelText(label), { target: { value } });
@@ -107,6 +110,71 @@ it('brings back what was typed after leaving without saving', async () => {
   expect(await screen.findByLabelText('Name')).toHaveValue('Half an idea');
   await tap('Start over');
   expect(screen.getByLabelText('Name')).toHaveValue('');
+});
+
+it('keeps every unsaved thing apart, and lists them all to go on with', async () => {
+  fakeServer({ content: [...content, sword] });
+  // Kept by an earlier version, when there was one place for each thing to start from.
+  localStorage.setItem('table-companion:draft:me:copy:s:sword', JSON.stringify({ name: 'Old blade', kind: 'weapon', text: '', tags: [] }));
+  const begin = async (from: RegExp, name: string) => {
+    location.hash = '#/new?kind=weapon';
+    const app = render(<App />);
+    await tap(from);
+    expect(await screen.findByLabelText('Name')).not.toHaveValue('Old blade');
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+    await type('Name', name);
+    app.unmount();
+  };
+  await begin(/^Longsword/, 'Dawn');
+  await begin(/^Longsword/, 'Dusk');
+  await begin(/^Start empty/, 'Noon');
+  await begin(/^Start empty/, 'Night');
+  location.hash = '#/new?kind=weapon';
+  render(<App />);
+  const rows = await screen.findAllByRole('button', { name: /^Go on with/ });
+  expect(rows.map((r) => r.textContent!.match(/with (.*?)Not/)![1]).sort()).toEqual(['Dawn', 'Dusk', 'Night', 'Noon', 'Old blade']);
+  await tap(/^Go on with Dawn/);
+  expect(await screen.findByLabelText('Name')).toHaveValue('Dawn');
+});
+
+/** As hero creation opens it, with "Make your own". */
+function Over() {
+  const { library } = useLibraryState();
+  return library && <Invent kind="weapon" onDone={() => {}} onClose={() => {}} />;
+}
+
+it('finds unsaved work again from a screen that waits for it', async () => {
+  fakeServer({ content: [...content, sword] });
+  const over = () => render(<AccountContext value={{ account: ME, signOut: async () => {} }}><LibraryProvider><Over /></LibraryProvider></AccountContext>);
+  const first = over();
+  await tap(/^Longsword/);
+  await type('Name', 'Dawn');
+  first.unmount();
+  over();
+  await tap(/^Go on with Dawn/);
+  expect(await screen.findByLabelText('Name')).toHaveValue('Dawn');
+});
+
+it('keeps a part that is not finished, drops one left as it was and takes one away', async () => {
+  const server = fakeServer({ content });
+  location.hash = '#/new?kind=class&empty=1';
+  render(<App />);
+  await type('Name', 'Warden');
+  await tap(/^Spellcasting/);
+  await pick(/^Done$/);
+  await tap(/^Languages/);
+  fireEvent.click(within(await screen.findByRole('group', { name: 'Common languages to pick' })).getByRole('button', { name: 'More' }));
+  await pick(/^Done$/);
+  await tap(/^Languages/);
+  await pick(/^Remove$/);
+  expect(screen.getByText(/^Removed: Languages/)).toBeInTheDocument();
+  await tap(/^Spellcasting/);
+  fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Casts with'), { target: { value: 'cha' } });
+  await pick(/^Done$/);
+  await tap('Keep for later');
+  await waitFor(() => expect(last(server)).toMatchObject({ draft: true, content: { name: 'Warden', spellcasting: { ability: 'cha', list: '' } } }));
+  expect(last(server).content).not.toHaveProperty('languages');
+  expect(await screen.findByRole('link', { name: /Warden/ })).toBeInTheDocument();
 });
 
 it('warns that characters lose choices when something saved is removed, and can undo it', async () => {

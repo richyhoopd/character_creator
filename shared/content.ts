@@ -102,108 +102,118 @@ const MAX_LIST = 500;
 
 // ---- Schema ----
 
-const str = (max = 200) => z.string().min(1).max(max);
+const named = () => z.string().min(1).max(200);
 const list = <T extends z.ZodType>(item: T) => z.array(item).max(MAX_LIST);
-const count = () => z.int().min(0).max(1_000_000);
 const abilitySchema = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha']);
 
-const effectSchema: z.ZodType<Effect> = z.strictObject({
-  key: str(),
-  op: z.enum(['add', 'multiply', 'override', 'downgrade']),
-  value: z.union([z.number(), z.string().max(500), z.boolean()]),
-  scope: z.enum(['self', 'this']).optional(),
-  when: str().optional(),
-  chooseFor: z.enum(['weapon', 'armor', 'ability', 'spell']).optional(),
-});
+/** `loose`: the same shape, with fields still empty, too long or out of range. Only for what is kept unfinished. */
+function schemaOf(loose: boolean): z.ZodType<Content> {
+  const longest = loose ? 10 * MAX_TEXT : MAX_TEXT;
+  const str = (max = 200) => (loose ? z.string().max(longest) : z.string().min(1).max(max));
+  const whole = (min: number, max: number) => (loose ? z.number() : z.int().min(min).max(max));
+  const count = () => whole(0, 1_000_000);
 
-const querySchema: z.ZodType<Query> = z.strictObject({
-  kind: str().optional(),
-  tags: list(str()).optional(),
-  tier: count().optional(),
-  list: str().optional(),
-}).refine((q) => Object.keys(q).length > 0, { message: 'A query needs at least one of kind, tags, tier, list' });
+  const effectSchema: z.ZodType<Effect> = z.strictObject({
+    key: str(),
+    op: z.enum(['add', 'multiply', 'override', 'downgrade']),
+    value: z.union([z.number(), z.string().max(loose ? MAX_TEXT : 500), z.boolean()]),
+    scope: z.enum(['self', 'this']).optional(),
+    when: str().optional(),
+    chooseFor: z.enum(['weapon', 'armor', 'ability', 'spell']).optional(),
+  });
 
-const atLevel = { atLevel: z.int().min(0).max(100).optional() };
+  const querySchema: z.ZodType<Query> = z.strictObject({
+    kind: str().optional(),
+    tags: list(str()).optional(),
+    tier: count().optional(),
+    list: str().optional(),
+  }).refine((q) => loose || Object.keys(q).length > 0, { message: 'A query needs at least one of kind, tags, tier, list' });
 
-const grantSchema: z.ZodType<Grant> = z.lazy(() => z.union([
-  z.strictObject({ ref: str(), ...atLevel }),
-  z.strictObject({ choose: z.int().min(1).max(100), from: z.union([list(str()), querySchema]), ...atLevel }),
-  z.strictObject({ rollOn: str(), ...atLevel }),
-  z.strictObject({ distribute: z.int().min(1).max(1000), max: z.int().min(1).max(1000), ...atLevel }),
-  z.strictObject({ oneOf: z.array(grantSchema).min(1).max(MAX_LIST), ...atLevel }),
-], { error: 'A grant needs one of: ref, choose, rollOn, distribute, oneOf' }));
+  const atLevel = { atLevel: whole(0, 100).optional() };
 
-const durationSchema: z.ZodType<Duration> = z.strictObject({
-  type: z.enum(['instant', 'rounds', 'turns', 'minutes', 'hours', 'days', 'focus', 'permanent', 'unlimited', 'unstated']),
-  value: z.union([z.number(), str()]).optional(),
-});
+  const grantSchema: z.ZodType<Grant> = z.lazy(() => z.union([
+    z.strictObject({ ref: str(), ...atLevel }),
+    z.strictObject({ choose: whole(1, 100), from: z.union([list(str()), querySchema]), ...atLevel }),
+    z.strictObject({ rollOn: str(), ...atLevel }),
+    z.strictObject({ distribute: whole(1, 1000), max: whole(1, 1000), ...atLevel }),
+    z.strictObject({ oneOf: z.array(grantSchema).min(loose ? 0 : 1).max(MAX_LIST), ...atLevel }),
+  ], { error: 'A grant needs one of: ref, choose, rollOn, distribute, oneOf' }));
 
-const ordered = (r: { from: number; to: number }) => r.from <= r.to;
-const orderedError = { message: '"from" must not be above "to"', path: ['to'] };
+  const durationSchema: z.ZodType<Duration> = z.strictObject({
+    type: z.enum(['instant', 'rounds', 'turns', 'minutes', 'hours', 'days', 'focus', 'permanent', 'unlimited', 'unstated']),
+    value: z.union([z.number(), str()]).optional(),
+  });
 
-const contentShape = {
-  id: str(), kind: str(), name: str(), source: str(), text: z.string().max(MAX_TEXT), tags: list(str()),
-  picture: z.string().max(100).regex(/^(icons|art)\/[a-z0-9-]+$/).optional(),
-  effects: list(effectSchema).optional(),
-  grants: list(grantSchema).optional(),
-  proficiency: z.strictObject({
-    armor: z.union([list(str()), z.literal('all')]),
-    weapons: z.union([list(str()), z.literal('all')]),
-    shields: z.boolean(),
-  }).optional(),
-  hitDie: str(20).optional(),
-  spellcasting: z.strictObject({
-    ability: abilitySchema,
-    list: str(),
-    known: z.record(z.string().regex(/^\d+$/), z.record(z.string().regex(/^\d+$/), count())),
-  }).optional(),
-  languages: z.strictObject({
-    fixed: list(str()), common: count(), rare: count(),
-    choose: z.strictObject({ count: count(), from: list(str()) }).optional(),
-  }).optional(),
-  titles: list(z.strictObject({
-    from: count(), to: count(), lawful: str(), neutral: str(), chaotic: str(),
-  }).refine(ordered, orderedError)).optional(),
-  names: str().optional(),
-  item: z.strictObject({
-    costCp: count(),
-    slots: z.strictObject({ used: count(), perSlot: count().min(1), freeCarry: count() }),
-    properties: list(str()),
-    magic: z.boolean().optional(),
-    weapon: z.strictObject({
-      melee: z.boolean(), ranged: z.boolean(), range: z.enum(['close', 'near', 'far']),
-      oneHanded: str().optional(), twoHanded: str().optional(), base: str().optional(), ammo: str().optional(),
+  const ordered = (r: { from: number; to: number }) => loose || r.from <= r.to;
+  const orderedError = { message: '"from" must not be above "to"', path: ['to'] };
+
+  const contentShape = {
+    id: named(), kind: named(), name: named(), source: named(), text: z.string().max(longest), tags: list(str()),
+    picture: z.string().max(100).regex(/^(icons|art)\/[a-z0-9-]+$/).optional(),
+    effects: list(effectSchema).optional(),
+    grants: list(grantSchema).optional(),
+    proficiency: z.strictObject({
+      armor: z.union([list(str()), z.literal('all')]),
+      weapons: z.union([list(str()), z.literal('all')]),
+      shields: z.boolean(),
     }).optional(),
-    armor: z.strictObject({
-      base: z.int().min(0).max(100).nullable(), ability: abilitySchema.optional(),
-      modifier: z.int().min(-100).max(100), shield: z.boolean(), baseArmor: str().optional(),
+    hitDie: str(20).optional(),
+    spellcasting: z.strictObject({
+      ability: abilitySchema,
+      list: str(),
+      known: z.record(z.string().regex(/^\d+$/), z.record(z.string().regex(/^\d+$/), count())),
     }).optional(),
-    ammoClass: str().optional(),
-    light: z.strictObject({ minutes: count(), near: count(), needs: str().optional() }).optional(),
-    charges: count().optional(),
-    casts: str().optional(),
-    useKind: z.enum(['scroll', 'wand', 'potion']).optional(),
-  }).optional(),
-  spell: z.strictObject({
-    tier: count(), lists: list(str()), range: str(), duration: durationSchema,
-    target: z.enum(['self', 'one', 'many']), formula: str().optional(),
-    outcome: z.enum(['damage', 'healing', 'none']),
-    applies: list(effectSchema).optional(), criticalApplies: list(effectSchema).optional(),
-    alignment: z.enum(['lawful', 'neutral', 'chaotic']).optional(),
-  }).optional(),
-  action: z.strictObject({
-    ability: abilitySchema.optional(), dc: count().optional(), uses: count().optional(),
-    loseOnFailure: z.boolean(), formula: str().optional(),
-  }).optional(),
-  table: z.strictObject({
-    formula: str(),
-    rows: list(z.strictObject({
-      from: z.int(), to: z.int(), text: z.string().max(MAX_TEXT), grants: list(grantSchema).optional(),
-    }).refine(ordered, orderedError)),
-  }).optional(),
-};
+    languages: z.strictObject({
+      fixed: list(str()), common: count(), rare: count(),
+      choose: z.strictObject({ count: count(), from: list(str()) }).optional(),
+    }).optional(),
+    titles: list(z.strictObject({
+      from: count(), to: count(), lawful: str(), neutral: str(), chaotic: str(),
+    }).refine(ordered, orderedError)).optional(),
+    names: str().optional(),
+    item: z.strictObject({
+      costCp: count(),
+      slots: z.strictObject({ used: count(), perSlot: whole(1, 1_000_000), freeCarry: count() }),
+      properties: list(str()),
+      magic: z.boolean().optional(),
+      weapon: z.strictObject({
+        melee: z.boolean(), ranged: z.boolean(), range: z.enum(['close', 'near', 'far']),
+        oneHanded: str().optional(), twoHanded: str().optional(), base: str().optional(), ammo: str().optional(),
+      }).optional(),
+      armor: z.strictObject({
+        base: whole(0, 100).nullable(), ability: abilitySchema.optional(),
+        modifier: whole(-100, 100), shield: z.boolean(), baseArmor: str().optional(),
+      }).optional(),
+      ammoClass: str().optional(),
+      light: z.strictObject({ minutes: count(), near: count(), needs: str().optional() }).optional(),
+      charges: count().optional(),
+      casts: str().optional(),
+      useKind: z.enum(['scroll', 'wand', 'potion']).optional(),
+    }).optional(),
+    spell: z.strictObject({
+      tier: count(), lists: list(str()), range: str(), duration: durationSchema,
+      target: z.enum(['self', 'one', 'many']), formula: str().optional(),
+      outcome: z.enum(['damage', 'healing', 'none']),
+      applies: list(effectSchema).optional(), criticalApplies: list(effectSchema).optional(),
+      alignment: z.enum(['lawful', 'neutral', 'chaotic']).optional(),
+    }).optional(),
+    action: z.strictObject({
+      ability: abilitySchema.optional(), dc: count().optional(), uses: count().optional(),
+      loseOnFailure: z.boolean(), formula: str().optional(),
+    }).optional(),
+    table: z.strictObject({
+      formula: str(),
+      rows: list(z.strictObject({
+        from: loose ? z.number() : z.int(), to: loose ? z.number() : z.int(), text: z.string().max(longest), grants: list(grantSchema).optional(),
+      }).refine(ordered, orderedError)),
+    }).optional(),
+  };
 
-export const contentSchema: z.ZodType<Content> = z.strictObject(contentShape);
+  return z.strictObject(contentShape);
+}
+
+export const contentSchema = schemaOf(false);
+const unfinishedSchema = schemaOf(true);
 
 // ---- Validation ----
 
@@ -441,4 +451,15 @@ export function validateContent(
   if (!parsed.success) return { ok: false, errors: flatten(parsed.error.issues) };
   const errors = check(parsed.data, lookup);
   return errors.length ? { ok: false, errors } : { ok: true, content: parsed.data };
+}
+
+/**
+ * Checks what is kept for later: only that it has the shape of a content, so screens can open it. What it lacks,
+ * or points at, is asked for when it is finished. Never give the result to the engine without `validateContent`.
+ */
+export function validateUnfinished(input: unknown): ValidationResult {
+  const problem = sizeProblem(input);
+  if (problem) return fail('', problem);
+  const parsed = unfinishedSchema.safeParse(input);
+  return parsed.success ? { ok: true, content: parsed.data } : { ok: false, errors: flatten(parsed.error.issues) };
 }

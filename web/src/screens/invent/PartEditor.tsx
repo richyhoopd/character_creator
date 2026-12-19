@@ -34,11 +34,13 @@ export function BlockForm({ block, draft, change, name, problems }: { block: Blo
 export const onLine = (path: string) => /^(grants|effects|titles)\[|^table\.rows\[|^spell\.(applies|criticalApplies)\[/.test(path);
 
 /** One part of the card, opened over it. What is changed is on the card at once. */
-export function PartEditor({ block, draft, change, name, problems, note, onDone, onClose }: {
-  block: Block; draft: Draft; change: ChangeBlock; name: NameOf; problems: FieldProblem[]; note?: ReactNode; onDone: () => void; onClose: () => void;
+export function PartEditor({ block, draft, change, name, problems, note, onDone, onRemove, onClose }: {
+  block: Block; draft: Draft; change: ChangeBlock; name: NameOf; problems: FieldProblem[]; note?: ReactNode; onDone: () => void;
+  /** Absent for a part this kind cannot be without. */
+  onRemove?: () => void; onClose: () => void;
 }) {
   return (
-    <Sheet title={BLOCK[block].title} onClose={onClose} foot={<div className="actions"><Button look="main" grow onClick={onDone}>Done</Button></div>}>
+    <Sheet title={BLOCK[block].title} onClose={onClose} foot={<div className="actions">{onRemove && <Button onClick={onRemove}>Remove</Button>}<Button look="main" grow onClick={onDone}>Done</Button></div>}>
       <Plainly value={true}><BlockForm block={block} draft={draft} change={change} name={name} problems={problems} /></Plainly>
       {problems.filter((p) => !onLine(p.path)).map((p) => <FieldError key={p.path + p.message}>{p.message}</FieldError>)}
       {note}

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, arrayContains, asc, eq, ilike, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { validateContent, type Content } from '../../shared/content';
+import { validateContent, validateUnfinished, type Content, type ContentError } from '../../shared/content';
 import { tooMuch } from '../../shared/engine/build';
 import type { ContentEntry } from '../../shared/protocol';
 import { accountOf } from '../auth';
@@ -45,21 +45,24 @@ export function contentRoutes(app: FastifyInstance, db: Db) {
   /** The columns to store. ID and source are the server's, whatever was sent: that lets a copy be sent as it is. */
   const check = async (body: unknown, id: string, ownerId: string, draft: boolean) => {
     const isObject = typeof body === 'object' && body !== null && !Array.isArray(body);
-    const lookup = await contentLookup(db, [], ownerId);
-    const result = validateContent(isObject ? { ...body, id, source: 'custom' } : body, lookup.get);
-    const errors = !result.ok ? result.errors : tooMuch(result.content, lookup)
-      ? [{ path: 'grants', message: 'Gives too many things, choices or effects for one character. Use fewer, or smaller tables' }] : [];
-    // What everyone can find must not point at something only its owner can open.
-    if (result.ok && !draft && !errors.length) {
+    const input: unknown = isObject ? { ...body, id, source: 'custom' } : body;
+    const refuse = (errors: ContentError[]) => new ApiError(422, 'INVALID_CONTENT', 'This content has mistakes', { errors });
+    let result = validateUnfinished(input);
+    if (!result.ok) {
+      const full = draft ? result : validateContent(input, () => undefined);
+      throw refuse(full.ok ? result.errors : full.errors);
+    }
+    if (!draft) {
+      // What everyone can find must not point at something only its owner can open.
       const hidden = await db.select({ id: content.id, name: content.name }).from(content).where(and(eq(content.draft, true), eq(content.ownerId, ownerId)));
       const text = JSON.stringify(result.content);
-      for (const other of hidden) {
-        if (other.id !== id && text.includes(JSON.stringify(other.id))) {
-          errors.push({ path: '', message: `Uses “${other.name}”, which is not finished yet. Finish that one first` });
-        }
-      }
+      const uses = hidden.filter((other) => other.id !== id && text.includes(JSON.stringify(other.id)));
+      if (uses.length) throw refuse(uses.map((other) => ({ path: '', message: `Uses “${other.name}”, which is not finished yet. Finish that one first` })));
+      const lookup = await contentLookup(db);
+      result = validateContent(input, lookup.get);
+      if (!result.ok) throw refuse(result.errors);
+      if (tooMuch(result.content, lookup)) throw refuse([{ path: 'grants', message: 'Gives too many things, choices or effects for one character. Use fewer, or smaller tables' }]);
     }
-    if (!result.ok || errors.length) throw new ApiError(422, 'INVALID_CONTENT', 'This content has mistakes', { errors });
     const { kind, name, source, tags } = result.content;
     return { kind, name, source, tags, data: result.content, draft };
   };

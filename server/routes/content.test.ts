@@ -161,6 +161,24 @@ describe('unfinished content', () => {
     expect((await ana.put(`${url}?draft=1`, body.content)).status).toBe(409);
   });
 
+  it('can be kept however little of it is there, and breaks nothing that reads content', async () => {
+    const { status, body } = await ana.post('/api/content?draft=1', {
+      kind: 'class', name: 'Warden', text: '', tags: [], hitDie: '', languages: { fixed: [], common: 0, rare: 0, choose: { count: 2, from: [''] } },
+      grants: [{ ref: '' }, { ref: 'custom:gone' }, { oneOf: [] }], effects: [{ key: '', op: 'add', value: '1d' }],
+      spellcasting: { ability: 'int', list: '', known: {} }, table: { formula: '', rows: [{ from: 3, to: 1, text: '' }] },
+    });
+    expect(status, JSON.stringify(body)).toBe(201);
+    const url = `/api/content/${body.content.id}`;
+    expect((await ana.put(`${url}?draft=1`, body.content)).status).toBe(200);
+    expect(names(await ana.get('/api/content?kind=class'))).toContain('Warden');
+    expect((await contentLookup(db)).get(body.content.id)).toBeUndefined();
+    // What is not content at all is still refused, and so is finishing it like this.
+    expect((await ana.post('/api/content?draft=1', { kind: 'class', name: 'Odd', text: '', tags: [], grants: 'all' })).status).toBe(422);
+    const finished = await ana.put(url, body.content);
+    expect(finished.status).toBe(422);
+    expect(finished.body.errors.map((e: { path: string }) => e.path)).toContain('spellcasting.list');
+  });
+
   it('is never offered, rolled or taken by a hero, not even of its owner', async () => {
     const { body } = await ana.post('/api/content?draft=1', { kind: 'ancestry', name: 'Half elf', text: '', tags: [] });
     const id = body.content.id as string;

@@ -1,7 +1,7 @@
 // Test helper only: the API as the screens see it, with content in memory. It checks entries with the same rules as the
 // real server, so its messages are the real ones.
 import { vi } from 'vitest';
-import { validateContent, type Content } from '../../../shared/content';
+import { validateContent, validateUnfinished, type Content } from '../../../shared/content';
 import { resolveCharacter, type CharacterData } from '../../../shared/engine/build';
 import { deriveSheet } from '../../../shared/engine/derive';
 import { applyChoice, firstHpWith, randomCharacter } from '../../../shared/engine/level';
@@ -41,7 +41,8 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
   const all = () => [...entries.values()].map((e) => e.content);
 
   const save = (id: string, body: object, draft = false) => {
-    const result = validateContent({ ...body, id, source: 'custom' }, (other) => entries.get(other)?.content);
+    const sent = { ...body, id, source: 'custom' };
+    const result = draft ? validateUnfinished(sent) : validateContent(sent, (other) => entries.get(other)?.content);
     if (!result.ok) return fail(422, 'INVALID_CONTENT', 'This content has mistakes', { errors: result.errors });
     const saved: ContentEntry = { content: result.content, custom: true, mine: true, archived: false, draft };
     entries.set(id, saved);

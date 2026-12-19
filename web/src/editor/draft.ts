@@ -33,6 +33,28 @@ export function keepDraft(account: string, of: string, draft: Draft | null): voi
   } catch { /* nothing to do about it */ }
 }
 
+/** New things are kept as `copy:<what it was copied from>#<token>` or `new:<kind>#<token>`; the first ones had no token. */
+const NEW = /^(copy|new):(.+?)(?:#([a-z0-9]+-[a-z0-9]+))?$/;
+export type NewSlot = { from?: string; kind?: string; token: string };
+export function slotParts(of: string): NewSlot | null {
+  const [, how, what, token = ''] = of.match(NEW) ?? [];
+  return how ? { [how === 'copy' ? 'from' : 'kind']: what, token } : null;
+}
+
+/** A place of its own for each new thing, so beginning one never opens or replaces another. */
+export const newSlot = (start: { from: string } | { kind: string }): string =>
+  `${'from' in start ? `copy:${start.from}` : `new:${start.kind}`}#${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10) || '0'}`;
+
+/** Every new thing of this kind that was never saved, the latest first. */
+export function unsaved(account: string, kind: string): { of: string; draft: Draft }[] {
+  const start = slot(account, '');
+  let keys: string[] = [];
+  try { keys = Object.keys(localStorage).filter((k) => k.startsWith(start) && !k.endsWith('|basis')); } catch { /* Nothing is kept without storage. */ }
+  return keys.map((k) => k.slice(start.length))
+    .flatMap((of) => { const at = slotParts(of), draft = at && readDraft(account, of); return draft?.kind === kind ? [{ of, draft, token: at!.token }] : []; })
+    .sort((a, b) => (a.token < b.token ? 1 : -1));
+}
+
 // ---- Starting values ----
 
 /** What an entry of each type usually has, the most usual first. */
@@ -44,7 +66,7 @@ export const USUAL: Record<string, Block[]> = {
   patron: ['grants', 'table'], condition: ['effects'], 'spell-effect': ['effects'], effect: ['effects'], table: ['table'],
 };
 /** Without these the type makes no sense, so they are open from the start. */
-const ALWAYS: Record<string, Block> = { spell: 'spell', weapon: 'item', armor: 'item', gear: 'item', table: 'table' };
+export const ALWAYS: Record<string, Block> = { spell: 'spell', weapon: 'item', armor: 'item', gear: 'item', table: 'table' };
 
 export function startBlock(block: Block, kind: string, spellList = ''): NonNullable<Content[Block]> {
   switch (block) {

@@ -5,7 +5,7 @@ import { slug } from '../../../../shared/engine/build';
 import type { ContentEntry } from '../../../../shared/protocol';
 import { useAccount } from '../../account';
 import { api, ApiError, messageOf } from '../../api';
-import { draftOf, keepBasis, keepDraft, missing as unfinished, movesChoices, readBasis, readDraft, startBlock, startDraft, tidy, USUAL } from '../../editor/draft';
+import { ALWAYS, draftOf, keepBasis, keepDraft, missing as unfinished, movesChoices, readBasis, readDraft, startBlock, startDraft, tidy, USUAL } from '../../editor/draft';
 import { EffectSheet } from '../../editor/EffectForm';
 import { GrantSheet } from '../../editor/GrantForm';
 import { dieOptions, Plainly } from '../../editor/parts';
@@ -264,7 +264,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
           ))}
         </ul>
       )}
-      {parts.map((b) => <div key={b} className="slim">{noteOf(b)}</div>)}
+      {BLOCKS.filter((b) => parts.includes(b) || (gone?.block === b && !['item', 'grants', 'effects'].includes(b))).map((b) => <div key={b} className="slim">{noteOf(b)}</div>)}
       {draft.kind !== 'table' && draft.kind !== 'language' && (
         <section className="group" aria-labelledby="special">
           <h2 id="special">Anything special?</h2>
@@ -288,7 +288,10 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
 
   const kindTitle = kindName(draft.kind).toLowerCase();
   const block = sheet && typeof sheet === 'object' && 'block' in sheet ? sheet : null;
-  const closePart = () => { if (block && 'fresh' in block && same(draft[block.block], block.fresh)) drop(block.block); close(); };
+  /** Opened to look and left as it was: it was never added. */
+  const untouched = block && 'fresh' in block && same(draft[block.block], block.fresh);
+  const closePart = () => { if (untouched) drop(block.block); close(); };
+  const takePart = () => { if (untouched) drop(block.block); else if (block) removeBlock(block.block); close(); };
   const effectAt = sheet && typeof sheet === 'object' && 'effect' in sheet ? sheet.effect : undefined;
   const grantAt = sheet && typeof sheet === 'object' && 'grant' in sheet ? sheet.grant : undefined;
   const stored = effectAt === undefined ? undefined : draft.effects?.[effectAt];
@@ -347,7 +350,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
           <Choice label="How far does it hit?" list value={reach} options={(Object.keys(REACH) as Reach[]).map((r) => ({ value: r, label: REACH[r] }))} onChange={(r) => { if (r !== reach) setItem(withReach(itemOf(draft.item), r, follow)); close(); }} />
         </Sheet>
       )}
-      {block && draft[block.block] !== undefined && <PartEditor block={block.block} draft={draft} change={changeBlock(block.block)} name={name} problems={inside(problems, block.block)} note={noteOf(block.block)} onDone={close} onClose={closePart} />}
+      {block && draft[block.block] !== undefined && <PartEditor block={block.block} draft={draft} change={changeBlock(block.block)} name={name} problems={inside(problems, block.block)} note={noteOf(block.block)} onDone={closePart} onRemove={ALWAYS[draft.kind] === block.block ? undefined : takePart} onClose={closePart} />}
       {sheet === 'power' && <ContentPicker title="Add a power" kinds={draft.item || weaponly ? ['property', 'talent', 'class-ability', 'spell'] : ['talent', 'class-ability', 'spell']} filter={(e) => e.content.id !== own} onPick={addPower} onClose={close} />}
       <Plainly value={true}>
         {inSentence && <PowerSentence key={effectAt ?? 'new'} value={stored} onWeapon={weaponly} onDone={setEffect(effectAt)} onMore={() => setSheet('other')} onClose={close} />}

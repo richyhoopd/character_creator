@@ -1,4 +1,4 @@
-import type { Content } from '../../../shared/content';
+import { validateContent, type Content } from '../../../shared/content';
 import type { Lookup } from '../../../shared/engine/build';
 import type { ContentEntry } from '../../../shared/protocol';
 
@@ -19,8 +19,13 @@ export function lookupOver(contents: Content[], offered: (c: Content) => boolean
   };
 }
 
-/** The same order the server uses, so a character resolves the same way here and there: imported first, then by ID. */
-export function lookupOfEntries(entries: ContentEntry[]): Lookup {
+/**
+ * The same order the server uses, so a character resolves the same way here and there: imported first, then by ID.
+ * Something kept unfinished is only there once it would be accepted: the engine cannot read one with parts missing.
+ */
+export function lookupOfEntries(all: ContentEntry[]): Lookup {
+  const byId = new Map(all.map((e) => [e.content.id, e.content]));
+  const entries = all.filter((e) => !e.draft || validateContent(e.content, (id) => byId.get(id)).ok);
   const sorted = [...entries].sort((a, b) => Number(a.custom) - Number(b.custom) || (a.content.id < b.content.id ? -1 : 1));
   const hidden = new Set(entries.filter((e) => e.archived || e.draft).map((e) => e.content.id));
   return lookupOver(sorted.map((e) => e.content), (c) => !hidden.has(c.id));

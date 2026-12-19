@@ -1,8 +1,8 @@
-import { FilePlus, PenLine } from 'lucide-react';
+import { FilePlus } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import type { Content } from '../../../../shared/content';
 import { useAccount } from '../../account';
-import { readDraft } from '../../editor/draft';
+import { unsaved } from '../../editor/draft';
 import { search } from '../../library/search';
 import { useLibrary } from '../../library/store';
 import { kindName, shortNote } from '../../library/words';
@@ -16,19 +16,30 @@ const MANY = 24;
 const noteOf = (c: Content) => { const die = c.item?.weapon?.oneHanded ?? c.item?.weapon?.twoHanded; return die ? `${die} damage` : shortNote(c, true); };
 
 /** Most new things are an old one with a twist, so those come first. */
-export function StartStep({ kind, onPick, onEmpty, back, onBack }: { kind: string; onPick: (id: string) => void; onEmpty: () => void; back?: string; onBack?: () => void }) {
+export function StartStep({ kind, onPick, onGoOn, onEmpty, back, onBack }: {
+  kind: string; onPick: (id: string) => void;
+  /** Told where the unsaved one is kept. */
+  onGoOn: (slot: string) => void;
+  onEmpty: () => void; back?: string; onBack?: () => void;
+}) {
   const { entries } = useLibrary();
   const { account } = useAccount();
   const [typed, setTyped] = useState('');
   const [all, setAll] = useState(false);
   const text = useDeferredValue(typed);
-  const [kept] = useState(() => readDraft(account.id, `new:${kind}`));
+  const [kept] = useState(() => unsaved(account.id, kind));
   const found = useMemo(() => search(entries.filter((e) => e.content.kind === kind), text), [entries, kind, text]);
   const shown = all || text ? found.slice(0, 200) : found.slice(0, MANY);
   const name = kindName(kind).toLowerCase();
   return (
     <Screen title={`New ${name}`} back={back} onBack={onBack}>
-      {kept && <Row title={kept.name ? `Go on with ${kept.name}` : 'Go on with what you had'} note="Not saved yet" icon={<PenLine size={24} aria-hidden />} onClick={onEmpty} />}
+      {kept.length > 0 && (
+        <ul className="rows" aria-label="Not saved yet">
+          {kept.map(({ of, draft }) => (
+            <li key={of}><Row title={draft.name.trim() ? `Go on with ${draft.name}` : 'Go on with what you had'} note="Not saved yet" picture={{ ...draft, id: 'custom:draft' }} onClick={() => onGoOn(of)} /></li>
+          ))}
+        </ul>
+      )}
       <section className="group">
         <h2>Start from something similar</h2>
         <SearchField value={typed} onChange={setTyped} />
