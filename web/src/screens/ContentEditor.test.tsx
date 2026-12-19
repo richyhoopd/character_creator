@@ -18,6 +18,7 @@ const content = [tough, grit, wizard, fighter, elf];
 
 it('creates a class with a hit die and something it gives, and lists it', async () => {
   const server = fakeServer({ content });
+  location.hash = '#/library';
   render(<App />);
   fireEvent.click(await screen.findByRole('link', { name: 'Create' }));
   await type('Name', 'Warden');

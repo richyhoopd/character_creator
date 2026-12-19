@@ -49,14 +49,12 @@ export function TryIt({ content, onClose }: { content: Content; onClose: () => v
       if (!here) return;
       const found = all.map((c) => ({
         id: c.id, name: c.name,
-        note: [`Level ${c.level}`, ...c.sources.map((s) => library.get(s)?.content).filter((s) => s && ['class', 'ancestry'].includes(s.kind)).map((s) => s!.name)].join(', '),
+        note: [`Level ${c.level}`, ...c.sources.filter((s) => ['class', 'ancestry'].includes(s.kind)).map((s) => s.name)].join(', '),
       }));
       setPeople(found);
       if (found.length < 2) setWho((old) => old ?? found[0] ?? NOBODY);
     }, (e) => { if (here) setError(messageOf(e)); });
     return () => { here = false; };
-    // The names of classes do not change while this is open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tries]);
 
   useEffect(() => {

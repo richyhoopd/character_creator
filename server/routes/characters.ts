@@ -2,16 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { Content } from '../../shared/content';
 import type { CharacterData, OwnedItem } from '../../shared/engine/build';
 import { equip } from '../../shared/engine/derive';
 import { applyChoice, levelUp, startLevelUp } from '../../shared/engine/level';
 import {
-  characterPatch, choiceInput, coinsInput, itemPatch, levelUpInput, newCharacter, newItem, xpInput, type CharacterSummary,
+  characterPatch, choiceInput, coinsInput, itemPatch, levelUpInput, newCharacter, newItem, randomHero as randomInput, xpInput, type CharacterSummary,
 } from '../../shared/protocol';
 import { accountOf } from '../auth';
-import { changeCharacter, createCharacter, loadCharacter, viewCharacter } from '../characters';
+import { changeCharacter, createCharacter, loadCharacter, replaceCharacter, viewCharacter } from '../characters';
 import { contentLookup, type ContentLookup } from '../content';
-import { blank, complete, completeExisting, settle } from '../creation';
+import { blank, complete, completeExisting, randomHero, settle } from '../creation';
 import type { Db } from '../db/client';
 import { characters, content, inventory, participants } from '../db/schema';
 import { ApiError, notFound } from '../errors';
@@ -50,18 +51,32 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
     const rows = await db.select().from(characters).where(eq(characters.accountId, accountOf(req).id))
       .orderBy(sql`lower(${characters.name})`, asc(characters.id));
     const ids = [...new Set(rows.flatMap((r) => r.sources))];
-    const named = ids.length ? await db.select({ id: content.id, name: content.name }).from(content).where(inArray(content.id, ids)) : [];
-    const names = new Map(named.map((c) => [c.id, c.name]));
+    const named = ids.length ? await db.select({ data: content.data }).from(content).where(inArray(content.id, ids)) : [];
+    const entries = new Map(named.map(({ data }) => {
+      const { id, kind, name, picture } = data as Content;
+      return [id, { id, kind, name, ...(picture && { picture }) }];
+    }));
     return rows.map(({ id, name, level, xp, alignment, sources }) =>
-      ({ id, name, level, xp, alignment: alignment ?? '', sources: sources.map((s) => names.get(s) ?? s) }));
+      ({ id, name, level, xp, alignment: alignment ?? '', sources: sources.flatMap((s) => entries.get(s) ?? []) }));
   });
 
   app.post('/api/characters', async (req, reply) => {
-    const { random, ...input } = newCharacter.parse(req.body);
+    const { id, random, ...input } = newCharacter.parse(req.body);
     const lookup = await contentLookup(db);
     mustBeOffered(input.sources, lookup);
     const character = random ? complete(sent(input), lookup) : blank(sent(input), lookup);
-    return reply.code(201).send(await createCharacter(db, accountOf(req).id, character, lookup));
+    return reply.code(201).send(await createCharacter(db, accountOf(req).id, character, lookup, id));
+  });
+
+  app.post('/api/characters/random', async (req, reply) => {
+    const { id, replaces, fixed = {} } = randomInput.parse(req.body);
+    const lookup = await contentLookup(db);
+    mustBeOffered(fixed.sources, lookup);
+    const hero = randomHero(sent(fixed), lookup);
+    const accountId = accountOf(req).id;
+    return reply.code(201).send(await (replaces
+      ? replaceCharacter(db, accountId, replaces, hero, lookup)
+      : createCharacter(db, accountId, hero, lookup, id)));
   });
 
   app.get<ById>('/api/characters/:id', async (req) => viewCharacter(db, accountOf(req).id, req.params.id));

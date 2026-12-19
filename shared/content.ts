@@ -62,7 +62,8 @@ export type ItemBlock = {
   weapon?: WeaponBlock;
   armor?: ArmorBlock;
   ammoClass?: string;
-  light?: { minutes: number; near: number };
+  /** `needs`: ID of the item it only burns in. */
+  light?: { minutes: number; near: number; needs?: string };
   charges?: number;
   /** ID of the spell in a scroll or wand. */
   casts?: string;
@@ -83,7 +84,10 @@ export type Content = {
   /** 'icons/<name>' or 'art/<name>'. Only for screens: no rule reads it. */
   picture?: string;
   effects?: Effect[]; grants?: Grant[]; proficiency?: Proficiency; hitDie?: string; spellcasting?: Spellcasting;
-  languages?: Languages; titles?: Title[]; item?: ItemBlock; spell?: SpellBlock; action?: ActionBlock; table?: TableBlock;
+  languages?: Languages; titles?: Title[];
+  /** ID of the table with names for these people. */
+  names?: string;
+  item?: ItemBlock; spell?: SpellBlock; action?: ActionBlock; table?: TableBlock;
 };
 
 /** Flat data a formula reads with @path: 'level.value', 'bonus.backstabdice', 'abilities.str.mod'. */
@@ -160,6 +164,7 @@ const contentShape = {
   titles: list(z.strictObject({
     from: count(), to: count(), lawful: str(), neutral: str(), chaotic: str(),
   }).refine(ordered, orderedError)).optional(),
+  names: str().optional(),
   item: z.strictObject({
     costCp: count(),
     slots: z.strictObject({ used: count(), perSlot: count().min(1), freeCarry: count() }),
@@ -174,7 +179,7 @@ const contentShape = {
       modifier: z.int().min(-100).max(100), shield: z.boolean(), baseArmor: str().optional(),
     }).optional(),
     ammoClass: str().optional(),
-    light: z.strictObject({ minutes: count(), near: count() }).optional(),
+    light: z.strictObject({ minutes: count(), near: count(), needs: str().optional() }).optional(),
     charges: count().optional(),
     casts: str().optional(),
     useKind: z.enum(['scroll', 'wand', 'potion']).optional(),
@@ -389,6 +394,17 @@ function check(c: Content, lookup: Lookup): ContentError[] {
     const target = get(casts);
     if (!target) errors.push({ path: 'item.casts', message: `${quote(casts)} does not exist` });
     else if (!target.spell) errors.push({ path: 'item.casts', message: `${quote(casts)} is not a spell` });
+  }
+  const needs = c.item?.light?.needs;
+  if (needs !== undefined) {
+    const target = get(needs);
+    if (!target) errors.push({ path: 'item.light.needs', message: `${quote(needs)} does not exist` });
+    else if (!target.item) errors.push({ path: 'item.light.needs', message: `${quote(needs)} is not an item` });
+  }
+  if (c.names !== undefined) {
+    const target = get(c.names);
+    if (!target) errors.push({ path: 'names', message: `${quote(c.names)} does not exist` });
+    else if (!target.table) errors.push({ path: 'names', message: `${quote(c.names)} is not a table` });
   }
 
   const effectLists: [string, Effect[] | undefined][] = [

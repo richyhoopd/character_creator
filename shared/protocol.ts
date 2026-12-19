@@ -9,6 +9,7 @@ import type { Sheet } from './engine/derive';
 const name = (max: number) =>
   z.string().trim().normalize('NFC').min(1, 'Enter a name').max(max, `At most ${max} characters`)
     .regex(/^\P{Cc}*$/u, 'The name has characters that cannot be used');
+const uuid = z.uuid();
 const contentId = z.string().min(1).max(200);
 const contentIds = (max: number) =>
   z.array(contentId).max(max).refine((ids) => new Set(ids).size === ids.length, 'The same entry is there twice');
@@ -50,8 +51,12 @@ const abilities = z.strictObject({ str: ability, dex: ability, con: ability, int
 const alignment = z.enum(['lawful', 'neutral', 'chaotic']);
 const sources = contentIds(20);
 
-/** `random` draws whatever is left out, and starting gold. */
+/**
+ * `random` draws whatever is left out, and starting gold. `id` is made by the browser, so that the same request sent
+ * again, after an answer that never arrived, finds the character it made.
+ */
 export const newCharacter = z.strictObject({
+  id: uuid.optional(),
   name: name(60),
   abilities: abilities.optional(),
   alignment: alignment.optional(),
@@ -61,8 +66,22 @@ export const newCharacter = z.strictObject({
 export type NewCharacter = z.input<typeof newCharacter>;
 
 /** `random` completes the character after the other changes: answers already given stay, and so does its gold. */
-export const characterPatch = newCharacter.extend({ extraSpells: contentIds(200) }).partial();
+export const characterPatch = newCharacter.omit({ id: true }).extend({ extraSpells: contentIds(200) }).partial();
 export type CharacterPatch = z.input<typeof characterPatch>;
+
+/**
+ * A whole hero, ready to play: `fixed` stays, the rest is drawn, down to a name and gear paid for with the starting gold.
+ * `replaces` makes it in the place of a hero that has not played yet, at the same ID.
+ */
+export const randomHero = z.strictObject({
+  id: uuid.optional(),
+  replaces: uuid.optional(),
+  fixed: z.strictObject({
+    name: name(60), abilities, alignment, sources,
+    choices: z.record(z.string().min(1).max(5000), z.array(contentId).max(200)),
+  }).partial().optional(),
+});
+export type RandomHero = z.input<typeof randomHero>;
 
 /** One answer, at `PendingChoice.path`. For `hp/<level>`, `picked` has the dice rolled, as text. */
 export const choiceInput = z.strictObject({ path: z.string().min(1).max(5000), picked: z.array(contentId).max(200) });
@@ -96,12 +115,14 @@ export type ItemPatch = z.input<typeof itemPatch>;
 
 /** Every read and change of a character answers with this. `alignment` is '' until it is chosen. */
 export type CharacterView = { id: string; character: CharacterData; sheet: Sheet; pending: PendingChoice[] };
-/** `sources` has names, not IDs. */
-export type CharacterSummary = { id: string; name: string; level: number; xp: number; alignment: string; sources: string[] };
+/** What a list says about a hero. `sources` are the entries it is made of, as far as they still exist. */
+export type CharacterSummary = {
+  id: string; name: string; level: number; xp: number; alignment: string;
+  sources: Pick<Content, 'id' | 'kind' | 'name' | 'picture'>[];
+};
 
 // ---- Sessions: messages over the socket ----
 
-const uuid = z.uuid();
 /** Made by the player's app, once for each thing the player does. Sending the same one again changes nothing twice. */
 const actionId = z.string().regex(/^[\w-]{8,64}$/, 'Not an action ID');
 const personName = name(60);

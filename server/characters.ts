@@ -8,8 +8,8 @@ import { deriveSheet } from '../shared/engine/derive';
 import type { CharacterView } from '../shared/protocol';
 import { contentLookup, type ContentLookup } from './content';
 import type { Db, Queryable } from './db/client';
-import { characters, inventory } from './db/schema';
-import { notFound } from './errors';
+import { characters, inventory, participants } from './db/schema';
+import { ApiError, notFound } from './errors';
 
 type Row = typeof characters.$inferSelect;
 
@@ -51,11 +51,6 @@ export async function viewCharacter(db: Queryable, accountId: string, id: string
   return viewOf(id, character, await contentLookup(db, [character]));
 }
 
-export async function createCharacter(db: Db, accountId: string, character: CharacterData, lookup: Lookup): Promise<CharacterView> {
-  const [row] = await db.insert(characters).values({ ...toRow(character), accountId }).returning();
-  return viewOf(row!.id, await withInventory(db, row!), lookup);
-}
-
 async function saveInventory(tx: Queryable, characterId: string, before: OwnedItem[], after: OwnedItem[]) {
   const gone = before.filter((b) => !after.some((a) => a.id === b.id)).map((b) => b.id);
   if (gone.length) await tx.delete(inventory).where(inArray(inventory.id, gone));
@@ -64,6 +59,31 @@ async function saveInventory(tx: Queryable, characterId: string, before: OwnedIt
     if (!old) await tx.insert(inventory).values({ ...item, characterId });
     else if (old !== item) await tx.update(inventory).set(item).where(eq(inventory.id, item.id));
   }
+}
+
+/** With an `id` that is there already, nothing is made: that is the same request again, and it gets the same character. */
+export async function createCharacter(db: Db, accountId: string, character: CharacterData, lookup: Lookup, id?: string): Promise<CharacterView> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.insert(characters).values({ ...toRow(character), accountId, ...(id && { id }) }).onConflictDoNothing().returning();
+    if (row) {
+      await saveInventory(tx, row.id, [], character.inventory);
+      return viewOf(row.id, await withInventory(tx, row), lookup);
+    }
+    const [taken] = await tx.select().from(characters).where(eq(characters.id, id!));
+    if (taken?.accountId !== accountId) throw new ApiError(409, 'ID_TAKEN', 'That did not work. Try again');
+    return viewCharacter(tx, accountId, id!);
+  });
+}
+
+/** Puts another hero in the place of one that has not played yet. */
+export async function replaceCharacter(db: Db, accountId: string, id: string, next: CharacterData, lookup: Lookup): Promise<CharacterView> {
+  return db.transaction(async (tx) => {
+    const before = await loadCharacter(tx, accountId, id, true);
+    const [played] = await tx.select({ id: participants.id }).from(participants).where(eq(participants.characterId, id)).limit(1);
+    if (played || before.xp > 0 || before.level > 1) throw new ApiError(409, 'ALREADY_PLAYED', 'This hero has already played, so they stay');
+    await storeCharacter(tx, id, before, next);
+    return viewOf(id, await loadCharacter(tx, accountId, id), lookup);
+  });
 }
 
 /** `tx` must have the character's row locked, with `before` read after that. */

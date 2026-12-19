@@ -14,7 +14,7 @@ h1, h2 { font-family: var(--title); font-weight: 700; line-height: 1.1; text-wra
 h1 { font-size: var(--text-30); }
 h2 { font-size: var(--text-21); }
 button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
-button { cursor: pointer; touch-action: manipulation; }
+button { border: 0; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--bone); outline-offset: 2px; }
 svg { flex: none; display: block; }

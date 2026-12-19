@@ -1,7 +1,6 @@
 import { CirclePlus, Pencil, Copy, Sparkles, SlidersHorizontal, Trash2, UserRound, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ContentEntry } from '../../../shared/protocol';
-import { useAccount } from '../account';
 import { api, ApiError, messageOf } from '../api';
 import { describe } from '../library/describe';
 import { BLOCKS } from '../library/merge';
@@ -11,6 +10,7 @@ import { inUse, useLibrary } from '../library/store';
 import { TryIt } from '../library/TryIt';
 import { BLOCK, describeBlock, KINDS, kindName, kindPlural, languageFrom, plain, shortNote, sourceName, type Line } from '../library/words';
 import { go, to } from '../route';
+import { AccountSheet } from './AccountSheet';
 import { Button, IconButton, LinkButton } from '../ui/Button';
 import { Empty, Loading, Notice } from '../ui/feedback';
 import { SearchField, Select } from '../ui/fields';
@@ -39,20 +39,6 @@ const wantedFrom = (query: URLSearchParams): Wanted =>
 const matches = ({ content: c }: ContentEntry, { kind, source, list, tier, tag }: Wanted) =>
   (!kind || c.kind === kind) && (!source || c.source === source) && (!tag || c.tags.includes(tag))
   && (!list || !!c.spell?.lists.includes(list)) && (!tier || c.spell?.tier === Number(tier));
-
-function AccountSheet({ onClose }: { onClose: () => void }) {
-  const { account, signOut } = useAccount();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <Sheet title={account.name} onClose={onClose}
-      foot={<div className="actions"><Button grow busy={busy} onClick={() => { setBusy(true); signOut().catch((e) => { setError(messageOf(e)); setBusy(false); }); }}>Sign out</Button></div>}>
-      <p>You are signed in on this device. Your characters and everything you made stay safe when you sign out.</p>
-      <div><LinkButton look="quiet" href={to(['credits'])}>Picture credits</LinkButton></div>
-      {error && <Notice kind="error">{error}</Notice>}
-    </Sheet>
-  );
-}
 
 function FilterSheet({ wanted, found, onChange, onClose }: { wanted: Wanted; found: number; onChange: (next: Wanted) => void; onClose: () => void }) {
   const library = useLibrary();
@@ -116,7 +102,7 @@ function List({ wanted, openId, pane }: { wanted: Wanted; openId?: string; pane:
   const word = (f: (typeof FILTERS)[number]) => (f === 'source' ? sourceName(wanted.source!) : f === 'tier' ? `Tier ${wanted.tier}` : plain(wanted[f]!));
 
   return (
-    <Screen title={kind ? kindPlural(kind) : 'Library'} back={kind ? to(['library']) : undefined} pane={pane}
+    <Screen title={kind ? kindPlural(kind) : 'Library'} back={kind ? to(['library']) : to([])} pane={pane}
       end={!kind && <IconButton label="Account" icon={<UserRound size={24} aria-hidden />} onClick={() => setSheet('account')} />}
       under={(
         <div className="find">

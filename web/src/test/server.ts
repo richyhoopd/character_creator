@@ -4,7 +4,8 @@ import { vi } from 'vitest';
 import { validateContent, type Content } from '../../../shared/content';
 import { resolveCharacter, type CharacterData } from '../../../shared/engine/build';
 import { deriveSheet } from '../../../shared/engine/derive';
-import type { Account, ContentEntry, ErrorBody } from '../../../shared/protocol';
+import { applyChoice, randomCharacter } from '../../../shared/engine/level';
+import type { Account, CharacterPatch, ContentEntry, ErrorBody, NewCharacter, RandomHero } from '../../../shared/protocol';
 import { lookupOver } from '../library/lookup';
 
 export const ME: Account = { id: 'me', name: 'zz-test' };
@@ -34,7 +35,7 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
   ]);
   let account: Account | null = signedIn ? ME : null;
   let made = 0;
-  const server = { entries, requests: [] as string[], offline: false, /** A path that gets no answer, while the rest works. */ down: null as string | null, /** Requests that got no answer. */ lost: 0 };
+  const server = { entries, characters, /** A path whose next answer is lost, after the server did what it was asked. */ unheard: null as string | null, requests: [] as string[], offline: false, /** A path that gets no answer, while the rest works. */ down: null as string | null, /** Requests that got no answer. */ lost: 0 };
   const fail = (status: number, code: string, message: string, more: Partial<ErrorBody> = {}) =>
     ({ status, body: { error: { code, message }, ...more } });
   const all = () => [...entries.values()].map((e) => e.content);
@@ -45,6 +46,51 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     const saved: ContentEntry = { content: result.content, custom: true, mine: true, archived: false };
     entries.set(id, saved);
     return { status: 200, body: saved };
+  };
+
+  /** Dice of the random heroes: each roll gives the next number, so two heroes in a row are never the same. */
+  let dice = 0;
+  const rng = (sides: number) => (dice++ % sides) + 1;
+
+  const hero = (method: string, [id, part]: string[], body: object): { status: number; body?: unknown } => {
+    const lookup = lookupOver(all());
+    const view = (who: string, status = 200) => ({
+      status, body: { id: who, character: characters[who]!, sheet: deriveSheet(characters[who]!, lookup), pending: resolveCharacter(characters[who]!, lookup).pending },
+    });
+    if (id === undefined && method === 'GET') {
+      return {
+        status: 200,
+        body: Object.entries(characters).map(([key, c]) => ({
+          id: key, name: c.name, level: c.level, xp: c.xp, alignment: c.alignment,
+          sources: c.sources.flatMap((s) => { const e = lookup.get(s); return e ? [{ id: e.id, kind: e.kind, name: e.name, picture: e.picture }] : []; }),
+        })),
+      };
+    }
+    if (id === undefined) {
+      const { id: wanted = `made-${++made}`, random: _, ...input } = body as NewCharacter;
+      characters[wanted] ??= person(input.name, { alignment: '', hpGains: [], ...input });
+      return view(wanted, 201);
+    }
+    if (id === 'random') {
+      const { id: wanted, replaces, fixed } = body as RandomHero;
+      const key = replaces ?? wanted ?? `made-${++made}`;
+      if (replaces || !characters[key]) {
+        characters[key] = { ...randomCharacter(lookup, rng, fixed), name: fixed?.name ?? `Random ${++made}` };
+      }
+      return view(key, 201);
+    }
+    const now = characters[id];
+    if (!now) return fail(404, 'NOT_FOUND', 'Not found');
+    if (method === 'DELETE') { delete characters[id]; return { status: 204 }; }
+    if (method === 'PATCH') {
+      const { random, ...input } = body as CharacterPatch;
+      characters[id] = random ? randomCharacter(lookup, rng, { ...now, ...input }) : { ...now, ...input };
+    }
+    if (part === 'choices') {
+      const { path, picked } = body as { path: string; picked: string[] };
+      characters[id] = applyChoice(now, path, picked, lookup);
+    }
+    return view(id);
   };
 
   const answer = (method: string, path: string, body: Record<string, string>): { status: number; body?: unknown } => {
@@ -61,14 +107,8 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     if (path === '/api/auth/logout') { account = null; return { status: 204 }; }
     if (path === '/api/content' && method === 'GET') return { status: 200, body: [...entries.values()].filter((e) => !e.archived) };
     if (path === '/api/content') { const r = save(`custom:new-${++made}`, body); return r.status === 200 ? { ...r, status: 201 } : r; }
-    if (path === '/api/characters') {
-      return { status: 200, body: Object.entries(characters).map(([id, c]) => ({ id, name: c.name, level: c.level, xp: c.xp, alignment: c.alignment, sources: [] })) };
-    }
+    if (path.startsWith('/api/characters')) return hero(method, path.split('/').slice(3).map(decodeURIComponent), body);
     const id = decodeURIComponent(path.split('/').at(-1)!);
-    if (path.startsWith('/api/characters/') && characters[id]) {
-      const lookup = lookupOver(all());
-      return { status: 200, body: { id, character: characters[id], sheet: deriveSheet(characters[id], lookup), pending: resolveCharacter(characters[id], lookup).pending } };
-    }
     const found = entries.get(id);
     if (!found) return fail(404, 'NOT_FOUND', 'Not found');
     if (method === 'PUT') return save(id, body);
@@ -81,6 +121,7 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     const method = init.method ?? 'GET';
     server.requests.push(`${method} ${path}`);
     const { status, body } = answer(method, path, init.body ? JSON.parse(String(init.body)) : {});
+    if (server.unheard === path) { server.unheard = null; server.lost++; throw new TypeError('Failed to fetch'); }
     return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   });
   return server;

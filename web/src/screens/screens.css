@@ -70,3 +70,36 @@ a.chip { text-decoration: none; }
 .advanced .stack { padding-top: var(--space-8); }
 .foot-note { margin-bottom: var(--space-8); }
 .foot-problem { color: var(--red); }
+
+/* ---- Characters ---- */
+.ways { display: grid; gap: var(--space-16); }
+.way { display: flex; align-items: center; gap: var(--space-16); width: 100%; padding: var(--space-16); border-radius: var(--radius); background: var(--stone); color: var(--bone); text-align: left; cursor: pointer; transition: background var(--fast) var(--ease); }
+.way > span { display: grid; gap: var(--space-4); }
+.way b { font-size: var(--text-21); }
+.way:active { background: var(--ledge); }
+.way-main { background: var(--ochre); color: var(--cave); }
+.way-main:active { background: var(--ochre-lit); }
+.way[aria-busy='true'] { opacity: 0.6; }
+.hero-row { padding-block: var(--space-12); }
+.ways-foot .btn { flex: 0 1 auto; padding-inline: var(--space-12); }
+.ways-foot .btn-main { flex: 1 1 auto; white-space: nowrap; }
+
+/* ---- Hero ---- */
+.hero { display: grid; gap: var(--space-24); align-items: start; }
+.hero-bar { display: grid; gap: var(--space-8); }
+.hero-who { display: flex; align-items: center; gap: var(--space-12); }
+.hero-words { flex: 1; min-width: 0; }
+.hero-name { display: flex; align-items: center; min-height: 2.75rem; max-width: 100%; padding: 0 var(--space-12); margin-left: calc(-1 * var(--space-4)); border-radius: var(--radius); background: var(--stone); color: var(--bone); font-family: var(--title); font-size: var(--text-25); line-height: 1.1; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.hero-words .quiet { margin-top: var(--space-4); }
+.hero-numbers, .hero-abilities { display: grid; gap: var(--space-8); }
+.hero-numbers { grid-template-columns: 1fr 1fr; }
+.hero-abilities { grid-template-columns: repeat(3, 1fr); }
+.hero-bar .number { width: 100%; min-width: 0; }
+.hero-abilities .number-value { font-size: var(--text-25); }
+.hero-parts { display: grid; gap: var(--space-24); min-width: 0; }
+.part-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); margin-bottom: var(--space-8); }
+.money { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); }
+@media (min-width: 900px) {
+  .hero { grid-template-columns: 22rem minmax(0, 1fr); gap: var(--space-32); }
+  .hero-bar { position: sticky; top: 5rem; }
+}

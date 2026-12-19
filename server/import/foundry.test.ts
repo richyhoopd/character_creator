@@ -196,6 +196,17 @@ describe('items', () => {
     expect(everything.filter((c) => c.item?.useKind === 'potion')).toHaveLength(14);
   });
 
+  it('oil only burns in a lantern', () => {
+    expect(named('Oil, flask', 'gear').item!.light).toMatchObject({ needs: named('Lantern', 'gear').id });
+  });
+
+  it('every ancestry that has a table of names points at it', () => {
+    const tables = everything.filter((c) => c.names).map((c) => [c, byId.get(c.names!)!] as const);
+    expect(countBy(tables.map(([c]) => `${c.kind} ${c.source}`))).toEqual({ 'ancestry shadowdark': 7, 'ancestry unnatural-selection': 11 });
+    for (const [{ name }, table] of tables) expect(table.table!.rows.length, name).toBeGreaterThan(5);
+    expect(everything.filter((c) => c.kind === 'ancestry' && !c.names).map((c) => c.name)).toEqual(['Risen']);
+  });
+
   it('magic items are marked: 113 in their own pack and 5 in gear', () => {
     expect(core.contents.filter((c) => c.item?.magic && c.tags.includes('magic'))).toHaveLength(118);
   });

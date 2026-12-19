@@ -3,7 +3,7 @@ import type { Content, ContentError } from '../../shared/content';
 import type { PendingChoice } from '../../shared/engine/build';
 import type {
   Account, CharacterPatch, CharacterSummary, CharacterView, ChoiceInput, CoinsInput, ContentEntry, Credentials, ErrorBody,
-  ItemPatch, LevelUpInput, NewCharacter, NewItem, XpInput,
+  ItemPatch, LevelUpInput, NewCharacter, NewItem, RandomHero, XpInput,
 } from '../../shared/protocol';
 
 export class ApiError extends Error {
@@ -69,6 +69,8 @@ export const api = {
     all: () => call<CharacterSummary[]>('GET', '/characters'),
     get: (who: string) => call<CharacterView>('GET', `/characters/${id(who)}`),
     create: (input: NewCharacter) => call<CharacterView>('POST', '/characters', input),
+    /** A whole hero, ready to play. With `replaces`, in the place of one that has not played yet. */
+    random: (input: RandomHero) => call<CharacterView>('POST', '/characters/random', input),
     update: (who: string, input: CharacterPatch) => call<CharacterView>('PATCH', `/characters/${id(who)}`, input),
     remove: (who: string) => call<void>('DELETE', `/characters/${id(who)}`),
     choose: (who: string, input: ChoiceInput) => call<CharacterView>('POST', `/characters/${id(who)}/choices`, input),

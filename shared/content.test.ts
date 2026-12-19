@@ -329,6 +329,21 @@ describe('validateContent: formulas in effects and items', () => {
   });
 });
 
+describe('validateContent: what a light needs and the names of a people', () => {
+  const others = new Map([make('lamp', { item: { costCp: 1, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [] } }), make('plain', {})].map((c) => [c.id, c]));
+  const find = (id: string) => others.get(id);
+  const oil = (needs: string) => make('oil', { item: {
+    costCp: 1, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [], light: { minutes: 60, near: 1, needs } } });
+
+  it('must exist and be of the right sort', () => {
+    expect(validateContent(oil('lamp'), find).ok).toBe(true);
+    expect(fails(validateContent(oil('ghost'), find))).toEqual([{ path: 'item.light.needs', message: '"ghost" does not exist' }]);
+    expect(fails(validateContent(oil('plain'), find))).toEqual([{ path: 'item.light.needs', message: '"plain" is not an item' }]);
+    expect(fails(validateContent(make('elf', { names: 'ghost' }), find))).toEqual([{ path: 'names', message: '"ghost" does not exist' }]);
+    expect(fails(validateContent(make('elf', { names: 'plain' }), find))).toEqual([{ path: 'names', message: '"plain" is not a table' }]);
+  });
+});
+
 describe('validateContent: item.casts', () => {
   const wand = (casts: string) => make('w', { item: {
     costCp: 1, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [], casts, useKind: 'wand' } });

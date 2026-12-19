@@ -18,12 +18,14 @@ export type Warning = { id: string; name: string; reason: string; detail?: strin
 
 /** With `spell-targets.ts`, the only place in the app where one specific entry may be named, always by ID. */
 const OVERRIDES: {
-  grants: Record<string, Grant[]>; shieldProperty: string; thrownProperty: string;
+  grants: Record<string, Grant[]>; lightNeeds: Record<string, string>; shieldProperty: string; thrownProperty: string;
 } = {
   grants: {
     // Human "Ambitious": the source has only text.
     'shadowdark:DYWFJu5XeazJYc0P': [{ rollOn: 'class-talents', atLevel: 1 }],
   },
+  // Oil burns in a lantern. The source says so only in the text.
+  lightNeeds: { 'shadowdark:80bCpXdZcj0Cz1fE': 'shadowdark:lCWOUkVp4N1geMRt' },
   shieldProperty: 'shadowdark:61gM0DuJQwLbIBwu',
   thrownProperty: 'shadowdark:c35ROL1nXwC840kC',
 };
@@ -270,10 +272,10 @@ export function mapDocuments(
   function mapAncestry(entry: Entry): Partial<Content> {
     const s = entry.doc.system;
     const talents = follow(entry, s.talents);
-    if (s.nameTable) warn(entry, 'name table has no block', library.find(s.nameTable)?.doc.name);
+    const [names] = s.nameTable ? follow(entry, [s.nameTable]) : [];
     const choose = talents.length > s.talentChoiceCount;
     return {
-      ...languagesOf(entry),
+      ...languagesOf(entry), ...optional('names', names?.id),
       ...optional('grants', listed<Grant>(choose ? [{ choose: s.talentChoiceCount, from: talents.map((e) => e.id) }] : refs(talents))),
     };
   }
@@ -328,6 +330,7 @@ export function mapDocuments(
     const light = s.light?.isSource ? {
       minutes: s.light.longevityMins ?? 0,
       near: s.light.template === NEAR_LIGHT_TEMPLATE ? 1 : Math.round(Math.max(s.light.bright ?? 0, s.light.dim ?? 0) / NEAR_FEET),
+      ...optional('needs', OVERRIDES.lightNeeds[entry.id]),
     } : undefined;
     if (s.quantity > 1) warn(entry, 'price is for several', String(s.quantity));
     const tags = [

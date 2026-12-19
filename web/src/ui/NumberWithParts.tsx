@@ -11,6 +11,18 @@ export const signed = (value: number | string): string =>
 const inWords = ({ op, value }: Part): string =>
   op === 'multiply' ? `×${value}` : op === 'override' ? `becomes ${value}` : op === 'downgrade' ? `at most ${value}` : signed(value);
 
+/** The number, large, and everything it is made of. */
+export function Parts({ num, bonus }: { num: Num; bonus?: boolean }) {
+  return (
+    <>
+      <p className="parts-total">{bonus ? signed(num.value) : num.value}</p>
+      {num.parts.length
+        ? <ul className="rows parts">{num.parts.map((p, i) => <li key={i}><span>{p.label}</span><span>{inWords(p)}</span></li>)}</ul>
+        : <p className="field-hint">Nothing changes this number yet.</p>}
+    </>
+  );
+}
+
 /**
  * A number that explains itself: pressing it shows every part it is made of. With `before` it shows a change, in a full row.
  * `bonus` writes it with its sign.
@@ -34,10 +46,7 @@ export function NumberWithParts({ label, num, bonus, before, row = before !== un
       </button>
       {open && (
         <Sheet title={label} onClose={() => setOpen(false)}>
-          <p className="parts-total">{show(num.value)}</p>
-          {num.parts.length
-            ? <ul className="rows parts">{num.parts.map((p, i) => <li key={i}><span>{p.label}</span><span>{inWords(p)}</span></li>)}</ul>
-            : <p className="field-hint">Nothing changes this number yet.</p>}
+          <Parts num={num} bonus={bonus} />
         </Sheet>
       )}
     </>

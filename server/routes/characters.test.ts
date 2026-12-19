@@ -62,7 +62,9 @@ describe('creating a character', () => {
     expect(done.body.sheet.hpMax.value).toBe(8); // 5 + CON 16
     expect((await ana.get(at(draft))).body).toEqual(done.body);
     expect((await ana.get('/api/characters')).body).toEqual([
-      { id: draft.id, name: 'Mira', level: 1, xp: 0, alignment: 'neutral', sources: ['Fighter', 'Elf', 'Farmer'] },
+      { id: draft.id, name: 'Mira', level: 1, xp: 0, alignment: 'neutral', sources: [
+        { id: 'fighter', kind: 'class', name: 'Fighter' }, { id: 'elf', kind: 'ancestry', name: 'Elf' }, { id: 'farmer', kind: 'background', name: 'Farmer' },
+      ] },
     ]);
   });
 
@@ -156,6 +158,95 @@ describe('creating a character', () => {
     }
     expect((await ana.get(at(c))).body).toEqual(c);
     expect((await ana.patch(at(c), { extraSpells: ['spark'] })).body.character.extraSpells).toEqual(['spark']);
+  });
+});
+
+describe('a hero made for you', () => {
+  const priced = (costCp: number) => ({ ...item, costCp });
+  const shop = [
+    entry('axe', { kind: 'weapon', name: 'Axe', tags: ['axe'], item: { ...priced(500), weapon: sword } }),
+    entry('mail', { kind: 'armor', name: 'Mail', tags: ['mail'], item: { ...priced(333), armor: { base: 13, modifier: 0, shield: false } } }),
+    entry('torch', { kind: 'gear', name: 'Torch', item: { ...priced(50), light: { minutes: 60, near: 1 } } }),
+    entry('brawler', { kind: 'class', name: 'Brawler', hitDie: 'd8', proficiency: { armor: 'all', weapons: 'all', shields: true }, grants: [{ choose: 1, from: { tags: ['perk'] } }] }),
+    entry('names', { kind: 'table', name: 'Names', table: { formula: '1d4', rows: [{ from: 1, to: 2, text: 'Ryarn' }, { from: 3, to: 4, text: 'Sariel' }] } }),
+    entry('gnome', { kind: 'ancestry', name: 'Gnome', names: 'names' }),
+  ].map((c) => JSON.parse(JSON.stringify(c)));
+  const ID = '0b7c5d52-6a53-4c39-9d0e-2f6a6ad4a001';
+  const random = (body: object = {}, who = ana) => who.post('/api/characters/random', body);
+  const mine = async (who = ana) => (await who.get('/api/characters')).body as { id: string }[];
+  const count = async () => ({ heroes: (await db.select().from(characters)).length, items: (await db.select().from(inventory)).length });
+  beforeEach(async () => { await storeImported(db, shop); });
+
+  it('is complete: a name, a worn kit that is paid for, and nothing open', async () => {
+    const res = await random({ fixed: { sources: ['brawler', 'gnome'] } });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const { id, character: c, sheet, pending } = res.body as CharacterView;
+    expect(pending).toEqual([]);
+    expect(['Ryarn', 'Sariel']).toContain(c.name);
+    expect(sheet.attacks.map((a) => a.name)).toEqual(['Axe']);
+    expect(c.inventory.map((i) => [i.contentId, i.grip]).sort()).toEqual([['axe', 'one'], ['mail', 'worn'], ['torch', null]]);
+    const left = c.gp * 100 + c.sp * 10 + c.cp;
+    expect([7, 0]).toContain(left % 10); // 8.83 gp of kit
+    expect((left + 883) % 500).toBe(0);
+    expect((left + 883) / 500).toBeGreaterThanOrEqual(2);
+    expect((await ana.get(`/api/characters/${id}`)).body).toEqual(res.body);
+  });
+
+  it('keeps what is fixed', async () => {
+    const { body } = await random({ fixed: { name: 'Ash', abilities, alignment: 'chaotic', sources: ['brawler'], choices: { 'brawler/0': ['tough'] } } });
+    expect(body.character).toMatchObject({ name: 'Ash', abilities, alignment: 'chaotic', choices: { 'brawler/0': ['tough'] } });
+    expect(body.character.sources).toContain('brawler');
+  });
+
+  it('refuses what does not exist, or an answer that does not fit, and makes nothing', async () => {
+    for (const fixed of [{ sources: ['ghost'] }, { sources: ['brawler'], choices: { 'brawler/0': ['axe'] } }]) {
+      expect((await random({ fixed })).status).toBe(422);
+    }
+    expect((await random({ fixed: { gp: 9999 } })).status).toBe(400);
+    expect(await mine()).toEqual([]);
+  });
+
+  it('makes one hero when the same request arrives twice, also at once', async () => {
+    const [a, b] = await Promise.all([random({ id: ID }), random({ id: ID })]);
+    const c = await random({ id: ID });
+    expect(a!.body).toEqual(b!.body);
+    expect(c.body).toEqual(a!.body);
+    expect(c.body.id).toBe(ID);
+    expect((await count()).heroes).toBe(1);
+    expect((await count()).items).toBe(c.body.character.inventory.length);
+    const ben = await signedIn(app, 'Ben');
+    expect((await random({ id: ID }, ben)).status).toBe(409);
+    expect(await mine(ben)).toEqual([]);
+    // The same goes for one made by hand.
+    const other = ID.replace(/1$/, '2');
+    const first = await create({ id: other });
+    expect((await ana.post('/api/characters', { id: other, name: 'Again' })).body).toEqual(first);
+  });
+
+  it('another one takes the place of this one, and leaves nothing behind', async () => {
+    const first = (await random()).body as CharacterView;
+    await ana.post(at(first, '/items'), { contentId: 'sword' });
+    const second = await random({ replaces: first.id, fixed: { sources: ['brawler', 'gnome'] } });
+    expect(second.status).toBe(201);
+    expect(second.body.id).toBe(first.id);
+    expect(second.body.character.inventory.map((i: { contentId: string }) => i.contentId).sort()).toEqual(['axe', 'mail', 'torch']);
+    expect((await mine()).map((c) => c.id)).toEqual([first.id]);
+    expect(await count()).toEqual({ heroes: 1, items: 3 });
+  });
+
+  it('never replaces a hero that has played or leveled, or of someone else', async () => {
+    const hero = (await random()).body as CharacterView;
+    const ben = await signedIn(app, 'Ben');
+    expect((await random({ replaces: hero.id }, ben)).status).toBe(404);
+    const [gm] = await db.select().from(accounts).where(eq(accounts.name, 'Ben'));
+    const [session] = await db.insert(sessions).values({ code: 'WXYZ', hostAccountId: gm!.id }).returning();
+    const [p] = await db.insert(participants).values({ sessionId: session!.id, name: 'x', characterId: hero.id, live: false }).returning();
+    const refused = await random({ replaces: hero.id });
+    expect([refused.status, refused.body.error.code]).toEqual([409, 'ALREADY_PLAYED']);
+    await db.delete(participants).where(eq(participants.id, p!.id));
+    await ana.post(at(hero, '/xp'), { delta: 1 });
+    expect((await random({ replaces: hero.id })).body.error.code).toBe('ALREADY_PLAYED');
+    expect((await ana.get(at(hero))).body.character.name).toBe(hero.character.name);
   });
 });
 

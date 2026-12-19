@@ -4,8 +4,10 @@ import { AccountContext } from './account';
 import { api, ApiError, messageOf, onSignedOut } from './api';
 import { LibraryProvider, useLibraryState } from './library/store';
 import { go, to, useRoute } from './route';
+import { Characters } from './screens/Characters';
 import { ContentEditor } from './screens/ContentEditor';
 import { Credits } from './screens/Credits';
+import { Hero } from './screens/Hero';
 import { Library } from './screens/Library';
 import { SignIn } from './screens/SignIn';
 import { Button } from './ui/Button';
@@ -23,7 +25,7 @@ function Screens() {
   const editing = area === 'new' || (area === 'edit' && id);
   if (!library) {
     return (
-      <Screen title={editing ? 'Create' : 'Library'}>
+      <Screen title={editing ? 'Create' : area === 'library' ? 'Library' : area === 'characters' && id ? 'Hero' : 'Characters'}>
         {error ? <Trouble message={error} retry={reload} /> : <Loading what="the library" />}
       </Screen>
     );
@@ -32,7 +34,9 @@ function Screens() {
     const from = query.get('from') ?? undefined;
     return <ContentEditor key={`${area}|${id ?? ''}|${from ?? ''}`} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} />;
   }
-  return <Library id={area === 'library' ? id : undefined} query={query} />;
+  if (area === 'library') return <Library id={id} query={query} />;
+  if (area === 'characters' && id) return <Hero key={id} id={id} fresh={query.has('new')} />;
+  return <Characters />;
 }
 
 export function App() {
@@ -60,7 +64,7 @@ export function App() {
     account,
     signOut: async () => {
       await api.signOut();
-      go(to(['library']), { replace: true });
+      go(to([]), { replace: true });
       setExpired(false);
       setAccount(null);
     },

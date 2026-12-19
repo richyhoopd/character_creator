@@ -11,6 +11,7 @@
     "build": "vite build",
     "play": "npm run build && npm run db:migrate && tsx server/main.ts --serve-web",
     "test": "vitest run",
+    "test:e2e": "vite build && playwright test",
     "typecheck": "tsc --noEmit",
     "content:fetch": "bash scripts/fetch-content.sh",
     "content:import": "tsx scripts/import-content.ts",

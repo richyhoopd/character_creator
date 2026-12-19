@@ -16,6 +16,7 @@ const content = [
 
 it('searches by name and says what to do when nothing matches', async () => {
   fakeServer({ content });
+  location.hash = '#/library';
   render(<App />);
   await search('fire');
   expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
@@ -29,6 +30,7 @@ it('searches by name and says what to do when nothing matches', async () => {
 
 it('opens a kind, filters it, and keeps the filter on the way back from an entry', async () => {
   fakeServer({ content });
+  location.hash = '#/library';
   render(<App />);
   await open(/Spells/);
   await tap('Filter');
@@ -58,6 +60,7 @@ it('shows what an entry changes on one of my characters', async () => {
 
 it('keeps the library on the screen when a reload fails', async () => {
   const server = fakeServer({ content });
+  location.hash = '#/library';
   render(<App />);
   await search('fire');
   expect(await screen.findByRole('link', { name: /Fireball/ })).toBeInTheDocument();
@@ -77,6 +80,7 @@ it('keeps the library on the screen when a reload fails', async () => {
 it('offers to try again when the first load fails', async () => {
   const server = fakeServer({ content });
   server.down = '/api/content';
+  location.hash = '#/library';
   render(<App />);
   expect(await screen.findByText('No answer from the table')).toBeInTheDocument();
   expect(screen.queryByRole('searchbox')).toBeNull();
@@ -88,6 +92,7 @@ it('offers to try again when the first load fails', async () => {
 
 it('signs out from the account menu', async () => {
   fakeServer({ content });
+  location.hash = '#/library';
   render(<App />);
   await tap('Account');
   await tap('Sign out');
@@ -115,6 +120,7 @@ it('says so when the character already has the entry', async () => {
 
 it('shows the picture of each entry in the list and on its card, next to its name', async () => {
   fakeServer({ content: [...content, entry('s:4', 'Broken', { kind: 'spell', picture: 'icons/nope' })] });
+  location.hash = '#/library';
   render(<App />);
   const kind = (await screen.findByRole('link', { name: /^Spells/ })).querySelector('img');
   expect(kind).toHaveAttribute('alt', '');

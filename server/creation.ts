@@ -1,6 +1,7 @@
 // What follows from a change to a character that is still being made: its level and its first hit points.
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { ABILITIES, resolveCharacter, type CharacterData, type Lookup } from '../shared/engine/build';
+import { suggestKit, wearKit } from '../shared/engine/kit';
 import { randomCharacter, withFixedHp, type Rng } from '../shared/engine/level';
 import { ApiError } from './errors';
 
@@ -39,6 +40,33 @@ export function completeExisting(c: CharacterData, lookup: Lookup): CharacterDat
   // Without a hit die the hit points are the fixed ones, which the class about to be drawn replaces.
   const hpGains = hitDice(c, lookup) ? c.hpGains : [];
   return complete({ ...c, hpGains, alignment: c.alignment || undefined }, lookup);
+}
+
+/** A name from the table of these people, or from any other people when theirs has none. */
+function randomName(c: CharacterData, lookup: Lookup): string | undefined {
+  const own = c.sources.flatMap((id) => lookup.get(id)?.names ?? []);
+  const tables = own.length ? own : lookup.query({}).flatMap((e) => e.names ?? []).sort();
+  const names = tables.flatMap((id) => lookup.get(id)?.table?.rows ?? []).map((row) => row.text.trim()).filter((n) => n && n.length <= 60);
+  return names[randomInt(0, Math.max(1, names.length))];
+}
+
+/** A whole hero that can play at once: `fixed` stays, the rest is drawn, and their gear is paid for with the starting gold. */
+export function randomHero(fixed: Partial<CharacterData>, lookup: Lookup): CharacterData {
+  const drawn = complete(fixed, lookup);
+  for (const [path, picks] of Object.entries(fixed.choices ?? {})) {
+    if (picks.some((pick) => !drawn.choices[path]?.includes(pick))) throw new ApiError(422, 'INVALID_CHOICE', 'An answer does not fit its choice');
+  }
+  const coins = drawn.gp * 100 + drawn.sp * 10 + drawn.cp;
+  const kit = suggestKit(drawn, lookup, coins);
+  const left = coins - kit.costCp;
+  const geared: CharacterData = {
+    ...drawn,
+    name: fixed.name ?? randomName(drawn, lookup) ?? drawn.name,
+    gp: Math.floor(left / 100), sp: Math.floor((left % 100) / 10), cp: left % 10,
+    inventory: kit.items.map((item) => ({ id: randomUUID(), ...item, mods: [], grip: null, broken: false, stashed: false })),
+  };
+  // Gear can open a choice of its own once it is worn.
+  return complete(wearKit(geared, lookup), lookup);
 }
 
 export function blank(over: Partial<CharacterData>, lookup: Lookup): CharacterData {

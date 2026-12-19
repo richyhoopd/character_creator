@@ -9,7 +9,7 @@ import { Keypad } from './Keypad';
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
 
 /** Fair for any number of sides used at a table. */
-const fair = (sides: number) => 1 + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32) * sides);
+export const fair = (sides: number) => 1 + Math.floor((crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32) * sides);
 
 const problem = (text: string, sides: number): string | undefined =>
   text === '' ? undefined

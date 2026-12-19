@@ -1,0 +1,46 @@
+import { ABILITIES } from '../../../../shared/engine/build';
+import type { Ability } from '../../../../shared/content';
+import type { CharacterView } from '../../../../shared/protocol';
+import { ABILITY } from '../../library/words';
+import { useLibrary } from '../../library/store';
+import { signed } from '../../ui/NumberWithParts';
+import { Picture } from '../../ui/Picture';
+import { originOf } from './draft';
+
+export type BarPart = 'name' | 'hp' | 'ac' | Ability;
+
+/** Who the hero is and the numbers everyone asks for. Each one opens what it is made of. */
+export function HeroBar({ hero: { character: c, sheet }, onPart }: { hero: CharacterView; onPart: (part: BarPart) => void }) {
+  const { lookup } = useLibrary();
+  const ancestry = originOf(c, 'ancestry', lookup);
+  const charClass = originOf(c, 'class', lookup);
+  const who = [ancestry?.name, charClass?.name].filter(Boolean).join(' ');
+  return (
+    <section className="hero-bar" aria-label={c.name}>
+      <div className="hero-who">
+        <Picture of={ancestry ?? { id: '', kind: 'ancestry' }} size={96} />
+        <div className="hero-words">
+          <button type="button" className="hero-name" aria-label={`Name ${c.name}`} onClick={() => onPart('name')}>{c.name}</button>
+          <p className="quiet">{who ? `${who}, level\u00a0${c.level}` : `Level ${c.level}`}</p>
+        </div>
+        {charClass && <Picture of={charClass} size={48} />}
+      </div>
+      <div className="hero-numbers">
+        <button type="button" className="number" aria-label={`Hit points ${sheet.hpMax.value}`} onClick={() => onPart('hp')}>
+          <span className="number-value">{sheet.hpMax.value}</span><span className="number-label">Hit points</span>
+        </button>
+        <button type="button" className="number" aria-label={`Armor class ${sheet.ac.value}`} onClick={() => onPart('ac')}>
+          <span className="number-value">{sheet.ac.value}</span><span className="number-label">Armor class</span>
+        </button>
+      </div>
+      <div className="hero-abilities">
+        {ABILITIES.map((a) => (
+          <button key={a} type="button" className="number" aria-label={`${ABILITY[a]} ${sheet.abilities[a].value}, ${signed(sheet.abilities[a].mod)}`} onClick={() => onPart(a)}>
+            <span className="number-value">{signed(sheet.abilities[a].mod)}</span>
+            <span className="number-label">{a.toUpperCase()} {sheet.abilities[a].value}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -17,5 +17,6 @@ window.matchMedia = (query: string) => Object.assign(new EventTarget(), {
 beforeEach(() => {
   wide = false;
   localStorage.clear();
+  sessionStorage.clear();
   location.hash = '';
 });

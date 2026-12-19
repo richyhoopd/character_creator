@@ -14,7 +14,7 @@ it('signs in as soon as the sixth digit is pressed', async () => {
   render(<App />);
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
   press('123456');
-  expect(await screen.findByRole('searchbox')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /^Make one for me/ })).toBeInTheDocument();
 });
 
 it('keeps the name and says what went wrong after a wrong PIN', async () => {
@@ -35,7 +35,7 @@ it('makes a new player, and only when asked to', async () => {
   press('123456');
   expect(server.requests).not.toContain('POST /api/auth/register');
   fireEvent.click(screen.getByRole('button', { name: 'Create player' }));
-  expect(await screen.findByRole('searchbox')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /^Make one for me/ })).toBeInTheDocument();
 });
 
 it('says what to do when the server cannot be reached', async () => {

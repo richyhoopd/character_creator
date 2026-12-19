@@ -12,7 +12,7 @@ import { Row } from './Row';
 import { Sheet } from './Sheet';
 
 /** A sheet to find entries by name. One: the tap is the choice. Several: they are ticked, then confirmed below. */
-export function ContentPicker({ title, kinds, ids, filter, multiple, count, action = 'Use', onPick, onClose }: {
+export function ContentPicker({ title, kinds, ids, filter, multiple, count, start = [], action = 'Use', onPick, onClose }: {
   title: string;
   /** Only these kinds; with more than one, or none given, the player can narrow by kind. */
   kinds?: string[];
@@ -22,6 +22,8 @@ export function ContentPicker({ title, kinds, ids, filter, multiple, count, acti
   multiple?: boolean;
   /** Exactly this many, with `multiple`. */
   count?: number;
+  /** Already ticked, with `multiple`. */
+  start?: string[];
   /** The word on the button, with `multiple`: "Use 2". */
   action?: string;
   onPick: (ids: string[]) => void;
@@ -30,7 +32,7 @@ export function ContentPicker({ title, kinds, ids, filter, multiple, count, acti
   const library = useLibrary();
   const [typed, setTyped] = useState('');
   const [kind, setKind] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(start);
   const text = useDeferredValue(typed);
 
   const offered = useMemo(
