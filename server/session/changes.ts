@@ -42,6 +42,8 @@ export class Changes {
   readonly notices: Delivery[] = [];
   /** The same things, for the log. Damage and healing are in `story`. */
   readonly lines: string[] = [];
+  /** How many people `story` named. Undefined without a story. */
+  private named?: number;
 
   /** `actorId`: who set this off. Nobody when it was the clock. */
   constructor(
@@ -101,8 +103,10 @@ export class Changes {
   private log(m: Mutation, source: string, target: string, caster: string) {
     if (m.type === 'damage' || m.type === 'heal') return;
     const what = announce(m, { caster, target: '', source }).slice('Tell : '.length);
+    // Everybody a spell is cast on gets the same, so the names are not said again.
+    const who = this.named === undefined && target !== UNNAMED ? target : this.named! > 1 ? 'Each' : '';
     const line = m.type === 'end-effect' ? `${source} ends${target === UNNAMED ? '' : ` for ${target}`}.`
-      : what.startsWith(source) ? what : `${capital(target)}: ${what}`;
+      : what.startsWith(source) ? what : capital(who ? `${who}: ${what}` : what);
     if (!this.lines.includes(line)) this.lines.push(line);
   }
 
@@ -116,6 +120,7 @@ export class Changes {
     const targets = changes.length ? changes.map((m) => m.target) : request.targets;
     const names = [...new Set(targets.map((t) => this.targeted(t)).map(({ id, name }) => (id === casterId ? 'themself' : name)))].filter((name) => name !== UNNAMED);
     const whom = listed(names);
+    this.named = names.length;
     const hurt = changes.find((m) => m.type !== 'apply-effect');
     const each = names.length > 1 ? ' each' : '';
     const result = !success || amount === undefined ? '' : !hurt ? `: rolled ${amount}` : `: ${amount} ${hurt.type === 'damage' ? 'damage' : 'HP healed'}${each}`;
@@ -123,7 +128,12 @@ export class Changes {
       const start = critical ? 'Critical hit! ' : fumble ? 'Critical miss! ' : '';
       return `${start}${me.name} ${success ? 'hits' : 'misses'}${whom && ` ${whom}`} with ${source}${result}.`;
     }
-    if (type === 'focus') return success ? `${me.name} keeps focus on ${source}${result}${result && whom && ` to ${whom}`}.` : `${me.name} loses focus.`;
+    if (type === 'focus') {
+      if (!success) return `${me.name} loses focus.`;
+      const then = !result || !whom ? result : !hurt ? ` and rolls ${amount} for ${whom}`
+        : hurt.type === 'damage' ? ` and hurts ${whom}${result}` : ` and heals ${whom}: ${amount} HP${each}`;
+      return `${me.name} keeps focus on ${source}${then}.`;
+    }
     return success ? `${me.name} casts ${source}${whom && ` on ${whom}`}${result}.` : `${me.name} fails to cast ${source}.`;
   }
 

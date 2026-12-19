@@ -734,7 +734,11 @@ describe('my own numbers', () => {
     await ana.cast('mend', [on(ana)], [15], [4]);
     await last('Ana casts Mend on themself: 4 HP healed.');
     await ana.cast('warding-word', [on(ana), on(ben)]);
-    await last('Ana casts Warding Word on themself and Ben. Ana: +2 AC for 5 rounds. Ben: +2 AC for 5 rounds.');
+    await last('Ana casts Warding Word on themself and Ben. Each: +2 AC for 5 rounds.');
+    await ana.cast('warding-word', [{ other: 'Goblin' }]);
+    await last('Ana casts Warding Word on Goblin. +2 AC for 5 rounds.');
+    await ana.cast('warding-word', [nobody]);
+    await last('Ana casts Warding Word. +2 AC for 5 rounds.');
     await ben.ok('effect:dismiss', { actionId: newId(), effectId: (await ben.until((x) => x.view.me.effects.length === 1), ben.view.me.effects[0]!.id) });
     await last('Warding Word ends for Ben.');
     await ana.cast('hush', [nobody]);
