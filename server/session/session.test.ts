@@ -1,0 +1,443 @@
+import { eq } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Content } from '../../shared/content';
+import { entry } from '../../shared/engine/test-content';
+import { buildApp } from '../app';
+import { activeEffects, participants, sessionLog, sessions } from '../db/schema';
+import { signedIn, storeImported, type Browser } from '../test/api';
+import { newId, Phone } from '../test/phone';
+import { createTestDb, truncateAll } from '../test/test-db';
+
+const db = createTestDb();
+let app: FastifyInstance;
+let clock = 0;
+const phones: Phone[] = [];
+const people = new Map<string, Browser>();
+
+const abilities = { str: 10, dex: 12, con: 14, int: 14, wis: 10, cha: 10 };
+const item = { costCp: 0, slots: { used: 1, perSlot: 1, freeCarry: 0 }, properties: [] };
+const spell = (name: string, over: Partial<NonNullable<Content['spell']>>): Content => entry(name.toLowerCase().replace(' ', '-'), {
+  kind: 'spell', name, text: `${name} text.`,
+  spell: { tier: 1, lists: ['mage'], range: 'close', duration: { type: 'instant' }, target: 'one', outcome: 'none', ...over },
+});
+const armor = [{ key: 'attributes.ac.value', op: 'add' as const, value: 2 }];
+const imported = [
+  entry('mage', { kind: 'class', name: 'Mage', hitDie: 'd8', spellcasting: { ability: 'int', list: 'mage', known: {} } }),
+  spell('Warding Word', { duration: { type: 'rounds', value: 5 }, target: 'many', applies: armor }),
+  spell('Spark', { formula: '1d6', outcome: 'damage' }),
+  spell('Mend', { formula: '1d6', outcome: 'healing' }),
+  spell('Hush', { duration: { type: 'focus' } }),
+  spell('Halo', { duration: { type: 'focus' }, target: 'many', applies: armor }),
+  spell('Glow', { duration: { type: 'minutes', value: 10 }, applies: armor }),
+  entry('torch', { kind: 'gear', name: 'Torch', item: { ...item, light: { minutes: 60, near: 1 } } }),
+].map((c) => JSON.parse(JSON.stringify(c)));
+const spells = imported.filter((c) => c.spell).map((c) => c.id);
+
+beforeEach(async () => {
+  clock = 0;
+  people.clear();
+  await truncateAll(db);
+  await storeImported(db, imported);
+  app = await buildApp({ db, now: () => Date.now() + clock });
+  await app.listen({ host: '127.0.0.1', port: 0 });
+});
+// Closing waits for what the app is still doing, so nothing of one test runs into the next.
+afterEach(async () => {
+  for (const phone of phones.splice(0)) phone.close();
+  await app.close();
+});
+afterAll(() => db.$client.end());
+
+/** A phone with a level 1 mage of 10 HP and AC 11, on an account of its own. */
+async function phone(name: string): Promise<Phone> {
+  const who = people.get(name) ?? await signedIn(app, name);
+  people.set(name, who);
+  const made = await who.post('/api/characters', { name, abilities, alignment: 'neutral', sources: ['mage'] });
+  const at = `/api/characters/${made.body.id}`;
+  await who.patch(at, { extraSpells: spells });
+  const done = await who.post(`${at}/choices`, { path: 'hp/1', picked: ['8'] });
+  expect(done.body.sheet.hpMax.value).toBe(10);
+  return open(new Phone(app, who, made.body.id));
+}
+const open = (p: Phone) => { phones.push(p); return p; };
+const join = async (p: Phone, code: string) => { await p.ok('session:join', { code, characterId: p.characterId }); await p.until((x) => !!x.view); };
+
+/** A started session with one phone for each name. */
+async function table(...names: string[]) {
+  const all: Phone[] = [];
+  for (const name of names) all.push(await phone(name));
+  const { code } = await all[0]!.ok('session:create', {});
+  for (const p of all) await join(p, code);
+  await all[0]!.ok('session:start', {});
+  for (const p of all) await p.until((x) => x.view.session.status === 'active' && x.view.participants.filter((o) => o.connected).length === names.length);
+  return { code, all: all as [Phone, Phone, Phone] };
+}
+async function leaves(gone: Phone, seenBy: Phone) {
+  const { id } = gone;
+  gone.close();
+  await seenBy.until((x) => x.view.participants.some((p) => p.id === id && !p.connected));
+}
+async function returns(p: Phone, code: string) {
+  const again = open(new Phone(app, p.who, p.characterId));
+  await join(again, code);
+  return again;
+}
+const ac = (p: Phone) => p.view.me.sheet.ac.value;
+const hp = (p: Phone) => p.view.me.state.hp;
+const on = (p: Phone) => ({ participantId: p.id });
+const BRAM = { other: 'Bram' };
+
+describe('a session', () => {
+  it('starts everybody at full HP, with no luck and no lost spells', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    expect(code).toMatch(/^[A-Z]{4}$/);
+    expect(ben.view.me.state).toEqual({ hp: 10, status: 'up', lostSpells: [], uses: {}, luck: 0, lights: [] });
+    expect(ana.view.participants.map((p) => [p.name, p.hasPhone, p.connected, p.status])).toEqual([['Ana', true, true, 'up'], ['Ben', true, true, 'up']]);
+    expect(await ana.refused('session:join', { code: 'ZZZZ', characterId: ana.characterId })).toBe('NOT_FOUND');
+  });
+
+  it('gives everybody a name of their own', async () => {
+    const { code, all: [ana] } = await table('Ana');
+    const other = await phone('Other');
+    await other.who!.patch(`/api/characters/${other.characterId}`, { name: 'ana' });
+    await join(other, code);
+    expect(other.view.participants.map((p) => p.name)).toEqual(['Ana', 'ana (2)']);
+    expect(await ana.refused('session:add-person', { name: ' ANA' })).toBe('NAME_TAKEN');
+    await ana.ok('session:add-person', { name: 'Bram' });
+    await ana.until((x) => x.view.participants.some((p) => p.name === 'Bram' && !p.hasPhone));
+    expect(await ana.refused('action:start', { actionId: newId(), request: { type: 'spell', subject: 'spark', targets: [{ other: 'ana' }] } })).toBe('NAME_TAKEN');
+  });
+
+  it('gives the same place back after a reload, with the step that was open', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    const open = await ana.upToLast({ type: 'spell', subject: 'spark', targets: [on(ben)] }, [15], [4]);
+    await leaves(ana, ben);
+    const back = await returns(ana, code);
+    expect(back.id).toBe(ana.id);
+    expect(back.view.me.pending).toMatchObject({ actionId: open.actionId, step: { id: open.stepId } });
+    await back.ok('action:advance', open);
+    await ben.until((x) => hp(x) === 6);
+  });
+
+  it('ends for everybody and frees the characters', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    await ana.ok('session:end', {});
+    await ben.until((x) => x.view.session.status === 'ended');
+    expect((await db.select().from(participants)).map((p) => p.live)).toEqual([false, false]);
+    expect(await ben.refused('turn:end', { actionId: newId() })).toBe('SESSION_ENDED');
+    expect((await ben.who!.del(`/api/characters/${ben.characterId}`)).status).toBe(204);
+    expect(await ana.refused('session:join', { code, characterId: ana.characterId })).not.toBe('ok');
+    const next = await ana.ok('session:create', {});
+    await join(ana, next.code);
+  });
+});
+
+describe('an effect on somebody else', () => {
+  it('lands on their phone', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    await ana.cast('warding-word', [on(ben)]);
+    await ben.until((x) => ac(x) === 13);
+    expect(ben.said('received')).toEqual([expect.stringMatching(/^Ana used Warding Word.*\+2 AC for 5 rounds/)]);
+    expect(ben.view.me.effects).toMatchObject([{ sourceId: 'warding-word', targetName: 'Ben', casterName: 'Ana', roundsLeft: 5, focus: false }]);
+    expect(ana.said('applied')).toEqual([expect.stringMatching(/^Applied to Ben/)]);
+    expect(ana.said('say')).toEqual([]);
+    await ana.until((x) => x.view.me.casting.length === 1);
+    expect(ac(ana)).toBe(11);
+  });
+
+  it('is kept for a phone that is away, and read aloud too', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    await leaves(ben, ana);
+    await ana.cast('warding-word', [on(ben)]);
+    expect(ana.said('say')).toEqual(['Tell Ben: +2 AC for 5 rounds.']);
+    expect(ac(await returns(ben, code))).toBe(13);
+  });
+
+  it('is read aloud for a person at the table, and again when it ends', async () => {
+    const { all: [ana] } = await table('Ana');
+    const { participantId } = await ana.ok('session:add-person', { name: 'Bram' });
+    await ana.cast('warding-word', [{ participantId }]);
+    expect(ana.said('say')).toEqual(['Tell Bram: +2 AC for 5 rounds.']);
+    for (let turn = 1; turn <= 4; turn++) await ana.endTurn();
+    expect(ana.said('say')).toHaveLength(1);
+    await ana.endTurn();
+    expect(ana.said('say').slice(1)).toEqual(['Tell Bram: Warding Word has ended.']);
+    await ana.until((x) => x.view.me.casting.length === 0);
+  });
+
+  it('counts the rounds of its caster only', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    await ana.cast('warding-word', [on(ben)]);
+    await ben.endTurn();
+    await ben.until((x) => x.view.log.length > 0 && x.view.me.effects[0]?.roundsLeft === 5);
+    await ana.endTurn();
+    await ben.until((x) => x.view.me.effects[0]?.roundsLeft === 4);
+  });
+
+  it('reaches a phone, a person at the table and an enemy in one cast', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const { participantId } = await ana.ok('session:add-person', { name: 'Bram' });
+    await ana.cast('warding-word', [on(ben), { participantId }, { other: 'the goblin' }]);
+    expect(ana.said('applied')).toHaveLength(1);
+    expect(ana.said('say')).toEqual(['Tell Bram: +2 AC for 5 rounds.', 'Tell the goblin: +2 AC for 5 rounds.']);
+    const rows = await db.select().from(activeEffects);
+    expect(rows.map((r) => [r.targetName, r.targetId]).sort()).toEqual([['Ben', ben.id], ['Bram', participantId], ['the goblin', null]]);
+  });
+
+  it('starts again when cast again, and never adds up', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    for (const target of [on(ben), BRAM]) {
+      await ana.cast('warding-word', [target]);
+      await ana.endTurn();
+      await ana.cast('warding-word', [target]);
+    }
+    await ben.until((x) => x.view.me.effects[0]?.roundsLeft === 4);
+    await ana.cast('warding-word', [on(ben)]);
+    await ben.until((x) => x.view.me.effects[0]?.roundsLeft === 5);
+    expect(ac(ben)).toBe(13);
+    expect(await db.select().from(activeEffects)).toHaveLength(2);
+  });
+
+  it('can be ended by the one who has it or the one who cast it, and nobody else', async () => {
+    const { all: [ana, ben, cleo] } = await table('Ana', 'Ben', 'Cleo');
+    await ana.cast('warding-word', [on(ben)]);
+    await ben.until((x) => ac(x) === 13);
+    const effectId = ben.view.me.effects[0]!.id;
+    expect(await cleo.refused('effect:dismiss', { actionId: newId(), effectId })).toBe('FORBIDDEN');
+    await ben.ok('effect:dismiss', { actionId: newId(), effectId });
+    await ben.until((x) => ac(x) === 11);
+  });
+
+  it('ends by the clock when it lasts minutes', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    await ana.cast('glow', [on(ben)]);
+    await ana.endTurn();
+    await ben.until((x) => ac(x) === 13);
+    clock = 10 * 60_000 + 1;
+    await ana.endTurn();
+    await ben.until((x) => ac(x) === 11 && x.said('received').some((t) => t.includes('Glow has ended')));
+  });
+});
+
+describe('focus', () => {
+  it.each([['somebody at the table', { other: 'Bram' }], ['an enemy', { other: 'the goblin' }]])(
+    'is asked for at the next turn, even when the app adds nothing up: on %s', async (_, target) => {
+      const { all: [ana] } = await table('Ana');
+      await ana.cast('hush', [target]);
+      await ana.until((x) => x.view.me.casting.length === 1);
+      expect(ana.view.me.casting[0]).toMatchObject({ sourceId: 'hush', effects: [], focus: true });
+      expect(ana.view.me.pending).toBeUndefined();
+      await ana.endTurn();
+      await ana.until((x) => x.view.me.pending?.step.type === 'roll');
+      const { actionId, step } = ana.view.me.pending!;
+      expect(step).toMatchObject({ id: 'check', title: 'Keep focus on Hush', dc: 11 });
+      expect(await ana.refused('turn:end', { actionId: newId() })).toBe('FOCUS_DUE');
+      await ana.ok('action:advance', { actionId, stepId: 'check', input: { dice: [15] } });
+      await ana.until((x) => !x.view.me.pending);
+      expect(ana.view.me.casting).toHaveLength(1);
+      await ana.endTurn();
+      await ana.until((x) => !!x.view.me.pending && x.view.me.pending.actionId !== actionId);
+    });
+
+  it('ends the effect on every target when it fails', async () => {
+    const { all: [ana, ben, cleo] } = await table('Ana', 'Ben', 'Cleo');
+    await ana.cast('halo', [on(ben), on(cleo), BRAM]);
+    await Promise.all([ben.until((x) => ac(x) === 13), cleo.until((x) => ac(x) === 13)]);
+    await ana.endTurn();
+    await ana.until((x) => !!x.view.me.pending);
+    await ana.ok('action:advance', { actionId: ana.view.me.pending!.actionId, stepId: 'check', input: { dice: [2] } });
+    await Promise.all([ben.until((x) => ac(x) === 11), cleo.until((x) => ac(x) === 11)]);
+    expect(ben.said('received').at(-1)).toContain('Halo has ended');
+    expect(ana.said('say').at(-1)).toBe('Tell Bram: Halo has ended.');
+    expect(await db.select().from(activeEffects)).toEqual([]);
+  });
+
+  it('ends when the caster goes down, and only what needed focus', async () => {
+    const { all: [ana, ben, cleo] } = await table('Ana', 'Ben', 'Cleo');
+    await ana.cast('halo', [on(ben)]);
+    await ana.cast('warding-word', [on(cleo)]);
+    await ben.until((x) => ac(x) === 13);
+    await ana.ok('self:adjust', { actionId: newId(), hp: -4 });
+    for (const roll of [3, 4]) await ben.cast('spark', [on(ana)], [15], [roll]);
+    await ana.until((x) => x.view.me.state.status === 'down');
+    await ben.until((x) => ac(x) === 11);
+    expect((await db.select().from(activeEffects)).map((e) => e.sourceContentId)).toEqual(['warding-word']);
+  });
+
+  it('cannot be checked for a spell that is not running', async () => {
+    const { all: [ana] } = await table('Ana');
+    expect(await ana.refused('action:start', { actionId: newId(), request: { type: 'focus', subject: 'hush', targets: [] } })).toBe('NOT_FOCUSING');
+  });
+});
+
+describe('the same thing twice, or two things at once', () => {
+  it('applies an answer sent twice only once, and answers the same', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const last = await ana.upToLast({ type: 'spell', subject: 'spark', targets: [on(ben)] }, [15], [3]);
+    const [first, second] = await Promise.all([ana.ok('action:advance', last), ana.ok('action:advance', last)]);
+    expect(second).toEqual(first);
+    expect(await ana.ok('action:advance', last)).toEqual(first);
+    await ben.until((x) => hp(x) === 7);
+    expect(ben.said('received')).toHaveLength(1);
+    expect((await db.select().from(sessionLog)).filter((l) => l.actionId === last.actionId)).toHaveLength(3); // start and 2 answers
+  });
+
+  it('does a one-step event once', async () => {
+    const { all: [ana] } = await table('Ana');
+    const luck = { actionId: newId(), luck: 1, hp: -2 };
+    await Promise.all([ana.ok('self:adjust', luck), ana.ok('self:adjust', luck)]);
+    await ana.until((x) => x.view.me.state.luck === 1);
+    expect(hp(ana)).toBe(8);
+  });
+
+  it('refuses an answer to a step that is no longer open', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const last = await ana.upToLast({ type: 'spell', subject: 'spark', targets: [on(ben)] }, [15], [3]);
+    expect(await ana.refused('action:advance', { ...last, stepId: 'length' })).toBe('STALE_STEP');
+    expect(await ana.refused('action:advance', { ...last, input: { dice: [7] } })).toBe('INVALID_INPUT');
+    await ana.ok('action:advance', last);
+  });
+
+  it('counts damage from two players at the same moment', async () => {
+    const { all: [ana, ben, cleo] } = await table('Ana', 'Ben', 'Cleo');
+    const [three, four] = await Promise.all([[ana, 3], [cleo, 4]].map(([who, roll]) =>
+      (who as Phone).upToLast({ type: 'spell', subject: 'spark', targets: [on(ben)] }, [15], [roll as number])));
+    await Promise.all([ana.ok('action:advance', three!), cleo.ok('action:advance', four!)]);
+    await ben.until((x) => hp(x) === 3);
+  });
+
+  it('does not lock up when two players act on each other at the same moment', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const [one, two] = await Promise.all([[ana, ben], [ben, ana]].map(([from, to]) =>
+      from!.upToLast({ type: 'spell', subject: 'spark', targets: [on(to!)] }, [15], [2])));
+    await Promise.all([ana.ok('action:advance', one!), ben.ok('action:advance', two!)]);
+    await Promise.all([ana.until((x) => hp(x) === 8), ben.until((x) => hp(x) === 8)]);
+  });
+
+  it('counts coins, XP and items changed from the character page in the middle of an action', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const at = `/api/characters/${ben.characterId}`;
+    for (let round = 0; round < 5; round++) {
+      await ben.ok('self:adjust', { actionId: newId(), hp: 10 });
+      const last = await ana.upToLast({ type: 'spell', subject: 'spark', targets: [on(ben)] }, [15], [4]);
+      const answers = await Promise.all([
+        ana.ok('action:advance', last),
+        ben.who!.post(`${at}/coins`, { gp: 5 }),
+        ben.ok('self:adjust', { actionId: newId(), hp: -1, gp: 2, xp: 1 }),
+        ben.who!.post(`${at}/xp`, { delta: 1 }),
+        ben.who!.post(`${at}/items`, { contentId: 'torch' }),
+      ]);
+      expect(answers.map((a) => ('status' in a ? a.status : 200))).toEqual([200, 200, 200, 200, 201]);
+      await ben.until((x) => hp(x) === 5);
+    }
+    const { character } = (await ben.who!.get(at)).body;
+    expect(character).toMatchObject({ gp: 35, xp: 10 });
+    expect(character.inventory).toHaveLength(5);
+  });
+});
+
+describe('my own numbers', () => {
+  it('keeps HP between 0 and the maximum, and 0 is down', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    await ana.cast('mend', [on(ben)], [15], [6]);
+    await ben.ok('self:adjust', { actionId: newId(), hp: 5 });
+    await ben.until((x) => x.view.log.length >= 2);
+    expect(hp(ben)).toBe(10);
+    await ben.ok('self:adjust', { actionId: newId(), hp: -7 });
+    await ana.cast('spark', [on(ben)], [15], [6]);
+    await ben.until((x) => x.view.me.state.status === 'down');
+    expect(hp(ben)).toBe(0);
+    expect(await ben.refused('action:start', { actionId: newId(), request: { type: 'check', subject: 'str', targets: [] } })).toBe('DOWN');
+    await ben.ok('self:status', { actionId: newId(), status: 'up', hp: 4 });
+    await ben.until((x) => x.view.me.state.status === 'up' && hp(x) === 4);
+    await ben.ok('self:status', { actionId: newId(), status: 'died' });
+    expect(await ben.refused('action:start', { actionId: newId(), request: { type: 'check', subject: 'str', targets: [] } })).toBe('DIED');
+  });
+
+  it('cannot spend what is not there', async () => {
+    const { all: [ana] } = await table('Ana');
+    expect(await ana.refused('self:adjust', { actionId: newId(), luck: -1 })).toBe('NOT_ENOUGH');
+    expect(await ana.refused('self:adjust', { actionId: newId(), hp: -1, gp: -1 })).toBe('NOT_ENOUGH');
+    expect(hp(ana)).toBe(10);
+  });
+
+  it('loses a spell that fails', async () => {
+    const { all: [ana] } = await table('Ana');
+    await ana.cast('spark', [BRAM], [3]);
+    await ana.until((x) => x.view.me.state.lostSpells.includes('spark'));
+    expect(await ana.refused('action:start', { actionId: newId(), request: { type: 'spell', subject: 'spark', targets: [BRAM] } })).toBe('NOT_USABLE');
+  });
+
+  it('lights a torch for 60 minutes, and puts it out', async () => {
+    const ana = await phone('Ana');
+    const added = await ana.who!.post(`/api/characters/${ana.characterId}/items`, { contentId: 'torch', quantity: 2 });
+    const itemId = added.body.character.inventory[0].id;
+    await join(ana, (await ana.ok('session:create', {})).code);
+    await ana.ok('session:start', {});
+    const before = Date.now();
+    await ana.ok('light:toggle', { actionId: newId(), itemId });
+    await ana.until((x) => x.view.me.state.lights.length === 1);
+    const [light] = ana.view.me.state.lights;
+    expect(light).toMatchObject({ itemId, label: 'Torch' });
+    const left = Date.parse(light!.endsAt) - before;
+    expect(left).toBeGreaterThanOrEqual(60 * 60_000);
+    expect(left).toBeLessThan(60 * 60_000 + 5000);
+    expect(ana.view.me.character.inventory).toMatchObject([{ quantity: 1 }]);
+    await ana.ok('light:toggle', { actionId: newId(), itemId });
+    await ana.until((x) => x.view.me.state.lights.length === 0);
+    // The last one can still be put out once it has left the bag.
+    await ana.ok('light:toggle', { actionId: newId(), itemId });
+    await ana.until((x) => x.view.me.character.inventory.length === 0);
+    await ana.ok('light:toggle', { actionId: newId(), itemId });
+    await ana.until((x) => x.view.me.state.lights.length === 0);
+  });
+});
+
+describe('who may do what', () => {
+  it('needs a sign-in', async () => {
+    const stranger = open(new Phone(app, undefined, ''));
+    const error = await new Promise<Error>((resolve) => stranger.socket.on('connect_error', resolve));
+    expect(error.message).toBe('NOT_SIGNED_IN');
+  });
+
+  it('never lets a socket act for somebody else or in another session', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    const { all: [zoe] } = await table('Zoe');
+    expect(await zoe.refused('session:join', { code, characterId: ben.characterId })).toBe('FORBIDDEN');
+    expect(await zoe.refused('action:start', { actionId: newId(), request: { type: 'spell', subject: 'spark', targets: [on(ben)] } })).toBe('FORBIDDEN');
+    const last = await ana.upToLast({ type: 'spell', subject: 'spark', targets: [on(ben)] }, [15], [3]);
+    expect(await ben.refused('action:advance', last)).toBe('FORBIDDEN');
+    expect(await zoe.refused('action:advance', last)).toBe('FORBIDDEN');
+    await ana.cast('warding-word', [on(ana)]);
+    await ana.until((x) => x.view.me.effects.length === 1);
+    expect(await zoe.refused('effect:dismiss', { actionId: newId(), effectId: ana.view.me.effects[0]!.id })).toBe('FORBIDDEN');
+    // A phone that joined nothing can do and see nothing.
+    const lurker = await phone('Lurker');
+    expect(await lurker.refused('turn:end', { actionId: newId() })).toBe('FORBIDDEN');
+    expect(lurker.views).toEqual([]);
+  });
+
+  it('refuses the action ID of somebody else, and never shows their answer', async () => {
+    const { all: [ana, ben] } = await table('Ana', 'Ben');
+    const actionId = newId();
+    await ana.ok('self:adjust', { actionId, hp: -1 });
+    expect(await ben.refused('self:adjust', { actionId, hp: -1 })).toBe('FORBIDDEN');
+  });
+
+  it('refuses what it does not understand, and stays up', async () => {
+    const { all: [ana] } = await table('Ana');
+    expect(await ana.refused('self:adjust', { actionId: newId(), hp: 1.5 })).toBe('BAD_REQUEST');
+    expect(await ana.refused('turn:end', null as never)).toBe('BAD_REQUEST');
+    ana.socket.emit('turn:end', 'junk' as never, undefined as never);
+    ana.socket.emit('turn:end', ...([] as never as [never, never]));
+    await ana.endTurn();
+  });
+
+  it('keeps a character in one session at a time', async () => {
+    const { all: [ana] } = await table('Ana');
+    const { code } = await ana.ok('session:create', {});
+    expect(await ana.refused('session:join', { code, characterId: ana.characterId })).toBe('ALREADY_PLAYING');
+    expect((await db.select().from(sessions).where(eq(sessions.code, code)))[0]?.status).toBe('lobby');
+  });
+});

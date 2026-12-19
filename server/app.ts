@@ -6,6 +6,7 @@ import { handleErrors } from './errors';
 import { authRoutes } from './routes/auth';
 import { characterRoutes } from './routes/characters';
 import { contentRoutes } from './routes/content';
+import { attachSockets } from './session/socket';
 
 /** `now` is there for the tests. */
 export type Deps = { db: Db; now?: () => number };
@@ -36,5 +37,6 @@ export async function buildApp({ db, now = Date.now }: Deps): Promise<FastifyIns
     characterRoutes(signedIn, db);
   });
 
+  attachSockets(app, db, now);
   return app;
 }

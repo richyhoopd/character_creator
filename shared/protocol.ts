@@ -1,7 +1,8 @@
 // What the browser and the server say to each other. Requests are Zod schemas, so the server checks them with the same
 // definition the browser uses to build them. Nothing here may depend on Node, the server or the browser.
 import { z } from 'zod';
-import type { Content, ContentError } from './content';
+import type { Content, ContentError, Effect } from './content';
+import type { SessionState, Step } from './engine/actions/types';
 import type { CharacterData, PendingChoice } from './engine/build';
 import type { Sheet } from './engine/derive';
 
@@ -97,3 +98,82 @@ export type ItemPatch = z.input<typeof itemPatch>;
 export type CharacterView = { id: string; character: CharacterData; sheet: Sheet; pending: PendingChoice[] };
 /** `sources` has names, not IDs. */
 export type CharacterSummary = { id: string; name: string; level: number; xp: number; alignment: string; sources: string[] };
+
+// ---- Sessions: messages over the socket ----
+
+const uuid = z.uuid();
+/** Made by the player's app, once for each thing the player does. Sending the same one again changes nothing twice. */
+const actionId = z.string().regex(/^[\w-]{8,64}$/, 'Not an action ID');
+const personName = name(60);
+const target = z.union([z.strictObject({ participantId: uuid }), z.strictObject({ other: personName })]);
+
+export const actionRequest = z.strictObject({
+  type: z.enum(['attack', 'spell', 'focus', 'ability', 'check', 'use-item', 'learn-scroll']),
+  subject: z.string().min(1).max(400),
+  targets: z.array(target).max(30),
+  options: z.strictObject({
+    advantage: z.union([z.literal(-1), z.literal(0), z.literal(1)]).optional(),
+    enabled: z.array(z.string().max(1000)).max(50).optional(),
+    hands: z.union([z.literal(1), z.literal(2)]).optional(),
+  }).optional(),
+});
+const actionInput = z.union([
+  z.strictObject({ dice: z.array(z.int()).max(200) }),
+  z.strictObject({ option: z.string().max(200) }),
+  z.strictObject({ useLuck: z.literal(true) }),
+]);
+
+const nothing = z.strictObject({});
+/** What the browser may send. Each one is answered with an `Ack`. */
+export const sessionMessages = {
+  'session:create': nothing,
+  /** Also how a player comes back: the same character gets the same place. */
+  'session:join': z.strictObject({ code: z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, 'The code has 4 letters'), characterId: uuid }),
+  'session:add-person': z.strictObject({ name: personName }),
+  'session:start': nothing,
+  'session:end': nothing,
+  'action:start': z.strictObject({ actionId, request: actionRequest }),
+  'action:advance': z.strictObject({ actionId, stepId: z.string().min(1).max(60), input: actionInput }),
+  'turn:end': z.strictObject({ actionId }),
+  'effect:dismiss': z.strictObject({ actionId, effectId: uuid }),
+  /** Every number is a change, not the new value. */
+  'self:adjust': z.strictObject({
+    actionId, hp: delta.optional(), luck: delta.optional(), xp: delta.optional(), gp: delta.optional(), sp: delta.optional(), cp: delta.optional(),
+  }),
+  /** `hp` is what an `up` player gets back with; 1 if absent. */
+  'self:status': z.strictObject({ actionId, status: z.enum(['up', 'down', 'died']), hp: z.int().min(1).max(1_000_000).optional() }),
+  /** Lights it, or puts it out. */
+  'light:toggle': z.strictObject({ actionId, itemId: uuid }),
+};
+export type SessionMessage = keyof typeof sessionMessages;
+export type SessionInput<M extends SessionMessage> = z.input<(typeof sessionMessages)[M]>;
+
+export type SessionAnswers = {
+  [M in SessionMessage]:
+    M extends 'session:create' ? { sessionId: string; code: string }
+    : M extends 'session:join' ? { sessionId: string; participantId: string }
+    : M extends 'session:add-person' ? { participantId: string }
+    : M extends 'action:start' | 'action:advance' ? { step: Step }
+    : object;
+};
+export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: { code: string; message: string } };
+
+export type ActiveEffect = {
+  id: string; sourceId: string; targetName: string; casterName: string; effects: Effect[]; roundsLeft?: number; expiresAt?: string; focus: boolean;
+};
+/** `effects`: the ones on me. `casting`: the ones I made, on anybody. The sheet already counts `effects`. */
+export type SessionView = {
+  session: { id: string; code: string; status: string };
+  participants: { id: string; name: string; hasPhone: boolean; connected: boolean; status?: string }[];
+  me: {
+    participantId: string; character: CharacterData; sheet: Sheet; state: SessionState; effects: ActiveEffect[]; casting: ActiveEffect[];
+    pending?: { actionId: string; step: Step };
+  };
+  log: { at: string; text: string }[];
+};
+/** received: somebody did this to you. applied: it is on the other phone. say: read this aloud. */
+export type Notice = { kind: 'received' | 'applied' | 'say'; text: string };
+
+/** The types of a `socket.io-client` socket for this server. */
+export type ClientEvents = { [M in SessionMessage]: (input: SessionInput<M>, ack: (answer: Ack<SessionAnswers[M]>) => void) => void };
+export type ServerEvents = { 'session:view': (view: SessionView) => void; notice: (notice: Notice) => void };

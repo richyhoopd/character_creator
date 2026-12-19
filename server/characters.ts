@@ -1,5 +1,7 @@
 // Loading, changing and storing characters. Every change but XP and coins is a function from one CharacterData to the
 // next, run while the character's row is locked.
+// LOCK ORDER, for every transaction in the app that locks more than one row: the session, then characters by ID, then
+// participants by ID. Two transactions that keep to it cannot wait for each other for ever.
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { resolveCharacter, type CharacterData, type Lookup, type OwnedItem } from '../shared/engine/build';
 import { deriveSheet } from '../shared/engine/derive';
@@ -64,15 +66,19 @@ async function saveInventory(tx: Queryable, characterId: string, before: OwnedIt
   }
 }
 
+/** `tx` must have the character's row locked, with `before` read after that. */
+export async function storeCharacter(tx: Queryable, id: string, before: CharacterData, after: CharacterData) {
+  await tx.update(characters).set(toRow(after)).where(eq(characters.id, id));
+  await saveInventory(tx, id, before.inventory, after.inventory);
+}
+
 /** Runs `change` on the character and stores the result. What `change` throws leaves everything as it was. */
 export async function changeCharacter(
   db: Db, accountId: string, id: string, change: (c: CharacterData, lookup: ContentLookup) => CharacterData,
 ): Promise<CharacterView> {
   return db.transaction(async (tx) => {
     const before = await loadCharacter(tx, accountId, id, true);
-    const after = change(before, await contentLookup(tx, [before]));
-    await tx.update(characters).set(toRow(after)).where(eq(characters.id, id));
-    await saveInventory(tx, id, before.inventory, after.inventory);
+    await storeCharacter(tx, id, before, change(before, await contentLookup(tx, [before])));
     return viewCharacter(tx, accountId, id);
   });
 }

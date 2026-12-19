@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import type { ErrorBody } from '../shared/protocol';
+import { InvalidInput, NoAmmunition, NotUsable } from '../shared/engine/actions/types';
 import { CannotHold } from '../shared/engine/derive';
 import { ClassRequired, InvalidChoice, NotEnoughXp } from '../shared/engine/level';
 
@@ -36,20 +37,27 @@ export function toApiError(error: unknown): ApiError | undefined {
   if (error instanceof NotEnoughXp) return new ApiError(409, 'NOT_ENOUGH_XP', error.message);
   if (error instanceof CannotHold) return new ApiError(409, 'CANNOT_HOLD', error.message);
   if (error instanceof InvalidChoice) return new ApiError(422, 'INVALID_CHOICE', error.message);
+  if (error instanceof InvalidInput) return new ApiError(422, 'INVALID_INPUT', error.message);
+  if (error instanceof NoAmmunition) return new ApiError(409, 'NO_AMMUNITION', error.message);
+  if (error instanceof NotUsable) return new ApiError(409, 'NOT_USABLE', error.message);
   if (isBadValue(error)) return new ApiError(400, 'BAD_REQUEST', 'A value is too large or has characters that cannot be stored');
   const status = (error as { statusCode?: unknown } | undefined)?.statusCode;
   if (typeof status === 'number' && status >= 400 && status < 500) return new ApiError(status, 'BAD_REQUEST', (error as Error).message);
   return undefined;
 }
 
+/** What to answer. A bug is written to the server's output and the player is told nothing about it. */
+export function refusalFor(error: unknown): ApiError {
+  const known = toApiError(error);
+  if (known) return known;
+  // The cause only: Drizzle's own message has the query's values, which can be hashes.
+  console.error((error as Error | undefined)?.cause ?? error);
+  return new ApiError(500, 'INTERNAL', 'Something went wrong on the server');
+}
+
 export function handleErrors(app: FastifyInstance) {
   app.setErrorHandler((error, _req, reply) => {
-    let known = toApiError(error);
-    if (!known) {
-      // The cause only: Drizzle's own message has the query's values, which can be hashes.
-      console.error((error as Error).cause ?? error);
-      known = new ApiError(500, 'INTERNAL', 'Something went wrong on the server');
-    }
+    const known = refusalFor(error);
     if (known.retryAfter !== undefined) reply.header('retry-after', known.retryAfter);
     return reply.code(known.status).send({ error: { code: known.code, message: known.message }, ...known.details } satisfies ErrorBody);
   });
