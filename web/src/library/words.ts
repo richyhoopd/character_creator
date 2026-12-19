@@ -43,9 +43,9 @@ export const kindPlural = (kind: string) => KIND[kind]?.[1] ?? plain(kind);
 export const sourceName = (source: string) =>
   (source === 'custom' ? 'Made at this table' : source.split('-').map(capital).join(' '));
 
-/** The claws and bites a hero gets in another shape are stored as weapons. They weigh nothing and have no price: nobody can pick one up. */
+/** The claws and bites a hero gets in another shape are stored as weapons. They have no price: nobody can pick one up. */
 export const isGear = ({ item, source }: Content) =>
-  !!item && !(source !== 'custom' && item.weapon && !item.magic && item.costCp === 0 && item.slots.used === 0);
+  !!item && !(source !== 'custom' && item.weapon && !item.magic && item.costCp === 0);
 
 /** The short line under a name in any list. A list of one kind already says the kind in its title. */
 export function shortNote(c: Content, sameKind = false): string {

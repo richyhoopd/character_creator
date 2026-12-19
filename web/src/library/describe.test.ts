@@ -34,10 +34,11 @@ describe('describe', () => {
   const weapon = (over: object) => entry('x:1', 'Blade', { kind: 'weapon', item: { costCp: 1000, slots: { used: 2, perSlot: 1, freeCarry: 0 }, properties: [], weapon: { melee: true, ranged: false, range: 'close', ...over } } as Content['item'] });
   const none = lookupOver([]);
 
-  it('takes a weapon without weight or price for a claw, unless it is magic or a player made it', () => {
+  it('takes a weapon without a price for a claw, unless it is magic or a player made it', () => {
     const claw = weapon({});
     claw.item = { ...claw.item!, costCp: 0, slots: { used: 0, perSlot: 1, freeCarry: 0 } };
     expect(isGear(claw)).toBe(false);
+    expect(isGear({ ...claw, item: { ...claw.item, slots: { used: 1, perSlot: 1, freeCarry: 0 } } })).toBe(false);
     expect(isGear({ ...claw, source: 'custom' })).toBe(true);
     expect(isGear({ ...claw, item: { ...claw.item, magic: true } })).toBe(true);
     expect(isGear(weapon({}))).toBe(true);

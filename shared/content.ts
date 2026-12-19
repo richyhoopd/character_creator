@@ -86,6 +86,8 @@ export type Content = {
   id: string; kind: string; name: string; source: string; text: string; tags: string[];
   /** 'icons/<name>' or 'art/<name>'. Only for screens: no rule reads it. */
   picture?: string;
+  /** The entry a player copied this from. Only for screens. */
+  copyOf?: string;
   effects?: Effect[]; grants?: Grant[]; proficiency?: Proficiency; hitDie?: string; spellcasting?: Spellcasting;
   languages?: Languages; titles?: Title[];
   /** ID of the table with names for these people. */
@@ -153,6 +155,7 @@ function schemaOf(loose: boolean): z.ZodType<Content> {
   const contentShape = {
     id: named(), kind: named(), name: named(), source: named(), text: z.string().max(longest), tags: list(str()),
     picture: z.string().max(100).regex(/^(icons|art)\/[a-z0-9-]+$/).optional(),
+    copyOf: named().optional(),
     effects: list(effectSchema).optional(),
     grants: list(grantSchema).optional(),
     proficiency: z.strictObject({

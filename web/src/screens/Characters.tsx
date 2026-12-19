@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { rollAbilities } from '../../../shared/engine/level';
 import type { CharacterSummary } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
+import { justArrived } from '../arrival';
 import { go, to } from '../route';
 import { Button } from '../ui/Button';
 import { fair } from '../ui/DiceInput';
@@ -45,6 +46,9 @@ function HeroRow({ hero }: { hero: CharacterSummary }) {
   );
 }
 
+/** A second tap on “Sign in” comes within this time, in ms. It must not make a hero. */
+const LATE = 700;
+
 /** Home: the heroes of this account, and the two ways to get one. */
 export function Characters() {
   const [heroes, setHeroes] = useState<CharacterSummary[] | null>(null);
@@ -53,17 +57,22 @@ export function Characters() {
   const [making, setMaking] = useState<Way | null>(null);
   const [account, setAccount] = useState(false);
   const busy = useRef(false);
+  const deafUntil = useRef(0);
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
 
   const load = useCallback(() => {
     setLost(null);
-    api.characters.all().then((all) => { forgetCreation(all.map((h) => h.id)); setHeroes(all); }, (e: unknown) => setLost(messageOf(e)));
+    api.characters.all().then((all) => {
+      forgetCreation(all.map((h) => h.id));
+      if (justArrived()) deafUntil.current = Date.now() + LATE;
+      setHeroes(all);
+    }, (e: unknown) => setLost(messageOf(e)));
   }, []);
   useEffect(load, [load]);
 
   const start = (way: Way) => {
-    if (busy.current) return; // a second tap on the same button
+    if (busy.current || Date.now() < deafUntil.current) return; // a second tap on the same button, or on the one of the screen before
     busy.current = true;
     setMaking(way);
     setProblem(null);

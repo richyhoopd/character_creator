@@ -456,13 +456,22 @@ export function describe(c: Content, lookup: Lookup, owned = false): string {
 
 const GIST = 140;
 
+/** Where the sentence that starts at `from` ends, after at least `least` letters. The point of "vs." ends nothing. */
+function sentenceEnd(text: string, from: number, least: number): number {
+  for (const { index } of text.slice(from + least).matchAll(/[.!?](?=\s|$)/g)) {
+    const end = from + least + index + 1;
+    if (!/(^|[\s(])(vs|e\.g|i\.e)\.$/i.test(text.slice(from, end))) return end;
+  }
+  return text.length;
+}
+
 /** What it does in one short line, to choose between entries: how its own text starts, or else what its numbers say. */
 export function gist(c: Content, lookup: Lookup): string {
   if (c.text && !c.text.includes(SEE_BOOK)) {
     const text = c.text.trim().replace(/\s+/g, ' ');
-    const first = /^.{20,}?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+    const first = text.slice(0, sentenceEnd(text, 0, 20));
     // A short first sentence often only says when. The next one says what.
-    const two = first.length < 70 ? /^[.!?]?\s.+?[.!?](?=\s|$)/.exec(text.slice(first.length))?.[0] ?? '' : '';
+    const two = first.length < 70 ? text.slice(first.length, sentenceEnd(text, first.length, 2)) : '';
     const said = first.length + two.length <= GIST ? first + two : first;
     return said.length > GIST ? `${said.slice(0, GIST).replace(/[\s,;:]+\S*$/, '')}…` : said;
   }

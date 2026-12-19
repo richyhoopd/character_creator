@@ -94,7 +94,11 @@ export const randomHero = z.strictObject({
     extraSpells: contentIds(200),
     /** The hit dice rolled for level 1. What they give is counted with the hero that comes out. */
     hpDice: z.array(z.int()).max(100),
+    /** Or what they gave, to bring back a hero as it was. */
+    hpGain: z.int(),
   }).partial().optional(),
+  /** In the place of the gear and the gold that would be drawn. */
+  gear: firstGear.optional(),
 });
 export type RandomHero = z.input<typeof randomHero>;
 

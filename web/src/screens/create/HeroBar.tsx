@@ -29,10 +29,10 @@ export function HeroBar({ hero: { character: c, sheet, pending }, onPart }: { he
       </div>
       <div className="hero-numbers">
         <button type="button" className="number" aria-label={rolled ? `Hit points ${sheet.hpMax.value}` : 'Hit points, not rolled yet'} onClick={() => onPart('hp')}>
-          <span className="number-value">{rolled ? sheet.hpMax.value : '–'}</span><span className="number-label">HP</span>
+          <span className="number-value">{rolled ? sheet.hpMax.value : '–'}</span><span className="number-label">Hit points</span>
         </button>
         <button type="button" className="number" aria-label={`Armor class ${sheet.ac.value}`} onClick={() => onPart('ac')}>
-          <span className="number-value">{sheet.ac.value}</span><span className="number-label">AC</span>
+          <span className="number-value">{sheet.ac.value}</span><span className="number-label">Armor</span>
         </button>
       </div>
       <div className="hero-abilities">

@@ -24,7 +24,7 @@ export type StepProps = {
   act: (work: Work, stay?: boolean, says?: () => string | null) => void;
   next: () => void;
   /** The screen around the step, with the buttons at its bottom. */
-  frame: (foot: ReactNode, children: ReactNode) => ReactNode;
+  frame: (foot: ReactNode, children: ReactNode, name?: string) => ReactNode;
 };
 
 const partStep = (part: BarPart, hasClass: boolean): Step =>
@@ -73,7 +73,7 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
     hero, busy, only,
     act: (work, stay = false, tell) => { moving.current = !stay; says.current = tell; void change(work); },
     next: () => { says.current = undefined; move(hero); },
-    frame: (foot, children) => (
+    frame: (foot, children, name) => (
       <Screen key={step} title={title} back={only ? home : before ? to(['characters', id, before]) : to([])}
         under={!only && <Steps hero={hero} step={step} />} foot={foot}>
         {problem && (
@@ -86,7 +86,7 @@ export function Create({ id, step, only }: { id: string; step: Step; only: boole
         {/* The first step is the numbers themselves. */}
         {step === 'abilities' ? children : (
           <div className="hero">
-            <HeroBar hero={hero} onPart={(part) => go(to(['characters', id, partStep(part, hero.character.sources.some((s) => lookup.get(s)?.kind === 'class'))], only ? { only: '1' } : {}))} />
+            <HeroBar hero={name ? { ...hero, character: { ...hero.character, name } } : hero} onPart={(part) => go(to(['characters', id, partStep(part, hero.character.sources.some((s) => lookup.get(s)?.kind === 'class'))], only ? { only: '1' } : {}))} />
             <div className="hero-parts">{children}</div>
           </div>
         )}

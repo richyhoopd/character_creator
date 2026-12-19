@@ -4,6 +4,7 @@ import type { Ability } from '../../../shared/content';
 import { canLevelUp } from '../../../shared/engine/level';
 import type { CharacterView } from '../../../shared/protocol';
 import { api } from '../api';
+import { gist } from '../library/describe';
 import { forgetSaved, wasSaved } from '../library/saved';
 import { useLibrary } from '../library/store';
 import { ABILITY, either, formatDice, kindName, plain, rangeName } from '../library/words';
@@ -17,7 +18,7 @@ import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
 import { ALIGNMENTS } from './create/alignments';
-import { another, answer, extraDie, finish, hpChoice, originOf, replaceOrigin, unfinished } from './create/draft';
+import { another, answer, bringBack, extraDie, finish, hpChoice, originOf, previous, replaceOrigin, unfinished } from './create/draft';
 import { HeroBar } from './create/HeroBar';
 import { Pending, rolledNote } from './create/Pending';
 import { bundleOf, ordinary, unusable } from './create/purse';
@@ -241,6 +242,8 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
     return <Invent id={changing.content} onClose={back} onDone={() => { back(); void load(); }} />;
   }
 
+  const before = fresh ? previous(hero) : null;
+  const people = fresh ? originOf(c, 'ancestry', lookup) : undefined;
   const got = did && 'got' in did && !busy ? lastOf(c, did.got) : undefined;
   const gotName = got && (lookup.get(got.contentId)?.name ?? 'it');
   const grip = got && !got.grip ? firstGrip(c, got.id, lookup) : null;
@@ -254,7 +257,12 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
             <Button look="main" grow busy={busy} onClick={() => draw(async (now) => { const done = await finish(now, lookup, () => setNoGear(true)); setTab('actions'); return done; })}>Choose the rest for me</Button>
           </div>
         )
-        : fresh ? <div className="actions"><Button grow busy={busy} onClick={() => draw(another())}>Another one</Button></div>
+        : fresh ? (
+          <div className="actions">
+            {before && <Button look="quiet" grow disabled={busy} onClick={() => draw(bringBack(before))}>Previous one</Button>}
+            <Button grow busy={busy} onClick={() => draw(another())}>Another one</Button>
+          </div>
+        )
           : canLevelUp(c) ? <div className="actions"><LinkButton look="main" grow href={to(['characters', id, 'level-up'])}>{`Level up to ${c.level + 1}`}</LinkButton></div> : undefined}>
       {problem && (
         <Notice kind="error" actions={canRetry
@@ -273,6 +281,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       {did && 'rolled' in did && !busy && !problem && <Notice kind="good">{did.rolled}</Notice>}
       {saved && <Notice kind="good">{`${c.name} is saved with your characters.`}</Notice>}
       {fresh && !missing && <p className="quiet">Saved with your characters. “Another one” puts a new hero in its place.</p>}
+      {people && !missing && <p className="quiet">{`${people.name}: ${gist(people, lookup)}`}</p>}
       {noGear && !c.inventory.length && <Notice kind="info" actions={buyable && <LinkButton href={step('gear')}>Buy gear</LinkButton>}>Your hero has gold but no gear yet.</Notice>}
       {buyable && wrong.length > 0 && (
         <Notice kind="info" actions={<LinkButton href={step('gear')}>Change gear</LinkButton>}>

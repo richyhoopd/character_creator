@@ -7,14 +7,21 @@ import { fakeServer } from '../test/server';
 const known = () => localStorage.setItem('table-companion:name', 'Brakka');
 const boxes = () => [...document.querySelectorAll('.pin > span')].map((s) => s.className);
 const press = (digits: string) => { for (const d of digits) fireEvent.click(screen.getByRole('button', { name: d })); };
+const signIn = () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-it('signs in as soon as the sixth digit is pressed', async () => {
+it('signs in with the button only, and a late tap on it makes no hero', async () => {
   known();
-  fakeServer({ signedIn: false, players: { Brakka: '123456' } });
+  const server = fakeServer({ signedIn: false, players: { Brakka: '123456' } });
   render(<App />);
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
   press('123456');
-  expect(await screen.findByRole('button', { name: /^Make one for me/ })).toBeInTheDocument();
+  expect(server.requests).not.toContain('POST /api/auth/login');
+  signIn();
+  const make = await screen.findByRole('button', { name: /^Make one for me/ });
+  fireEvent.click(make);
+  expect(server.requests.filter((r) => r.startsWith('POST /api/characters'))).toEqual([]);
+  // A moment later the same button works.
+  await waitFor(() => { fireEvent.click(make); expect(server.requests).toContain('POST /api/characters/random'); }, { timeout: 2000 });
 });
 
 it('keeps the name and says what went wrong after a wrong PIN', async () => {
@@ -23,6 +30,7 @@ it('keeps the name and says what went wrong after a wrong PIN', async () => {
   render(<App />);
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
   press('999999');
+  signIn();
   expect(await screen.findByRole('alert')).toHaveTextContent('Name or PIN is wrong');
   expect(screen.getByLabelText('Your name')).toHaveValue('Brakka');
   expect(screen.getByLabelText('PIN, 6 digits')).toHaveValue('');
@@ -45,6 +53,7 @@ it('says what to do when the server cannot be reached', async () => {
   fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Brakka' } });
   server.offline = true;
   press('123456');
+  signIn();
   expect(await screen.findByRole('alert')).toHaveTextContent(/Check your connection/);
 });
 

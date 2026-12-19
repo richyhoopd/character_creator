@@ -39,7 +39,7 @@ const RULES = ['finesse', 'thrown', 'two-handed'];
 const withPicture = (draft: Draft, picture: string | undefined): Draft => (picture ? { ...draft, picture } : draft);
 /** An item that changes is no longer what the words of the old one say. What the app knows of it is always told. */
 const copyOf = (origin: Content): Draft => withPicture({
-  ...draftOf(origin), name: `${origin.name} copy`, ...(origin.item && !origin.text.includes(SEE_BOOK) && { text: '' }),
+  ...draftOf(origin), name: `${origin.name} copy`, copyOf: origin.id, ...(origin.item && !origin.text.includes(SEE_BOOK) && { text: '' }),
 }, ownPicture(origin));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const dice = (own: string | undefined) => (own && !dieOptions.some((o) => o.value === own) ? [...dieOptions, { value: own, label: own }] : dieOptions);
@@ -107,6 +107,8 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
   }, [problems.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const own = id ?? 'custom:draft';
+  /** Where the words come from that a copy can take over. */
+  const words = origin ?? (saved?.copyOf ? library.get(saved.copyOf)?.content : undefined);
   const name: NameOf = (ref) => (ref === own ? draft.name || 'This entry' : library.name(ref));
   const touch = (path: string) => setProblems((old) => old.filter((p) => !inside([p], path).length));
   const update = (next: Partial<Draft>, touched?: string) => {
@@ -332,7 +334,7 @@ export function Card({ id, entry, origin, kind, slot, onDone, back, onBack }: {
           </div>
           {rule && slug(draft.name) !== rule && <Notice>The {rule} rule only works on a property called exactly “{(saved ?? origin)!.name}”.</Notice>}
           <TextArea label="What it says" placeholder={origin?.text === SEE_BOOK ? 'Your book has the rest of the rule.' : undefined} value={draft.text} onChange={(v) => update({ text: v }, 'text')} />
-          {origin?.item && origin.text && !base.text && !draft.text && <div><Button look="quiet" onClick={() => update({ text: origin.text }, 'text')}>{`Use the words of ${origin.name}`}</Button></div>}
+          {words?.item && words.text && !base.text && !draft.text && <div><Button look="quiet" onClick={() => update({ text: words.text }, 'text')}>{`Use the words of ${words.name}`}</Button></div>}
         </div>
         <div className="stack">
           {!advanced && plainCard}

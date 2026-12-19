@@ -271,6 +271,24 @@ describe('a hero made for you', () => {
     expect(await count()).toEqual({ heroes: 1, items: 3 });
   });
 
+  it('brings a replaced hero back as it was, also when asked twice', async () => {
+    const first = (await random()).body as CharacterView;
+    const { name, alignment, sources, choices, extraSpells, hpGains, gp, sp, cp, inventory: owned, abilities: scores } = first.character;
+    await random({ replaces: first.id });
+    const back = (hpGain: number) => random({
+      replaces: first.id, fixed: { name, alignment, abilities: scores, sources, choices, extraSpells, hpGain },
+      gear: { gp, sp, cp, items: owned.map(({ id, contentId, quantity, grip }) => ({ id, contentId, quantity, grip })) },
+    });
+    expect((await back(999)).status).toBe(422);
+    for (let i = 0; i < 2; i++) {
+      const { status, body } = await back(hpGains[0]!);
+      expect(status, JSON.stringify(body)).toBe(201);
+      expect(body.id).toBe(first.id);
+      expect(body.character).toEqual(first.character);
+    }
+    expect(await count()).toEqual({ heroes: 1, items: owned.length });
+  });
+
   it('never replaces a hero that has played or leveled, or of someone else', async () => {
     const hero = (await random()).body as CharacterView;
     const ben = await signedIn(app, 'Ben');

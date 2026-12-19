@@ -91,14 +91,14 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
   });
 
   app.post('/api/characters/random', async (req, reply) => {
-    const { id, replaces, fixed } = randomInput.parse(req.body);
+    const { id, replaces, fixed, gear } = randomInput.parse(req.body);
     const lookup = await contentLookup(db);
     mustBeOffered(fixed?.sources, lookup);
     mustBeSpells(fixed?.extraSpells, lookup);
     const accountId = accountOf(req).id;
     // With nothing fixed it is another hero altogether, so nothing of this one stays.
     const before = replaces && fixed ? await loadCharacter(db, accountId, replaces) : undefined;
-    const hero = randomHero(sent(fixed ?? {}), lookup, before);
+    const hero = randomHero(sent(fixed ?? {}), lookup, before, gear && ((c) => outfit(c, gear, lookup)));
     return reply.code(201).send(await (replaces
       ? replaceCharacter(db, accountId, replaces, hero, lookup)
       : createCharacter(db, accountId, hero, lookup, id)));

@@ -57,28 +57,41 @@ function keepHp(c: CharacterData, hpDice: number[] | undefined, before: Characte
   return same ? { ...c, hpGains: before.hpGains } : c;
 }
 
+/** These level 1 hit points, when the dice of this hero can give them. */
+function withHp(c: CharacterData, gain: number, lookup: Lookup): CharacterData {
+  const all = (die: number) => firstHpWith(c, Array<number>(100).fill(die), lookup, rng).gain;
+  if (gain < all(1) || gain > all(1_000_000)) throw new ApiError(422, 'INVALID_CHOICE', 'This hero cannot have these hit points');
+  return { ...c, hpGains: [gain] };
+}
+
 /**
  * A whole hero that can play at once: `fixed` stays, the rest is drawn, and their gear is paid for with the starting gold.
- * `before` is the hero this one is made from, if there is one.
+ * `before` is the hero this one is made from, if there is one. `outfit` gives gear and coins in place of that.
  */
-export function randomHero({ hpDice, ...fixed }: Partial<CharacterData> & { hpDice?: number[] }, lookup: Lookup, before?: CharacterData): CharacterData {
+export function randomHero(
+  { hpDice, hpGain, ...fixed }: Partial<CharacterData> & { hpDice?: number[]; hpGain?: number }, lookup: Lookup, before?: CharacterData,
+  outfit?: (c: CharacterData) => CharacterData,
+): CharacterData {
   // Refuses dice that the hero, as it was sent, does not roll.
   if (hpDice) applyChoice({ ...blank(fixed, lookup), hpGains: [] }, 'hp/1', hpDice.map(String), lookup);
   const drawn = complete(fixed, lookup);
   for (const [path, picks] of Object.entries(fixed.choices ?? {})) {
     if (picks.some((pick) => !drawn.choices[path]?.includes(pick))) throw new ApiError(422, 'INVALID_CHOICE', 'An answer does not fit its choice');
   }
+  const name = fixed.name ?? randomName(drawn, lookup) ?? drawn.name;
+  const withHits = (c: CharacterData) => (hpGain === undefined ? keepHp(c, hpDice, before, lookup) : withHp(c, hpGain, lookup));
+  if (outfit) return withHits(complete(outfit({ ...drawn, name }), lookup));
   const coins = drawn.gp * 100 + drawn.sp * 10 + drawn.cp;
   const kit = suggestKit(drawn, lookup, coins);
   const left = coins - kit.costCp;
   const geared: CharacterData = {
     ...drawn,
-    name: fixed.name ?? randomName(drawn, lookup) ?? drawn.name,
+    name,
     gp: Math.floor(left / 100), sp: Math.floor((left % 100) / 10), cp: left % 10,
     inventory: kit.items.map((item) => ({ id: randomUUID(), ...item, mods: [], grip: null, broken: false, stashed: false })),
   };
   // Gear can open a choice of its own once it is worn.
-  return keepHp(complete(wearKit(geared, lookup), lookup), hpDice, before, lookup);
+  return withHits(complete(wearKit(geared, lookup), lookup));
 }
 
 export function blank(over: Partial<CharacterData>, lookup: Lookup): CharacterData {

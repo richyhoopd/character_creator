@@ -62,5 +62,6 @@ export function Name({ hero: { id, character: c }, busy, only, act, frame }: Ste
         </ul>
       </section>
     </>,
+    name.trim(),
   );
 }

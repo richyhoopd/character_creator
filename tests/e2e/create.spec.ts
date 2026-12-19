@@ -53,6 +53,31 @@ test('another one takes the place of this one, and a reload keeps it', async ({ 
   await expect(page.getByRole('list').getByRole('link')).toHaveCount(1);
 });
 
+test('the hero before another one comes back as it was, also after a lost answer', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: /^Make one for me/ }).tap();
+  const name = await heroName(page).textContent();
+  const [made] = await heroes(page);
+  const stored = async () => (await (await page.request.get(`/api/characters/${made!.id}`)).json() as { character: unknown }).character;
+  const first = await stored();
+  await expect(page.getByRole('button', { name: 'Previous one' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Another one' }).tap();
+  await expect(heroName(page)).not.toHaveText(name!);
+  const second = await stored();
+
+  await page.route('**/api/characters/random', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await page.getByRole('button', { name: 'Previous one' }).tap();
+  await page.getByRole('button', { name: 'Try again' }).tap();
+  await expect(heroName(page)).toHaveText(name!);
+  expect(await stored()).toEqual(first);
+
+  // And the one that left can come back too.
+  await page.getByRole('button', { name: 'Previous one' }).tap();
+  await expect(heroName(page)).not.toHaveText(name!);
+  expect(await stored()).toEqual(second);
+  expect(await heroes(page)).toHaveLength(1);
+});
+
 test('a lost answer makes one hero, not two', async ({ page }) => {
   await signIn(page);
   // The server hears it and makes the hero; the phone never gets the answer.
@@ -291,6 +316,24 @@ test('an Elf Wizard step by step, with everything it brings', async ({ page }) =
   const spells = Object.entries(character.choices as Record<string, string[]>).find(([path]) => /\/spells\/1\/1$/.test(path));
   expect(spells?.[1]).toHaveLength(3);
   console.log(`Elf Wizard: ${await taps()} taps`);
+});
+
+test('a button half under the fade above the bar still hears a tap', async ({ page }) => {
+  await fixedDice(page, 7);
+  await signIn(page);
+  await page.getByRole('button', { name: /^Make one for me/ }).tap();
+  await expect(heroName(page)).toBeVisible();
+  // Puts a row so that only its top edge shows in the fade, and taps there.
+  const spot = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('.row-link')].at(-1)!;
+    const foot = document.querySelector('.screen-foot')!;
+    window.scrollBy(0, row.getBoundingClientRect().top - foot.getBoundingClientRect().top);
+    const { left, top } = foot.getBoundingClientRect();
+    return { x: left + 100, y: top + 12, gap: row.getBoundingClientRect().top - top };
+  });
+  expect(Math.abs(spot.gap)).toBeLessThan(8);
+  await page.touchscreen.tap(spot.x, spot.y);
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('a reload halfway loses nothing', async ({ page }) => {

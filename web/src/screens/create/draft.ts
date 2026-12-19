@@ -220,6 +220,7 @@ export function another(): (now: CharacterView) => Promise<CharacterView> {
   return async (now) => {
     const asIs = JSON.stringify(now.character);
     if (first !== null && first !== asIs) return now;
+    if (first === null) keep(`before:${now.id}`, now.character);
     first = asIs;
     keepRoll(now.id, null);
     try { return await api.characters.random({ replaces: now.id }); } catch (e) {
@@ -228,5 +229,28 @@ export function another(): (now: CharacterView) => Promise<CharacterView> {
       if (JSON.stringify(found.character) === asIs) throw e;
       return found;
     }
+  };
+}
+
+/** The hero that was here before “Another one”, or before the way back from it. */
+export function previous({ id, character }: CharacterView): CharacterData | null {
+  const before = kept<CharacterData>(`before:${id}`);
+  return before && JSON.stringify(before) !== JSON.stringify(character) ? before : null;
+}
+
+/** Puts that hero back in its place, as it was, and keeps the one that leaves. Sent twice it gives the same hero. */
+export function bringBack(hero: CharacterData): Work {
+  let leaving: CharacterData | null = null;
+  const { name, alignment, abilities, sources, choices, extraSpells, hpGains, gp, sp, cp, inventory } = hero;
+  return async (now) => {
+    leaving ??= now.character;
+    const back = await api.characters.random({
+      replaces: now.id,
+      fixed: { name, alignment: (alignment || undefined) as NewCharacter['alignment'], abilities, sources, choices, extraSpells, hpGain: hpGains[0] },
+      gear: { gp, sp, cp, items: inventory.map(({ id, contentId, quantity, grip }) => ({ id, contentId, quantity, grip })) },
+    });
+    keepRoll(now.id, null);
+    keep(`before:${now.id}`, leaving);
+    return back;
   };
 }

@@ -5,13 +5,17 @@ import { validateContent, validateUnfinished, type Content } from '../../../shar
 import { resolveCharacter, type CharacterData, type OwnedItem } from '../../../shared/engine/build';
 import { deriveSheet } from '../../../shared/engine/derive';
 import { applyChoice, firstHpWith, levelUp, randomCharacter } from '../../../shared/engine/level';
-import type { Account, CharacterPatch, ContentEntry, ErrorBody, NewCharacter, RandomHero } from '../../../shared/protocol';
+import type { Account, CharacterPatch, ContentEntry, ErrorBody, FirstGear, NewCharacter, RandomHero } from '../../../shared/protocol';
 import { lookupOver } from '../library/lookup';
 
 export const ME: Account = { id: 'me', name: 'zz-test' };
 
 export const entry = (id: string, name: string, blocks: Partial<Content> = {}): Content =>
   ({ id, kind: 'talent', name, source: 'shadowdark', text: '', tags: [], ...blocks });
+
+/** As the server does: the gear and coins that were sent take the place of all others. */
+const dressed = ({ items, ...coins }: FirstGear) =>
+  ({ ...coins, inventory: items.map((i) => ({ ...i, mods: [], broken: false, stashed: false })) });
 
 export const person = (name: string, over: Partial<CharacterData> = {}): CharacterData => ({
   name, level: 1, xp: 0, gp: 0, sp: 0, cp: 0, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
@@ -74,11 +78,13 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
       return view(wanted, 201);
     }
     if (id === 'random') {
-      const { id: wanted, replaces, fixed } = body as RandomHero;
+      const { id: wanted, replaces, fixed, gear } = body as RandomHero;
       const key = replaces ?? wanted ?? `made-${++made}`;
       if (replaces || !characters[key]) {
-        const { hpDice, ...rest } = fixed ?? {};
+        const { hpDice, hpGain, ...rest } = fixed ?? {};
         const drawn = { ...randomCharacter(lookup, rng, rest), name: rest.name ?? `Random ${++made}` };
+        if (hpGain !== undefined) drawn.hpGains = [hpGain];
+        if (gear) Object.assign(drawn, dressed(gear));
         characters[key] = hpDice ? { ...drawn, hpGains: [firstHpWith(drawn, hpDice, lookup, rng).gain] } : drawn;
       }
       return view(key, 201);
@@ -119,8 +125,7 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
       // As the server does: hit points rolled with another die count no more.
       if (!random && now.level === 1 && hitDie(now) && hitDie(made) !== hitDie(now)) made.hpGains = [];
       if (gear) {
-        const { items, ...coins } = gear;
-        Object.assign(made, coins, { inventory: items.map((i) => ({ ...i, mods: [], broken: false, stashed: false })) });
+        Object.assign(made, dressed(gear));
       }
       characters[id] = made;
     }

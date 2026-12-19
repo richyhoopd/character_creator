@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Account } from '../../../shared/protocol';
 import { api, ApiError, messageOf } from '../api';
+import { arrived } from '../arrival';
 import { to } from '../route';
 import { Button, LinkButton } from '../ui/Button';
 import { Notice } from '../ui/feedback';
@@ -40,6 +41,7 @@ export function SignIn({ expired, onDone }: { expired?: boolean; onDone: (accoun
       const who = { name: name.trim(), pin: digits };
       const account = await (creating ? api.register(who) : api.signIn(who));
       localStorage.setItem(LAST, account.name);
+      arrived();
       onDone(account);
     } catch (e) {
       setBusy(false);
@@ -59,7 +61,6 @@ export function SignIn({ expired, onDone }: { expired?: boolean; onDone: (accoun
     const digits = next.replace(/\D/g, '').slice(0, LENGTH);
     setPin(digits);
     setError(null);
-    if (!creating && digits.length === LENGTH && pin.length < LENGTH) void send(digits);
   };
 
   return (
