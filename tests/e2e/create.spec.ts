@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { countTaps, heroes, heroName, lines, numberIn, signIn } from './helpers';
+import { answerAll, at, be, fixedDice } from './steps';
+
+/** Starts a hero by hand and opens all its parts at once, instead of the steps. */
+async function chooseOnTheHero(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await at(page, 'Abilities');
+  const [hero] = await heroes(page);
+  await page.goto(`/#/characters/${hero!.id}`);
+  await expect(heroName(page)).toBeVisible();
+}
 
 test('from the list to a finished hero in at most four taps', async ({ page }) => {
   await signIn(page);
@@ -63,7 +74,7 @@ test('a part is changed in place', async ({ page }) => {
 
 test('choosing it all yourself is never a dead end', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await chooseOnTheHero(page);
   await page.getByRole('button', { name: /^Ancestry/ }).tap();
   await page.getByRole('dialog').getByRole('button', { name: /^Dwarf/ }).tap();
   await expect(page.getByRole('button', { name: /^Ancestry.*Dwarf/ })).toBeVisible();
@@ -75,7 +86,7 @@ test('choosing it all yourself is never a dead end', async ({ page }) => {
 
 test('rolled hit points stay: when the rest is chosen, and when a finished hero is opened again', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await chooseOnTheHero(page);
   for (const [part, pick] of [['Ancestry', 'Dwarf'], ['Class', 'Fighter']] as const) {
     await page.getByRole('button', { name: new RegExp(`^${part}`) }).tap();
     await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${pick}`) }).tap();
@@ -109,7 +120,7 @@ test('rolled hit points stay: when the rest is chosen, and when a finished hero 
   expect(await numberIn(hp)).toBe(made.max);
 
   // Opened again, a higher CON no longer touches them.
-  await page.goBack();
+  await page.goto('/#/');
   await page.getByRole('list').getByRole('link').tap();
   await con.tap();
   for (let i = 0; i < 4; i++) await dialog.getByRole('button', { name: 'More' }).tap();
@@ -146,7 +157,7 @@ test('the bar shows the ancestry and the class', async ({ page }) => {
 
 test('the hero stays in sight while the page scrolls', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await chooseOnTheHero(page);
   const bar = [heroName(page), page.getByRole('button', { name: /^Hit points/ }), page.getByRole('button', { name: /^Armor class/ }),
     ...['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'].map((a) => page.getByRole('button', { name: new RegExp(`^${a}`) }))];
   const last = page.getByRole('button', { name: 'Remove hero' });
@@ -198,4 +209,110 @@ test('nothing has a line around it', async ({ page }) => {
   await page.getByRole('button', { name: /^Strength/ }).tap();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await lines(page)).toEqual([]);
+});
+
+/** What the server has in the end: nothing open, and everything needed to play. */
+async function finished(page: Page) {
+  await expect(heroName(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Attacks' })).toBeVisible();
+  const [hero, ...others] = await heroes(page);
+  expect(others).toEqual([]);
+  const view = await (await page.request.get(`/api/characters/${hero!.id}`)).json();
+  expect(view.pending).toEqual([]);
+  expect(view.character.name).toBeTruthy();
+  expect(view.character.alignment).toBeTruthy();
+  expect(view.character.hpGains).toHaveLength(1);
+  expect(view.character.inventory.length).toBeGreaterThan(0);
+  expect(view.sheet.slots.used).toBeLessThanOrEqual(view.sheet.slots.max);
+  return view;
+}
+
+test('a Human Fighter step by step in at most 20 taps', async ({ page }) => {
+  await fixedDice(page, 7);
+  await signIn(page);
+  const taps = await countTaps(page);
+  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await at(page, 'Abilities');
+  await page.getByRole('button', { name: 'Next' }).tap();
+  await at(page, 'Ancestry');
+  await be(page, 'Human');
+  await answerAll(page, 'Class');
+  await be(page, 'Fighter');
+  await answerAll(page, 'Background');
+  await page.getByRole('button', { name: 'Surprise me' }).tap();
+  await answerAll(page, 'Gear');
+  await page.getByRole('button', { name: 'Take this gear' }).tap();
+  await at(page, 'Name');
+  await page.getByRole('button', { name: 'Surprise me' }).tap();
+  await page.getByRole('button', { name: 'Finish' }).tap();
+  const { sheet } = await finished(page);
+  expect(sheet.hpMax.value).toBeGreaterThan(0);
+  const count = await taps();
+  console.log(`Human Fighter: ${count} taps`);
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThanOrEqual(20);
+});
+
+test('an Elf Wizard step by step, with everything it brings', async ({ page }) => {
+  await fixedDice(page, 7);
+  await signIn(page);
+  const taps = await countTaps(page);
+  const asked: string[] = [];
+  const note = async (title: string) => { asked.push(title); };
+  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await at(page, 'Abilities');
+  expect(await lines(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Next' }).tap();
+  await at(page, 'Ancestry');
+  expect(await lines(page)).toEqual([]);
+  await be(page, 'Elf');
+  await answerAll(page, 'Class', note);
+  expect(asked).toHaveLength(1);
+  await be(page, 'Wizard');
+  await answerAll(page, 'Background', note);
+  expect(asked).toEqual(expect.arrayContaining(['Tier 1 spells', 'Roll hit points', 'Talent']));
+  expect(asked.some((title) => /languages/i.test(title))).toBe(true);
+  await page.getByRole('button', { name: 'Surprise me' }).tap();
+  await answerAll(page, 'Gear');
+  expect(await lines(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Take this gear' }).tap();
+  await at(page, 'Name');
+  await page.getByRole('button', { name: 'Surprise me' }).tap();
+  expect(await lines(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Finish' }).tap();
+  const { character } = await finished(page);
+  const spells = Object.entries(character.choices as Record<string, string[]>).find(([path]) => /\/spells\/1\/1$/.test(path));
+  expect(spells?.[1]).toHaveLength(3);
+  console.log(`Elf Wizard: ${await taps()} taps`);
+});
+
+test('a reload halfway loses nothing', async ({ page }) => {
+  await fixedDice(page, 7);
+  await signIn(page);
+  await page.getByRole('button', { name: /^I’ll choose/ }).tap();
+  await at(page, 'Abilities');
+  await page.getByRole('button', { name: 'Next' }).tap();
+  await at(page, 'Ancestry');
+  await be(page, 'Elf');
+  // With its question still open.
+  await expect(page.locator('.asked')).toBeVisible();
+  const before = (await heroes(page))[0]!;
+  const saved = async () => (await (await page.request.get(`/api/characters/${before.id}`)).json()).character;
+  const was = await saved();
+  await page.reload();
+  await at(page, 'Ancestry');
+  await expect(page.locator('.asked')).toBeVisible();
+  expect(await saved()).toEqual(was);
+  await answerAll(page, 'Class');
+  await be(page, 'Wizard');
+  await answerAll(page, 'Background');
+  const then = await saved();
+  await page.reload();
+  await at(page, 'Background');
+  expect(await saved()).toEqual(then);
+  await page.goBack();
+  await at(page, 'Class');
+  await expect(page.locator('.chosen').getByRole('heading', { name: 'Wizard' })).toBeVisible();
+  expect(await saved()).toEqual(then);
+  expect(await heroes(page)).toHaveLength(1);
 });

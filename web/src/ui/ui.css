@@ -28,7 +28,7 @@ svg { flex: none; display: block; }
   font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; user-select: none;
   transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
-.btn:active, .row-link:active, .key:active, .chip:active { transform: scale(0.97); transition-duration: 0ms; }
+.btn:active, :is(a, button).row-link:active, .key:active, .chip:active { transform: scale(0.97); transition-duration: 0ms; }
 .btn-main { min-height: var(--action); background: var(--ochre); color: var(--cave); font-size: var(--text-18); font-weight: 700; }
 .btn-danger { color: var(--red); }
 .btn-grow { flex: 1 1 0; min-width: 0; }
@@ -106,13 +106,13 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
   background: var(--stone); border: 0; border-radius: var(--radius); text-align: left; text-decoration: none; transform-origin: center;
   transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
-.row-link:active { background: var(--ledge); }
+:is(a, button).row-link:active { background: var(--ledge); }
 .row-main { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
 .row-title { font-weight: 600; }
 .row-note { color: var(--ash); font-size: var(--text-14); }
 .row-end { color: var(--ash); flex: none; }
 .row-link[aria-current], .row-link[aria-pressed='true'] { background: var(--ledge); }
-@media (hover: hover) { .row-link:hover { background: var(--ledge); } }
+@media (hover: hover) { :is(a, button).row-link:hover { background: var(--ledge); } }
 .tick { color: var(--ochre); }
 .tick-box { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 6px; background: var(--line); color: var(--cave); transition: background-color var(--fast) var(--ease); }
 .tick-on { background: var(--ochre); }
@@ -132,7 +132,7 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 .picture-hero { --picture-room: 1rem; width: 8rem; height: 8rem; }
 @media (min-width: 900px) { .picture-hero { --picture-room: 1.5rem; width: 12rem; height: 12rem; } }
 .row-link[aria-current] .picture, .row-link[aria-pressed='true'] .picture { background: var(--ledge-lit); }
-@media (hover: hover) { .row-link:hover .picture { background: var(--ledge-lit); } }
+@media (hover: hover) { :is(a, button).row-link:hover .picture { background: var(--ledge-lit); } }
 .chip-picture { min-height: 48px; padding-left: 0; border-radius: var(--radius); }
 .chip-picture .picture { background: var(--ledge-lit); }
 
@@ -185,6 +185,8 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 }
 .actions { display: flex; gap: var(--space-8); align-items: stretch; }
 .actions .btn { min-height: var(--action); }
+.actions-wrap { flex-wrap: wrap; }
+.actions-wrap .btn { white-space: nowrap; }
 
 /* ---- Sheet: rises over the screen on a phone, sits in the middle on a wide one ---- */
 .sheet {

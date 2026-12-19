@@ -5,10 +5,12 @@ import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 const depth = new Map<string, number>();
 
 /** Title on top, content in the middle, the main action at the bottom under the thumb. */
-export function Screen({ title, back, end, under, foot, narrow, pane, children }: {
+export function Screen({ title, back, onBack, end, under, foot, narrow, pane, children }: {
   title: string;
   /** Address to go back to. */
   back?: string;
+  /** Instead of an address, when the screen stands over another one. */
+  onBack?: () => void;
   /** Beside the title: an icon button or two. */
   end?: ReactNode;
   /** Stays in sight under the title, e.g. a search box. */
@@ -34,6 +36,7 @@ export function Screen({ title, back, end, under, foot, narrow, pane, children }
       <header className="screen-head">
         <div className="screen-bar">
           {back !== undefined && <a className="btn btn-quiet btn-icon" href={back} aria-label="Back" title="Back"><ArrowLeft size={24} aria-hidden /></a>}
+          {onBack && <button type="button" className="btn btn-quiet btn-icon" onClick={onBack} aria-label="Back" title="Back"><ArrowLeft size={24} aria-hidden /></button>}
           <Title className="screen-title">{title}</Title>
           {end}
         </div>

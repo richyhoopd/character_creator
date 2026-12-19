@@ -85,7 +85,11 @@ function BlockForm({ block, draft, change, name, problems }: { block: Block; dra
 /** Lists that show a problem beside its own line. */
 const onLine = (path: string) => /^(grants|effects|titles)\[|^table\.rows\[|^spell\.(applies|criticalApplies)\[/.test(path);
 
-export function ContentEditor({ id, from, kind }: { id?: string; from?: string; kind?: string }) {
+export function ContentEditor({ id, from, kind, onDone, onClose }: {
+  id?: string; from?: string; kind?: string;
+  /** Opened over a screen that waits for the new entry: told when it is saved, or given up. */
+  onDone?: (content: Content) => void; onClose?: () => void;
+}) {
   const library = useLibrary();
   const entry = id === undefined ? undefined : library.get(id);
   const origin = from === undefined ? undefined : library.get(from)?.content;
@@ -97,10 +101,12 @@ export function ContentEditor({ id, from, kind }: { id?: string; from?: string; 
       </Screen>
     );
   }
-  return <Form id={id} saved={entry?.content} origin={origin} kind={kind} slot={id ?? (from ? `copy:${from}` : 'new')} />;
+  return <Form id={id} saved={entry?.content} origin={origin} kind={kind} slot={id ?? (from ? `copy:${from}` : onDone ? `new:${kind}` : 'new')} onDone={onDone} onClose={onClose} />;
 }
 
-function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content; origin?: Content; kind?: string; slot: string }) {
+function Form({ id, saved, origin, kind, slot, onDone, onClose }: {
+  id?: string; saved?: Content; origin?: Content; kind?: string; slot: string; onDone?: (content: Content) => void; onClose?: () => void;
+}) {
   const library = useLibrary();
   const { account } = useAccount();
   // What the form starts from. It stays while the screen is open, also if the library loads again behind it.
@@ -194,6 +200,7 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
       finished.current = true;
       keepDraft(account.id, slot, null);
       library.put(done);
+      if (onDone) return onDone(done.content);
       markSaved(done.content.id);
       go(to(['library', done.content.id], { kind: done.content.kind }), { replace: true });
     } catch (e) {
@@ -214,7 +221,7 @@ function Form({ id, saved, origin, kind, slot }: { id?: string; saved?: Content;
   const dirty = !same(draft, base);
 
   return (
-    <Screen title={saved ? 'Edit' : 'Create'} narrow back={id === undefined ? (origin ? to(['library', origin.id]) : to(['library'], { kind })) : to(['library', id])}
+    <Screen title={saved ? 'Edit' : 'Create'} narrow onBack={onClose} back={onClose ? undefined : id === undefined ? (origin ? to(['library', origin.id]) : to(['library'], { kind })) : to(['library', id])}
       foot={<>
         {(failure || problems.length > 0) && <div className="foot-note">{failure
           ? <Notice kind="error">Not saved. {failure}. What you wrote stays on this device.</Notice>

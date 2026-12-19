@@ -95,6 +95,8 @@ it('starts a hero to choose by hand, which can be finished at once', async () =>
   const server = fakeServer({ content: LIBRARY });
   render(<App />);
   fireEvent.click(await button(/^I’ll choose/));
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Abilities' })).toBeVisible());
+  location.hash = `#/characters/${Object.keys(server.characters)[0]}`;
   fireEvent.click(await button(/^Ancestry/));
   fireEvent.click(await button(/Hill folk/));
   expect(await button(/^Ancestry.*Hill folk/)).toBeVisible();

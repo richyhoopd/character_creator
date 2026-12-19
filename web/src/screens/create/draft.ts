@@ -1,10 +1,11 @@
 // What this browser remembers while a hero is made. It only guards against a lost answer or a reload: the hero itself is on
 // the server, and everything works without this.
 import { resolveCharacter, type CharacterData, type Lookup, type PendingChoice } from '../../../../shared/engine/build';
-import { firstHpWith } from '../../../../shared/engine/level';
+import { firstHpWith, sidesOf } from '../../../../shared/engine/level';
 import type { CharacterView, NewCharacter } from '../../../../shared/protocol';
 import { api, ApiError } from '../../api';
 import { fair } from '../../ui/DiceInput';
+import type { Work } from '../useHero';
 
 /** Used where the browser keeps nothing, as in some private windows. */
 const memory = new Map<string, string>();
@@ -19,7 +20,13 @@ const write = (key: string, value: string | null): void => {
   }
 };
 
-function uuid(): string {
+/** Something written on a step and not sent yet, so that a reload does not lose it. */
+export function kept<T>(key: string): T | null {
+  try { return JSON.parse(read(key) ?? 'null') as T | null; } catch { return null; }
+}
+export const keep = (key: string, value: unknown): void => write(key, value === null ? null : JSON.stringify(value));
+
+export function uuid(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6]! & 0x0f) | 0x40;
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
@@ -59,10 +66,8 @@ export const hpChoice = (c: CharacterData, lookup: Lookup): PendingChoice | unde
 /** The same dice with the hero as it is now. A die that was not there before is rolled. */
 export const gainWith = (c: CharacterData, dice: number[], lookup: Lookup): Roll => firstHpWith(c, dice, lookup, fair);
 
-function keptRoll(id: string): Roll | null {
-  try { return JSON.parse(read(`hp:${id}`) ?? 'null') as Roll | null; } catch { return null; }
-}
-export const keepRoll = (id: string, roll: Roll | null): void => write(`hp:${id}`, roll && JSON.stringify(roll));
+const keptRoll = (id: string) => kept<Roll>(`hp:${id}`);
+export const keepRoll = (id: string, roll: Roll | null): void => keep(`hp:${id}`, roll);
 
 const changeable = ({ character: c, pending }: CharacterView) =>
   c.level === 1 && c.hpGains.length === 1 && !pending.some((p) => p.kind === 'hp');
@@ -75,6 +80,27 @@ export function rollHp({ id, character: c }: CharacterView, picked: string[], lo
   return api.characters.choose(id, { path: 'hp/1', picked });
 }
 
+/** The dice that gave the hit points of this hero, while they may still change. */
+const rolledDice = (view: CharacterView): number[] | undefined => {
+  const roll = keptRoll(view.id);
+  return roll && changeable(view) && roll.gain === view.character.hpGains[0] ? roll.dice : undefined;
+};
+
+/** Open when the hero now rolls more hit-point dice than were rolled: only the dice that are missing. */
+export function extraDie(view: CharacterView, lookup: Lookup): PendingChoice | undefined {
+  const dice = rolledDice(view);
+  const choice = dice && hpChoice(view.character, lookup);
+  const missing = choice ? sidesOf(choice.dice ?? []).slice(dice.length) : [];
+  return choice && missing.length ? { ...choice, dice: missing.map((sides) => ({ count: 1, sides })) } : undefined;
+}
+
+/** Sends rolled hit points, after the dice that were rolled before when only the missing ones were asked for. */
+export function addHp(view: CharacterView, picked: string[], lookup: Lookup): Work {
+  // Worked out once, so that sending it again sends the same dice.
+  const all = extraDie(view, lookup) ? [...rolledDice(view)!.map(String), ...picked] : picked;
+  return (now) => rollHp(now, all, lookup);
+}
+
 /** The player leaves the hero, or opens it again. A finished one is no longer being made, so its hit points are fixed. */
 export function leave(view: CharacterView, lookup: Lookup): void {
   if (!unfinished(view, lookup)) keepRoll(view.id, null);
@@ -82,12 +108,12 @@ export function leave(view: CharacterView, lookup: Lookup): void {
 
 /** After a change, or after one that was cut off: the hit points the same dice give now. */
 export async function settleHp(view: CharacterView, lookup: Lookup): Promise<CharacterView> {
-  const kept = keptRoll(view.id);
-  if (!kept) return view;
+  const roll = keptRoll(view.id);
+  if (!roll) return view;
   const gain = view.character.hpGains[0];
-  if (!changeable(view) || kept.gain !== gain) { keepRoll(view.id, null); return view; }
-  const next = gainWith(view.character, kept.dice, lookup);
-  // Kept before it is sent: an extra die is rolled once, however many times this is sent.
+  if (!changeable(view) || roll.gain !== gain) { keepRoll(view.id, null); return view; }
+  if (extraDie(view, lookup)) return view; // the player rolls it
+  const next = gainWith(view.character, roll.dice, lookup);
   keepRoll(view.id, { dice: next.dice, gain });
   if (next.gain === gain) return view;
   const settled = await api.characters.choose(view.id, { path: 'hp/1', picked: next.dice.map(String) });
@@ -105,10 +131,36 @@ export const originOf = (c: CharacterData, kind: string, lookup: Lookup) =>
   c.sources.map((id) => lookup.get(id)).find((s) => s?.kind === kind);
 
 /** Made by hand and without the starting gold yet. */
-const unequipped = (c: CharacterData) => c.level <= 1 && !c.xp && !c.inventory.length && !c.gp && !c.sp && !c.cp;
+export const unequipped = (c: CharacterData) => c.level <= 1 && !c.xp && !c.inventory.length && !c.gp && !c.sp && !c.cp;
 
-export const unfinished = ({ character: c, pending }: CharacterView, lookup: Lookup): boolean =>
-  pending.length > 0 || !c.alignment || ORIGINS.some((kind) => !originOf(c, kind, lookup)) || unequipped(c);
+export const unfinished = (view: CharacterView, lookup: Lookup): boolean => {
+  const { character: c, pending } = view;
+  return pending.length > 0 || !!extraDie(view, lookup) || !c.alignment || ORIGINS.some((kind) => !originOf(c, kind, lookup)) || unequipped(c);
+};
+
+/** Puts one ancestry, class or background in the place of another. */
+export const replaceOrigin = (origin: Origin, picked: string, lookup: Lookup): Work => (now) => {
+  const { sources } = now.character;
+  const old = originOf(now.character, origin, lookup)?.id;
+  if (old === picked) return Promise.resolve(now);
+  return api.characters.update(now.id, { sources: old ? sources.map((s) => (s === old ? picked : s)) : [...sources, picked] });
+};
+
+/** Not answered yet and asked under this ancestry, class or background. What the class brings to the others is asked with the class. */
+export function questions(view: CharacterView, origin: Origin, lookup: Lookup): PendingChoice[] {
+  const id = (kind: Origin) => originOf(view.character, kind, lookup)?.id;
+  if (!id(origin)) return [];
+  const under = (kind: Origin) => view.pending.filter((p) => p.options.length + (p.dice?.length ?? 0) > 0 && p.path.startsWith(`${id(kind)}/`));
+  const extra = extraDie(view, lookup);
+  if (origin !== 'class') return [...under(origin), ...(extra ? [extra] : [])];
+  const others = [...under('ancestry'), ...under('background')];
+  const own = view.pending.filter((p) => !others.includes(p) && p.kind !== 'hp');
+  return [...own, ...under('ancestry'), ...view.pending.filter((p) => p.kind === 'hp'), ...(extra ? [extra] : [])];
+}
+
+/** Sends the answer to an open question. */
+export const answer = (view: CharacterView, path: string, picked: string[], lookup: Lookup): Work =>
+  (path === 'hp/1' ? addHp(view, picked, lookup) : (now) => api.characters.choose(now.id, { path, picked }));
 
 export type Made = { choice: PendingChoice; picked: string[] };
 
@@ -121,14 +173,16 @@ export function choicesMade(c: CharacterData, lookup: Lookup): Made[] {
   });
 }
 
-/** Draws everything that is missing. What is there stays. */
-export async function finish(view: CharacterView, lookup: Lookup): Promise<CharacterView> {
+/** Draws everything that is missing. What is there stays. `onNoGear` is told when the hero got gold and no gear. */
+export async function finish(start: CharacterView, lookup: Lookup, onNoGear?: () => void): Promise<CharacterView> {
+  const extra = extraDie(start, lookup);
+  const view = extra ? await addHp(start, sidesOf(extra.dice!).map((s) => String(fair(s))), lookup)(start) : start;
   if (!unfinished(view, lookup)) return view;
   const c = view.character;
   const complete = () => api.characters.update(view.id, { random: true });
   if (!unequipped(c)) return complete();
-  const kept = keptRoll(view.id);
-  const hpDice = kept && changeable(view) && kept.gain === c.hpGains[0] ? gainWith(c, kept.dice, lookup).dice : undefined;
+  const rolled = rolledDice(view);
+  const hpDice = rolled && gainWith(c, rolled, lookup).dice;
   // Only a hero drawn anew gets a kit, so one without gear is drawn around what was chosen.
   try {
     const made = await api.characters.random({
@@ -147,7 +201,11 @@ export async function finish(view: CharacterView, lookup: Lookup): Promise<Chara
     keepRoll(view.id, next && next.dice.length === hpDice.length && next.gain === made.character.hpGains[0] ? next : null);
     return made;
   } catch (e) {
-    if (e instanceof ApiError && (e.code === 'ALREADY_PLAYED' || e.status === 422)) return complete();
+    if (e instanceof ApiError && (e.code === 'ALREADY_PLAYED' || e.status === 422)) {
+      const done = await complete();
+      if (!done.character.inventory.length) onNoGear?.();
+      return done;
+    }
     throw e;
   }
 }

@@ -24,10 +24,12 @@ const full = (text: string, sides: number) => text !== '' && !problem(text, side
  * What was rolled on the table, or a roll by the app. One small die shows its faces; a d20, a d100 or several dice get a
  * keypad that moves to the next die by itself. `onDone` gets one value per die, in the order of `dice`.
  */
-export function DiceInput({ dice, onDone, rng = fair, action = 'Next', busy }: {
+export function DiceInput({ dice, onDone, rng = fair, action = 'Next', atOnce, busy }: {
   dice: Dice[]; onDone: (values: number[]) => void; rng?: (sides: number) => number;
   /** Name of the button that hands the roll over. */
   action?: string;
+  /** Nothing to confirm: a roll by the app, or a tap on the face of a single die, is handed over as it is. */
+  atOnce?: boolean;
   busy?: boolean;
 }) {
   const sides = dice.flatMap((d) => Array<number>(d.count).fill(d.sides));
@@ -71,10 +73,12 @@ export function DiceInput({ dice, onDone, rng = fair, action = 'Next', busy }: {
     write(i, texts[i]!.slice(0, -1));
   };
   const roll = () => {
-    setTexts(sides.map((s) => String(rng(s))));
+    const values = sides.map((s) => rng(s));
+    setTexts(values.map(String));
     setAsked(false);
     setFresh(true);
     setRolls(rolls + 1);
+    if (atOnce) onDone(values);
   };
   const done = () => {
     if (wrong >= 0 || missing >= 0) { setAsked(true); goTo(wrong >= 0 ? wrong : missing, false); return; }
@@ -84,6 +88,8 @@ export function DiceInput({ dice, onDone, rng = fair, action = 'Next', busy }: {
   const keep = dice.length === 1 ? dice[0]!.keep : undefined;
   const values = texts.map(Number);
   const total = keep === 'high' ? Math.max(...values) : keep === 'low' ? Math.min(...values) : values.reduce((a, b) => a + b, 0);
+
+  const rollForMe = <Button grow icon={<Dices size={20} aria-hidden />} onClick={roll}>Roll for me</Button>;
 
   return (
     <div className="dice" onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); done(); } }}>
@@ -107,17 +113,21 @@ export function DiceInput({ dice, onDone, rng = fair, action = 'Next', busy }: {
             <p role="status">{keep === 'high' ? 'Highest' : keep === 'low' ? 'Lowest' : 'Total'} <strong key={total}>{total}</strong></p>
           )}
       </div>
+      {/* Where one tap answers, it stands right under the dice: on a phone the keys push it out of sight. */}
+      {atOnce && <div className="actions">{rollForMe}</div>}
       {face ? (
         <div className="faces" role="group" aria-label={`Faces of the d${sides[0]}`} style={{ gridTemplateColumns: `repeat(${{ 6: 3, 10: 5 }[sides[0]!] ?? 4}, 1fr)` }}>
           {Array.from({ length: sides[0]! }, (_, i) => String(i + 1)).map((f) => (
-            <button key={f} type="button" className="key" aria-pressed={texts[0] === f} onClick={() => write(0, f)}>{f}</button>
+            <button key={f} type="button" className="key" aria-pressed={texts[0] === f} onClick={() => { write(0, f); if (atOnce) onDone([Number(f)]); }}>{f}</button>
           ))}
         </div>
       ) : <Keypad onDigit={(d) => write(active, fresh ? d : texts[active]! + d)} onDelete={remove} />}
-      <div className="actions">
-        <Button grow icon={<Dices size={20} aria-hidden />} onClick={roll}>Roll for me</Button>
-        <Button grow look="main" busy={busy} onClick={done}>{action}</Button>
-      </div>
+      {!(atOnce && face) && (
+        <div className="actions">
+          {!atOnce && rollForMe}
+          <Button grow look="main" busy={busy} onClick={done}>{action}</Button>
+        </div>
+      )}
     </div>
   );
 }

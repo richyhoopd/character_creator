@@ -178,8 +178,8 @@ function randomTotal({ table, options }: PendingChoice, level: number, lookup: L
   return pickOne(options, rng);
 }
 
-/** Keeps the picks already there that fit, and draws the rest. */
-function randomPicks(choice: PendingChoice, c: CharacterData, lookup: Lookup, rng: Rng): string[] {
+/** An answer to this choice. Keeps the picks already there that fit, and draws the rest. */
+export function randomPicks(choice: PendingChoice, c: CharacterData, lookup: Lookup, rng: Rng): string[] {
   const picks: string[] = [];
   // Sorted, so the order entries are stored in does not change the result.
   const options = [...choice.options].sort();
@@ -189,7 +189,6 @@ function randomPicks(choice: PendingChoice, c: CharacterData, lookup: Lookup, rn
   return picks;
 }
 
-/** One class, ancestry and background each, unless one is there already. */
 /** Whether this entry, with all it always grants, lets a character use any weapon. */
 function givesWeapons(id: string, lookup: Lookup): boolean {
   const alone: CharacterData = {
@@ -199,6 +198,7 @@ function givesWeapons(id: string, lookup: Lookup): boolean {
   return resolveCharacter(alone, lookup).contents.some((e) => !!e.proficiency?.weapons.length);
 }
 
+/** One class, ancestry and background each, unless one is there already. */
 function randomSources(fixed: string[], level: number | undefined, lookup: Lookup, rng: Rng): string[] {
   const sources = [...fixed];
   const add = (kind: string, fits: (c: Content) => boolean = () => true) => {

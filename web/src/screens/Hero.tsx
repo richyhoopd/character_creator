@@ -8,7 +8,8 @@ import { describe } from '../library/describe';
 import { useLibrary } from '../library/store';
 import { ABILITY, capital, formatDice, kindName, plain, rangeName, shortNote } from '../library/words';
 import { go, to } from '../route';
-import { Button } from '../ui/Button';
+import { SCREEN_PICTURES } from '../pictures/pictures';
+import { Button, LinkButton } from '../ui/Button';
 import { ContentPicker } from '../ui/ContentPicker';
 import { Empty, Loading, Notice } from '../ui/feedback';
 import { Stepper, TextField } from '../ui/fields';
@@ -17,9 +18,12 @@ import { Picture } from '../ui/Picture';
 import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
-import { another, choicesMade, finish, hpChoice, originOf, ORIGINS, rollHp, unfinished, type Origin } from './create/draft';
+import { ALIGNMENTS } from './create/alignments';
+import { another, answer, choicesMade, extraDie, finish, hpChoice, originOf, ORIGINS, replaceOrigin, unfinished, type Origin } from './create/draft';
 import { HeroBar, type BarPart } from './create/HeroBar';
 import { choiceTitle, Pending, pickedNote } from './create/Pending';
+import { ordinary } from './create/purse';
+import { nextStep } from './create/Steps';
 import { useHero, type Work } from './useHero';
 
 /** The part of the hero that is open. One at a time. */
@@ -31,7 +35,6 @@ type Open =
   | { part: 'attack'; at: number }
   | { part: 'item'; id: string };
 
-const ALIGNMENTS = ['lawful', 'neutral', 'chaotic'] as const;
 const COINS = [['gp', 'Gold'], ['sp', 'Silver'], ['cp', 'Copper']] as const;
 const GRIP = { worn: 'Worn', one: 'In hand', two: 'In both hands' } as const;
 
@@ -50,7 +53,7 @@ function About({ entry }: { entry: Content }) {
   return (
     <>
       <div className="entry-head"><Picture of={entry} size="hero" /><p className="entry-note">{shortNote(entry)}</p></div>
-      {entry.text ? <div className="prose">{entry.text}</div> : <p className="prose">{describe(entry, lookup)}</p>}
+      {entry.text ? <div className="prose">{entry.text}</div> : <p className="prose">{describe(entry, lookup, true)}</p>}
     </>
   );
 }
@@ -151,6 +154,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   const { hero, gone, problem, canRetry, busy, change, retry, load, dismiss } = useHero(id);
   const [open, setOpen] = useState<Open | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [noGear, setNoGear] = useState(false);
   const drawing = useRef(false);
 
   if (!hero || gone) {
@@ -167,6 +171,10 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
 
   const { character: c, sheet, pending } = hero;
   const missing = unfinished(hero, lookup);
+  const extra = extraDie(hero, lookup);
+  /** Before the first game the abilities can be rolled and the gear bought again. */
+  const unplayed = c.level <= 1 && !c.xp;
+  const step = (name: string) => to(['characters', id, name], { only: '1' });
   const close = () => setOpen(null);
   /** The sheet closes at once; if the change cannot be made, the page says so. */
   const set = (work: Work) => {
@@ -180,17 +188,12 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
     drawing.current = true;
     void change(work).finally(() => { drawing.current = false; });
   };
-  const replaceOrigin = (origin: Origin, picked: string): Work => (now) => {
-    const { sources } = now.character;
-    const old = originOf(now.character, origin, lookup)?.id;
-    if (old === picked) return Promise.resolve(now);
-    return api.characters.update(id, { sources: old ? sources.map((s) => (s === old ? picked : s)) : [...sources, picked] });
-  };
-
   const origins = ORIGINS.map((kind) => ({ kind, entry: originOf(c, kind, lookup) }));
   const apart = new Set(['ancestry', 'class', 'background', 'spell', 'language']);
   // Without the gear: what an item is and does is read on the item.
-  const talents = [...new Map(resolveCharacter({ ...c, inventory: [] }, lookup).contents.map((t) => [t.id, t])).values()].filter((t) => !apart.has(t.kind));
+  const talents = [...new Map(resolveCharacter({ ...c, inventory: [] }, lookup).contents.map((t) => [t.id, t])).values()].filter((t) => !apart.has(t.kind))
+    // The books list some things twice: as a talent, and as the ability with its uses. The second says it all.
+    .filter((t, _, all) => t.kind === 'class-ability' || !all.some((o) => o.kind === 'class-ability' && o.name === t.name));
   const made = choicesMade(c, lookup).filter(({ choice: p }) => p.kind === 'roll' || p.options.length > p.count);
   const purse = COINS.flatMap(([key]) => (c[key] ? [`${c[key]} ${key}`] : [])).join(' ') || 'None';
 
@@ -202,17 +205,20 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
             onClick={() => setOpen({ part: entry ? 'origin' : 'pick', origin: kind })} />
         </li>
       ))}
-      <li><Row title="Alignment" note={c.alignment ? capital(c.alignment) : 'Choose one'} onClick={() => setOpen({ part: 'alignment' })} /></li>
+      <li><Row title="Alignment" note={c.alignment ? capital(c.alignment) : 'Choose one'}
+        picture={ALIGNMENTS.find((a) => a.value === c.alignment)?.picture ?? { id: '', kind: 'alignment', picture: SCREEN_PICTURES.neutral }} onClick={() => setOpen({ part: 'alignment' })} /></li>
       {sheet.languages.length > 0 && (
-        <li><Row title="Speaks" note={sheet.languages.map((l) => lookup.get(l)?.name ?? plain(l)).join(', ')} onClick={() => setOpen({ part: 'languages' })} /></li>
+        <li><Row title="Speaks" picture={lookup.get(sheet.languages[0] ?? '') ?? { id: '', kind: 'language' }} note={sheet.languages.map((l) => lookup.get(l)?.name ?? plain(l)).join(', ')} onClick={() => setOpen({ part: 'languages' })} /></li>
       )}
     </Group>
   );
-  const choices = (pending.length > 0 || made.length > 0) && (
+  const pictureOf = (p: PendingChoice) => ({ id: '', kind: p.dice?.length ? 'table' : 'talent' });
+  const choices = (pending.length > 0 || made.length > 0 || extra) && (
     <Group key="choices" title="Choices">
-      {pending.map((p) => <li key={p.path}><Row title={choiceTitle(p, lookup)} note="Still to choose" onClick={() => setOpen({ part: 'choice', choice: p })} /></li>)}
+      {pending.map((p) => <li key={p.path}><Row title={choiceTitle(p, lookup)} note="Still to choose" picture={pictureOf(p)} onClick={() => setOpen({ part: 'choice', choice: p })} /></li>)}
+      {extra && <li><Row title="Roll one more die" note="Your hero now rolls more dice for hit points" picture={pictureOf(extra)} onClick={() => setOpen({ part: 'choice', choice: extra })} /></li>}
       {made.map(({ choice: p, picked }) => (
-        <li key={p.path}><Row title={choiceTitle(p, lookup)} note={pickedNote(p, picked, lookup)} onClick={() => setOpen({ part: 'choice', choice: p, start: picked })} /></li>
+        <li key={p.path}><Row title={choiceTitle(p, lookup)} note={pickedNote(p, picked, lookup)} picture={lookup.get(picked[0] ?? '') ?? pictureOf(p)} onClick={() => setOpen({ part: 'choice', choice: p, start: picked })} /></li>
       ))}
     </Group>
   );
@@ -235,7 +241,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
     ),
     talents.length > 0 && (
       <Group key="talents" title="Talents">
-        {talents.map((t) => <li key={t.id}><Row title={t.name} note={describe(t, lookup)} picture={t} onClick={() => setOpen({ part: 'entry', id: t.id })} /></li>)}
+        {talents.map((t) => <li key={t.id}><Row title={t.name.replace(/^(spell effect|effect|talent):\s*/i, '')} note={describe(t, lookup, true)} picture={t} onClick={() => setOpen({ part: 'entry', id: t.id })} /></li>)}
       </Group>
     ),
     <Group key="gear" title="Gear" side={`${sheet.slots.used} of ${sheet.slots.max} slots`}>
@@ -243,7 +249,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
         const entry = lookup.get(item.contentId);
         return <li key={item.id}><Row title={entry?.name ?? 'Item'} note={itemNote(item)} picture={entry} onClick={() => setOpen({ part: 'item', id: item.id })} /></li>;
       })}
-      <li><Row title="Coins" note={purse} onClick={() => setOpen({ part: 'coins' })} /></li>
+      <li><Row title="Coins" note={purse} picture={{ id: '', kind: 'gear', picture: SCREEN_PICTURES.coins }} onClick={() => setOpen({ part: 'coins' })} /></li>
     </Group>,
   ];
 
@@ -252,11 +258,17 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
     switch (open.part) {
       case 'name': return <NameSheet name={c.name} onClose={close} onSave={(name) => set(() => api.characters.update(id, { name }))} />;
       case 'hp': {
-        const roll = c.level === 1 && !pending.some((p) => p.kind === 'hp') ? hpChoice(c, lookup) : undefined;
+        const still = pending.find((p) => p.kind === 'hp') ?? extra;
+        const roll = still ?? (c.level === 1 ? hpChoice(c, lookup) : undefined);
+        const hasClass = !!originOf(c, 'class', lookup);
         return (
           <Sheet title="Hit points" onClose={close}
-            foot={roll && <div className="actions"><Button grow onClick={() => setOpen({ part: 'choice', choice: roll })}>Roll again</Button></div>}>
-            <Parts num={sheet.hpMax} />
+            foot={!hasClass
+              ? <div className="actions"><Button look="main" grow onClick={() => setOpen({ part: 'pick', origin: 'class' })}>Choose a class</Button></div>
+              : roll && <div className="actions"><Button look={still ? 'main' : 'plain'} grow onClick={() => setOpen({ part: 'choice', choice: roll })}>{still ? 'Roll' : 'Roll again'}</Button></div>}>
+            {!hasClass ? <p>Choose a class first. It says which die you roll.</p>
+              : still && still !== extra ? <p>Not rolled yet.</p>
+                : <>{extra && <p>There is one more die to roll.</p>}<Parts num={sheet.hpMax} /></>}
           </Sheet>
         );
       }
@@ -264,7 +276,7 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       case 'alignment': return (
         <Sheet title="Alignment" onClose={close}>
           <ul className="rows">
-            {ALIGNMENTS.map((a) => <li key={a}><Row title={capital(a)} current={c.alignment === a} onClick={() => set(() => api.characters.update(id, { alignment: a }))} /></li>)}
+            {ALIGNMENTS.map((a) => <li key={a.value}><Row title={a.label} picture={a.picture} current={c.alignment === a.value} onClick={() => set(() => api.characters.update(id, { alignment: a.value }))} /></li>)}
           </ul>
         </Sheet>
       );
@@ -303,13 +315,11 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       case 'pick': return (
         <ContentPicker key={open.origin} title={kindName(open.origin)} kinds={[open.origin]}
           filter={(e) => !e.content.tags.includes('level-0')}
-          onPick={([picked]) => picked && set(replaceOrigin(open.origin, picked))} onClose={close} />
+          onPick={([picked]) => picked && set(replaceOrigin(open.origin, picked, lookup))} onClose={close} />
       );
       case 'choice': return (
         <Pending key={open.choice.path} hero={c} choice={open.choice} start={open.start} onClose={close}
-          onPick={(picked) => set((now) => open.choice.path === 'hp/1'
-            ? rollHp(now, picked, lookup)
-            : api.characters.choose(id, { path: open.choice.path, picked }))} />
+          onPick={(picked) => set(answer(hero, open.choice.path, picked, lookup))} />
       );
       case 'entry': {
         const entry = lookup.get(open.id);
@@ -340,18 +350,28 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
   return (
     <Screen title="Hero" back={to([])}
       foot={missing
-        ? <div className="actions"><Button look="main" grow busy={busy} onClick={() => draw((now) => finish(now, lookup))}>Choose the rest for me</Button></div>
+        ? (
+          <div className="actions">
+            <LinkButton href={to(['characters', id, nextStep(hero, null, lookup)])}>Step by step</LinkButton>
+            <Button look="main" grow busy={busy} onClick={() => draw((now) => finish(now, lookup, () => setNoGear(true)))}>Choose the rest for me</Button>
+          </div>
+        )
         : fresh ? <div className="actions"><Button grow busy={busy} onClick={() => draw(another())}>Another one</Button></div> : undefined}>
       {problem && (
         <Notice kind="error" actions={canRetry
           ? <Button busy={busy} onClick={() => void retry()}>Try again</Button>
           : <Button onClick={dismiss}>Close</Button>}>{problem}</Notice>
       )}
+      {noGear && !c.inventory.length && <Notice kind="info" actions={<LinkButton href={step('gear')}>Buy gear</LinkButton>}>Your hero has gold but no gear yet.</Notice>}
       <div className="hero">
         <HeroBar hero={hero} onPart={(part) => setOpen({ part })} />
         <div className="hero-parts">
           {missing ? [about, choices, ...play] : [...play, about, choices]}
-          <div><Button look="quiet" onClick={() => setOpen({ part: 'remove' })}>Remove hero</Button></div>
+          <div className="actions actions-wrap">
+            {unplayed && <LinkButton href={step('abilities')}>Roll abilities again</LinkButton>}
+            {unplayed && originOf(c, 'class', lookup) && c.inventory.every((i) => ordinary(i, lookup)) && <LinkButton href={step('gear')}>{c.inventory.length ? 'Change gear' : 'Buy gear'}</LinkButton>}
+            <Button look="quiet" onClick={() => setOpen({ part: 'remove' })}>Remove hero</Button>
+          </div>
         </div>
       </div>
       {sheetFor()}

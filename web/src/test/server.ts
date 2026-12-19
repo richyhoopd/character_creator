@@ -85,8 +85,16 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     if (!now) return fail(404, 'NOT_FOUND', 'Not found');
     if (method === 'DELETE') { delete characters[id]; return { status: 204 }; }
     if (method === 'PATCH') {
-      const { random, ...input } = body as CharacterPatch;
-      characters[id] = random ? randomCharacter(lookup, rng, { ...now, ...input }) : { ...now, ...input };
+      const { random, gear, ...input } = body as CharacterPatch;
+      const made = random ? randomCharacter(lookup, rng, { ...now, ...input }) : { ...now, ...input };
+      const hitDie = (c: CharacterData) => c.sources.map((s) => lookup.get(s)?.hitDie).find(Boolean);
+      // As the server does: hit points rolled with another die count no more.
+      if (!random && now.level === 1 && hitDie(now) && hitDie(made) !== hitDie(now)) made.hpGains = [];
+      if (gear) {
+        const { items, ...coins } = gear;
+        Object.assign(made, coins, { inventory: items.map((i) => ({ ...i, mods: [], broken: false, stashed: false })) });
+      }
+      characters[id] = made;
     }
     if (part === 'choices') {
       const { path, picked } = body as { path: string; picked: string[] };

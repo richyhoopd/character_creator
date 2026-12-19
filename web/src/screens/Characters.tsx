@@ -66,7 +66,7 @@ export function Characters() {
     setMaking(way);
     setProblem(null);
     make(way).then(
-      (id) => { if (here.current) go(to(['characters', id], way === 'random' ? { new: '1' } : {})); },
+      (id) => { if (here.current) go(way === 'random' ? to(['characters', id], { new: '1' }) : to(['characters', id, 'abilities'])); },
       (e: unknown) => { setProblem(messageOf(e)); },
     ).finally(() => { busy.current = false; setMaking(null); });
   };
@@ -91,7 +91,7 @@ export function Characters() {
       {heroes?.length === 0 && (
         <div className="ways">
           <button type="button" className="way way-main" aria-busy={making === 'random'} onClick={() => start('random')}>
-            <Picture of={{ id: '', kind: 'ancestry' }} size={96} />
+            <Picture of={{ id: '', kind: 'table' }} size={96} />
             <span><b>Make one for me</b><span>A whole hero, ready to play.</span></span>
           </button>
           <button type="button" className="way" aria-busy={making === 'blank'} onClick={() => start('blank')}>

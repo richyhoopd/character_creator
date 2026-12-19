@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { expect, it } from 'vitest';
 import type { CharacterData } from '../../../shared/engine/build';
 import { App } from '../App';
-import { ASH, LIBRARY } from '../test/heroes';
-import { fakeServer } from '../test/server';
+import { ASH, CREATION, LIBRARY } from '../test/heroes';
+import { entry, fakeServer } from '../test/server';
 
 const open = (over: Partial<CharacterData> = {}) => {
   const server = fakeServer({ content: LIBRARY, characters: { ash: { ...ASH, ...over } } });
@@ -191,4 +191,60 @@ it('says so when the hero does not exist', async () => {
   location.hash = '#/characters/nobody';
   render(<App />);
   expect(await screen.findByText('This hero is not here')).toBeVisible();
+});
+
+it('shows that hit points are not rolled yet, and offers the roll', async () => {
+  open({ hpGains: [] });
+  fireEvent.click(await button('Hit points, not rolled yet'));
+  expect(sheet().getByText('Not rolled yet.')).toBeVisible();
+  fireEvent.click(sheet().getByRole('button', { name: 'Roll' }));
+  fireEvent.click(sheet().getByRole('button', { name: '5' }));
+  fireEvent.click(sheet().getByRole('button', { name: 'Use it' }));
+  expect(await button('Hit points 5')).toBeVisible();
+});
+
+it('asks for a class before hit points', async () => {
+  open({ hpGains: [], sources: ['t:folk', 't:past'], choices: {} });
+  fireEvent.click(await button('Hit points, not rolled yet'));
+  expect(sheet().getByText(/^Choose a class first/)).toBeVisible();
+  fireEvent.click(sheet().getByRole('button', { name: 'Choose a class' }));
+  expect(sheet().getByRole('button', { name: /Torchbearer/ })).toBeVisible();
+});
+
+it('links to new abilities and other gear before the first game only', async () => {
+  open();
+  expect(await screen.findByRole('link', { name: 'Roll abilities again' })).toHaveAttribute('href', '#/characters/ash/abilities?only=1');
+  expect(screen.getByRole('link', { name: 'Change gear' })).toHaveAttribute('href', '#/characters/ash/gear?only=1');
+  cleanup();
+  open({ xp: 1 });
+  await button('Name Ash');
+  expect(screen.queryByRole('link', { name: 'Roll abilities again' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Change gear' })).toBeNull();
+});
+
+it('goes on step by step with a hero that is not finished', async () => {
+  open({ hpGains: [] });
+  expect(await screen.findByRole('link', { name: 'Step by step' })).toHaveAttribute('href', '#/characters/ash/class');
+});
+
+it('shows a thing once when the rules list it twice, and never says "Choose 1"', async () => {
+  const server = fakeServer({
+    content: [...LIBRARY, ...CREATION, entry('t:charge', 'Charge'), entry('t:charge2', 'Charge', { kind: 'class-ability' }),
+      entry('t:rider', 'Rider', { kind: 'class', hitDie: 'd8', grants: [{ ref: 't:charge' }, { ref: 't:charge2' }, { rollOn: 'c:guard-table' }] })],
+    characters: { ash: { ...ASH, sources: ['t:rider', 't:folk', 't:past'], choices: { 't:rider/2': ['9'], 't:rider/2/9/0': ['str', 'str'] } } },
+  });
+  location.hash = '#/characters/ash';
+  render(<App />);
+  expect(await screen.findAllByRole('button', { name: /^Charge/ })).toHaveLength(1);
+  expect(screen.queryByText(/Choose 1/)).toBeNull();
+  expect(screen.queryByText(/Class Talents/)).toBeNull();
+  expect(server.characters.ash).toBeDefined();
+});
+
+it('has a picture on every row', async () => {
+  open();
+  await button('Name Ash');
+  for (const name of [/^Alignment/, /^Coins/, /^Talent/]) expect((await button(name)).querySelector('.picture')).not.toBeNull();
+  fireEvent.click(await button(/^Alignment/));
+  for (const row of sheet().getAllByRole('button', { name: /Lawful|Neutral|Chaotic/ })) expect(row.querySelector('.picture')).not.toBeNull();
 });

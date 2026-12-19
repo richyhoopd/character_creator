@@ -65,8 +65,18 @@ export const newCharacter = z.strictObject({
 });
 export type NewCharacter = z.input<typeof newCharacter>;
 
-/** `random` completes the character after the other changes: answers already given stay, and so does its gold. */
-export const characterPatch = newCharacter.omit({ id: true }).extend({ extraSpells: contentIds(200) }).partial();
+const quantity = z.int().min(1).max(1_000_000);
+const purse = z.int().min(0).max(1_000_000);
+const grip = z.enum(['worn', 'one', 'two']).nullable();
+/** What a new hero owns, and the coins that are left. The browser makes the IDs, so the same gear sent again changes nothing. */
+const firstGear = z.strictObject({
+  gp: purse, sp: purse, cp: purse,
+  items: z.array(z.strictObject({ id: uuid, contentId, quantity, grip })).max(100),
+});
+export type FirstGear = z.input<typeof firstGear>;
+
+/** `gear` takes the place of all coins and items, until the hero has played. `random` completes the character after the other changes: answers already given stay, and so does its gold. */
+export const characterPatch = newCharacter.omit({ id: true }).extend({ extraSpells: contentIds(200), gear: firstGear }).partial();
 export type CharacterPatch = z.input<typeof characterPatch>;
 
 /**
@@ -101,7 +111,6 @@ export const coinsInput = z.strictObject({ gp: delta.optional(), sp: delta.optio
   .refine((c) => Object.values(c).some((n) => n !== undefined), 'Give at least one of gp, sp and cp');
 export type CoinsInput = z.input<typeof coinsInput>;
 
-const quantity = z.int().min(1).max(1_000_000);
 const mods = contentIds(20);
 export const newItem = z.strictObject({
   contentId, mods: mods.optional(), quantity: quantity.optional(), stashed: z.boolean().optional(),
@@ -110,7 +119,7 @@ export type NewItem = z.input<typeof newItem>;
 export const itemPatch = z.strictObject({
   quantity: quantity.optional(),
   mods: mods.optional(),
-  grip: z.enum(['worn', 'one', 'two']).nullable().optional(),
+  grip: grip.optional(),
   broken: z.boolean().optional(),
   stashed: z.boolean().optional(),
 }).refine((p) => !(p.stashed && p.grip), 'A stashed item cannot be held or worn');

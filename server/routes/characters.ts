@@ -7,7 +7,8 @@ import type { CharacterData, OwnedItem } from '../../shared/engine/build';
 import { equip } from '../../shared/engine/derive';
 import { applyChoice, levelUp, startLevelUp } from '../../shared/engine/level';
 import {
-  characterPatch, choiceInput, coinsInput, itemPatch, levelUpInput, newCharacter, newItem, randomHero as randomInput, xpInput, type CharacterSummary,
+  characterPatch, choiceInput, coinsInput, itemPatch, levelUpInput, newCharacter, newItem, randomHero as randomInput, xpInput,
+  type CharacterSummary, type FirstGear,
 } from '../../shared/protocol';
 import { accountOf } from '../auth';
 import { changeCharacter, createCharacter, loadCharacter, replaceCharacter, viewCharacter } from '../characters';
@@ -35,10 +36,25 @@ function mustBeSpells(ids: string[] | undefined, lookup: ContentLookup) {
   if (notSpell) throw new ApiError(422, 'NOT_A_SPELL', `"${notSpell}" is not a spell`);
 }
 
+function mustBeItems(ids: string[], lookup: ContentLookup) {
+  const notItem = ids.find((id) => !lookup.get(id)?.item);
+  if (notItem) throw new ApiError(422, 'NOT_AN_ITEM', `"${notItem}" is not an item`);
+}
+
 function hold(c: CharacterData, itemId: string, grip: 'worn' | 'one' | 'two', lookup: ContentLookup): OwnedItem[] {
   const result = equip(c, itemId, grip, lookup);
   if (!result.ok) throw new ApiError(409, 'HANDS_FULL', 'You only have two hands', { mustRemove: result.mustRemove });
   return result.inventory;
+}
+
+/** Everything the hero owns, replaced by what was bought before the first game. */
+function outfit(c: CharacterData, { items, ...coins }: FirstGear, lookup: ContentLookup): CharacterData {
+  if (c.level > 1 || c.xp > 0) throw new ApiError(409, 'ALREADY_PLAYED', 'This hero has already played, so their gear stays');
+  mustBeOffered(items.map((i) => i.contentId), lookup);
+  mustBeItems(items.map((i) => i.contentId), lookup);
+  const bare = items.map(({ grip: _, ...i }): OwnedItem => ({ ...i, mods: [], grip: null, broken: false, stashed: false }));
+  return items.reduce((now, { id, grip }) => (grip ? { ...now, inventory: hold(now, id, grip, lookup) } : now),
+    { ...c, ...coins, inventory: bare });
 }
 
 /** `changed` hears which session a character is in when they change. */
@@ -91,11 +107,12 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
   app.get<ById>('/api/characters/:id', async (req) => viewCharacter(db, accountOf(req).id, req.params.id));
 
   app.patch<ById>('/api/characters/:id', async (req) => {
-    const { random, ...input } = characterPatch.parse(req.body);
+    const { random, gear, ...input } = characterPatch.parse(req.body);
     return change(accountOf(req).id, req.params.id, (c, lookup) => {
       mustBeOffered(input.sources, lookup);
       mustBeSpells(input.extraSpells, lookup);
-      const changed = settle(c, { ...c, ...sent(input) }, lookup);
+      const settled = settle(c, { ...c, ...sent(input) }, lookup);
+      const changed = gear ? outfit(settled, gear, lookup) : settled;
       return random ? completeExisting(changed, lookup) : changed;
     });
   });
@@ -159,7 +176,7 @@ export function characterRoutes(app: FastifyInstance, db: Db, changed: (sessionI
     const { contentId, mods = [], quantity = 1, stashed = false } = newItem.parse(req.body);
     const view = await change(accountOf(req).id, req.params.id, (c, lookup) => {
       mustBeOffered([contentId, ...mods], lookup);
-      if (!lookup.get(contentId)?.item) throw new ApiError(422, 'NOT_AN_ITEM', `"${contentId}" is not an item`);
+      mustBeItems([contentId], lookup);
       const item: OwnedItem = { id: randomUUID(), contentId, mods, quantity, grip: null, broken: false, stashed };
       return { ...c, inventory: [...c.inventory, item] };
     });

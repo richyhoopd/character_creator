@@ -151,7 +151,7 @@ function carrying(i: ItemBlock): string {
 
 class Writer {
   private index: Index;
-  constructor(private c: Content, private lookup: Lookup) { this.index = indexOf(lookup); }
+  constructor(private c: Content, private lookup: Lookup, private owned = false) { this.index = indexOf(lookup); }
 
   name = (id: string) => (id === this.c.id ? this.c.name : this.lookup.get(id)?.name ?? 'something no longer in the library');
   private known = (ids: string[]) => ids.map((id) => this.lookup.get(id)).filter((x): x is Content => !!x);
@@ -229,6 +229,7 @@ class Writer {
 
   /** Who hands this out, in words: "Wizards start with it". */
   private whence(): string[] {
+    if (this.owned) return [];
     const users = this.users();
     const of = (kind: string) => users.filter((u) => u.kind === kind);
     const tables = of('table');
@@ -288,7 +289,7 @@ class Writer {
     const own = this.whence();
     const does = [...this.action(), ...this.effects(), ...this.grants(this.c.grants)];
     return [...(does.length ? ['A special ability', ...does] : [this.unnumbered()]),
-      ...(own.length ? own : owners.length ? [`Comes with the ${list(owners)} class`] : [])];
+      ...(own.length ? own : owners.length && !this.owned ? [`Comes with the ${list(owners)} class`] : [])];
   }
 
   private classOf(): string[] {
@@ -439,7 +440,10 @@ class Writer {
   }
 }
 
-/** A few plain sentences about what an entry does. Never empty, and never from `c.text`. */
-export function describe(c: Content, lookup: Lookup): string {
-  return new Writer(c, lookup).write();
+/**
+ * A few plain sentences about what an entry does. Never empty, and never from `c.text`. `owned`: a hero has it or is
+ * offered it, so who else hands it out is left out.
+ */
+export function describe(c: Content, lookup: Lookup, owned = false): string {
+  return new Writer(c, lookup, owned).write();
 }

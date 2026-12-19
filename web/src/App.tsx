@@ -12,6 +12,8 @@ import { Library } from './screens/Library';
 import { SignIn } from './screens/SignIn';
 import { Button } from './ui/Button';
 import { Empty, Loading } from './ui/feedback';
+import { Create } from './screens/create/Create';
+import { isStep } from './screens/create/Steps';
 import { Screen } from './ui/Screen';
 
 const Trouble = ({ message, retry }: { message: string; retry: () => void }) => (
@@ -21,7 +23,7 @@ const Trouble = ({ message, retry }: { message: string; retry: () => void }) => 
 function Screens() {
   const { parts, query } = useRoute();
   const { library, error, reload } = useLibraryState();
-  const [area, id] = parts;
+  const [area, id, step] = parts;
   const editing = area === 'new' || (area === 'edit' && id);
   if (!library) {
     return (
@@ -35,6 +37,7 @@ function Screens() {
     return <ContentEditor key={`${area}|${id ?? ''}|${from ?? ''}`} id={area === 'edit' ? id : undefined} from={from} kind={query.get('kind') ?? undefined} />;
   }
   if (area === 'library') return <Library id={id} query={query} />;
+  if (area === 'characters' && id && isStep(step)) return <Create key={`create|${id}`} id={id} step={step} only={query.has('only')} />;
   if (area === 'characters' && id) return <Hero key={id} id={id} fresh={query.has('new')} />;
   return <Characters />;
 }

@@ -375,6 +375,36 @@ describe('XP, coins and levels', () => {
   });
 });
 
+describe('the first gear', () => {
+  const kept = (c: CharacterView) => c.character.inventory.map((i) => [i.contentId, i.grip, i.quantity]).sort();
+  const ids = ['3f0c5f9e-3b0a-4a51-9a39-0d7b6f5a0001', '3f0c5f9e-3b0a-4a51-9a39-0d7b6f5a0002', '3f0c5f9e-3b0a-4a51-9a39-0d7b6f5a0003'];
+  const gear = { gp: 3, sp: 4, cp: 5, items: [{ id: ids[0], contentId: 'sword', quantity: 1, grip: 'one' }, { id: ids[1], contentId: 'shield', quantity: 1, grip: 'worn' }] };
+
+  it('puts items and coins in place at once, and the same gear again changes nothing', async () => {
+    const c = await create();
+    const first = await ana.patch(at(c), { gear });
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(kept(first.body)).toEqual([['shield', 'worn', 1], ['sword', 'one', 1]]);
+    expect(first.body.character).toMatchObject({ gp: 3, sp: 4, cp: 5 });
+    expect((await ana.patch(at(c), { gear })).body.character).toEqual(first.body.character);
+    const other = { gp: 1, sp: 0, cp: 0, items: [{ id: ids[2], contentId: 'greatsword', quantity: 1, grip: null }] };
+    const swapped = (await ana.patch(at(c), { gear: other })).body as CharacterView;
+    expect(kept(swapped)).toEqual([['greatsword', null, 1]]);
+    expect(swapped.character).toMatchObject({ gp: 1, sp: 0, cp: 0 });
+  });
+
+  it('refuses three hands of gear, what is not an item, and a hero that has levelled', async () => {
+    const c = await create();
+    const both = { ...gear, items: [...gear.items, { id: ids[2], contentId: 'greatsword', quantity: 1, grip: 'two' }] };
+    expect((await ana.patch(at(c), { gear: both })).body.error.code).toBe('HANDS_FULL');
+    expect((await ana.patch(at(c), { gear: { ...gear, items: [{ id: ids[0], contentId: 'spark', quantity: 1, grip: null }] } })).body.error.code).toBe('NOT_AN_ITEM');
+    expect((await ana.patch(at(c), { gear: { ...gear, items: [{ id: ids[0], contentId: 'nothing', quantity: 1, grip: null }] } })).body.error.code).toBe('UNKNOWN_CONTENT');
+    await ana.post(at(c, '/xp'), { delta: 1 });
+    expect((await ana.patch(at(c), { gear })).body.error.code).toBe('ALREADY_PLAYED');
+    expect(((await ana.get(at(c))).body as CharacterView).character.inventory).toEqual([]);
+  });
+});
+
 describe('items', () => {
   const add = async (c: CharacterView, contentId: string, over: object = {}) => {
     const res = await ana.post(at(c, '/items'), { contentId, ...over });

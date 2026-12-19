@@ -101,12 +101,12 @@ a.chip { text-decoration: none; }
 .money { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); }
 @media (min-width: 900px) {
   .hero { grid-template-columns: 22rem minmax(0, 1fr); gap: var(--space-32); }
-  .hero-bar { position: sticky; top: 5rem; }
+  .hero-bar { position: sticky; top: calc(var(--head, 4rem) + 1rem); }
 }
 /* On a phone the bar is two slim rows that stay under the title. The line of who the hero is slides away above them. */
 @media (max-width: 899px) {
   .hero { --kin: 1.5rem; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-16); }
-  .hero-bar { position: sticky; top: calc(4rem + var(--safe-top) - var(--kin)); z-index: 1; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: var(--space-4) var(--space-8); padding-bottom: var(--space-8); background: var(--cave); }
+  .hero-bar { position: sticky; top: calc(var(--head, 4rem) + var(--safe-top) - var(--kin)); z-index: 1; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: var(--space-4) var(--space-8); padding-bottom: var(--space-8); background: var(--cave); }
   .hero-who { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 var(--space-8); }
   .hero-who, .hero-numbers { grid-row: 2; }
   .hero-words { display: contents; }
@@ -131,3 +131,58 @@ a.chip { text-decoration: none; }
   .hero-bar { grid-template-columns: minmax(0, 1fr) 7.5rem 21rem; }
   .hero-abilities { grid-row: 2; grid-column: 3; }
 }
+
+/* ---- Create, step by step ---- */
+.screen:has(.steps) { --head: 7.75rem; }
+.steps { display: flex; gap: var(--space-4); margin-inline: calc(-1 * var(--space-16)); padding: 0 var(--space-16) var(--space-4); overflow-x: auto; scrollbar-width: none; }
+.steps > * { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-12); border-radius: var(--radius); color: var(--ash); }
+.steps a { color: var(--bone); background: var(--stone); font-weight: 600; text-decoration: none; }
+.steps a[aria-current] { background: var(--ledge-lit); }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); }
+.card { display: grid; align-content: start; gap: var(--space-4); width: 100%; height: 100%; padding: 0 0 var(--space-12); border-radius: var(--radius); background: var(--stone); color: var(--bone); text-align: left; cursor: pointer; overflow: hidden; transition: background var(--fast) var(--ease); }
+.card > :is(b, span) { padding-inline: var(--space-12); overflow-wrap: anywhere; }
+.card > b { font-family: var(--title); font-size: var(--text-21); line-height: 1.15; margin-top: var(--space-4); }
+.card > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ash); font-size: var(--text-14); line-height: 1.35; }
+.card[aria-current], .card:active { background: var(--ledge); }
+@media (hover: hover) { .card:hover { background: var(--ledge); } }
+.card-new { place-content: center; justify-items: center; min-height: 10rem; text-align: center; padding-top: var(--space-12); }
+.card-open { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-16); padding: var(--space-16); border-radius: var(--radius); background: var(--ledge); scroll-margin-top: calc(var(--head, 4rem) + 8rem); animation: arrive var(--light) var(--ease); }
+.card-open > .stack { grid-column: 1 / -1; }
+
+.chosen { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-12); }
+.chosen > .prose { grid-column: 1 / -1; }
+/* On the question's own ground a die needs the lighter one to be seen. */
+.asked .die:not(.die-on) svg { fill: var(--ledge-lit); }
+.asked { display: grid; gap: var(--space-12); padding: var(--space-16); border-radius: var(--radius); background: var(--ledge); min-width: 0; }
+.asked .btn:not(.btn-main), .asked .key { background: var(--ledge-lit); }
+
+.scores, .own-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-8); }
+.own-scores { grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: var(--space-8) var(--space-32); }
+.scores > div { padding: var(--space-12) var(--space-16); border-radius: var(--radius); background: var(--stone); }
+.scores dt { color: var(--ash); font-size: var(--text-14); }
+.scores dd { display: flex; align-items: baseline; gap: var(--space-12); margin: 0; font-family: var(--title); font-size: var(--text-21); }
+.scores dd b { font-size: var(--text-36); line-height: 1.1; }
+.scores dd span { color: var(--ash); }
+
+.spread { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.spread-one { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: var(--control); padding: 0 var(--space-12); border-radius: var(--radius); background: var(--ledge-lit); color: var(--bone); font-weight: 600; cursor: pointer; }
+.spread-one b { font-family: var(--title); font-size: var(--text-21); }
+.spread-one[aria-pressed='true'] { background: var(--ochre); color: var(--cave); }
+.spread-one:disabled { cursor: default; }
+.spread-one:disabled:not([aria-pressed='true']) { opacity: 0.6; }
+/* A long list keeps its button in reach, clear of the main action. */
+.several-use { position: sticky; bottom: calc(3.75rem + var(--safe-bottom)); z-index: 1; display: grid; padding-block: var(--space-8) var(--space-16); background: var(--ledge); }
+
+.purse .notice { padding: var(--space-8) 0 0; background: none; }
+.purse { position: sticky; top: calc(var(--head, 4rem) + var(--safe-top)); z-index: 1; padding: var(--space-12) var(--space-16); border-radius: var(--radius); background: var(--ledge); font-variant-numeric: tabular-nums; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.tab { min-height: var(--control); padding: 0 var(--space-16); border-radius: var(--radius); background: var(--stone); color: var(--bone); font-weight: 600; cursor: pointer; }
+.tab[aria-pressed='true'] { background: var(--ledge-lit); }
+@media (min-width: 640px) {
+  .cards { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+  .card-open > .picture { grid-row: 1 / 3; align-self: start; }
+  .card-open > .stack { grid-column: 2; }
+}
+/* The coins wait under the hero, which stays in sight too. */
+@media (max-width: 899px) { .purse { top: calc(var(--head, 4rem) + var(--safe-top) + 6.75rem); } }

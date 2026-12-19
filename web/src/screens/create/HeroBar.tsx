@@ -10,10 +10,11 @@ import { originOf } from './draft';
 export type BarPart = 'name' | 'hp' | 'ac' | Ability;
 
 /** Who the hero is and the numbers everyone asks for. Each one opens what it is made of. It stays in sight while the page scrolls. */
-export function HeroBar({ hero: { character: c, sheet }, onPart }: { hero: CharacterView; onPart: (part: BarPart) => void }) {
+export function HeroBar({ hero: { character: c, sheet, pending }, onPart }: { hero: CharacterView; onPart: (part: BarPart) => void }) {
   const { lookup } = useLibrary();
   const ancestry = originOf(c, 'ancestry', lookup);
   const charClass = originOf(c, 'class', lookup);
+  const rolled = !!charClass && !pending.some((p) => p.kind === 'hp');
   const who = [ancestry?.name, charClass?.name].filter(Boolean).join(' ');
   return (
     <section className="hero-bar" aria-label={c.name}>
@@ -26,8 +27,8 @@ export function HeroBar({ hero: { character: c, sheet }, onPart }: { hero: Chara
         {charClass && <Picture of={charClass} size={48} />}
       </div>
       <div className="hero-numbers">
-        <button type="button" className="number" aria-label={`Hit points ${sheet.hpMax.value}`} onClick={() => onPart('hp')}>
-          <span className="number-value">{sheet.hpMax.value}</span><span className="number-label">HP</span>
+        <button type="button" className="number" aria-label={rolled ? `Hit points ${sheet.hpMax.value}` : 'Hit points, not rolled yet'} onClick={() => onPart('hp')}>
+          <span className="number-value">{rolled ? sheet.hpMax.value : '–'}</span><span className="number-label">HP</span>
         </button>
         <button type="button" className="number" aria-label={`Armor class ${sheet.ac.value}`} onClick={() => onPart('ac')}>
           <span className="number-value">{sheet.ac.value}</span><span className="number-label">AC</span>

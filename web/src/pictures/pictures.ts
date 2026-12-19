@@ -25,8 +25,11 @@ const ANY_KIND = 'icons/perspective-dice-six-faces-random';
 /** The kinds that have a picture of their own. */
 export const picturedKinds = Object.keys(KIND_PICTURES);
 
-/** Every picture used as a fallback, so the scripts keep their files. */
-export const fallbackPictures = [...Object.values(KIND_PICTURES), ANY_KIND];
+/** Pictures the screens name themselves, for what is not in the library. */
+export const SCREEN_PICTURES = { lawful: 'icons/sun', neutral: 'icons/scales', chaotic: 'icons/moon', coins: 'icons/open-treasure-chest' } as const;
+
+/** Every picture that no line of map.json names, so the scripts keep their files. */
+export const fallbackPictures = [...Object.values(KIND_PICTURES), ANY_KIND, ...Object.values(SCREEN_PICTURES)];
 
 const own = (record: Record<string, string>, key: string) => (Object.hasOwn(record, key) ? record[key] : undefined);
 
