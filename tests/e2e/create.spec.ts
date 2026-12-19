@@ -26,7 +26,10 @@ test('from the list to a finished hero in at most four taps', async ({ page }) =
   expect(await numberIn(page.getByRole('button', { name: /^Hit points/ }))).toBeGreaterThan(0);
   expect(await numberIn(page.getByRole('button', { name: /^Armor class/ }))).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: /^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) \d+, / })).toHaveCount(6);
-  for (const part of ['Attacks', 'Gear', 'About']) await expect(page.getByRole('heading', { name: part, exact: true })).toBeVisible();
+  for (const [tab, part] of [['Actions', 'Attacks'], ['Gear', 'Gear'], ['Story', 'About']] as const) {
+    await page.getByRole('button', { name: tab, exact: true }).tap();
+    await expect(page.getByRole('heading', { name: part, exact: true })).toBeVisible();
+  }
   await expect(page.getByRole('button', { name: 'Choose the rest for me' })).toHaveCount(0);
   await expect(page.getByText('Still to choose')).toHaveCount(0);
   const [hero, ...others] = await heroes(page);
@@ -64,11 +67,13 @@ test('a lost answer makes one hero, not two', async ({ page }) => {
 test('a part is changed in place', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: /^Make one for me/ }).tap();
+  await page.getByRole('button', { name: 'Story', exact: true }).tap();
   await page.getByRole('button', { name: /^Alignment/ }).tap();
   await page.getByRole('dialog').getByRole('button', { name: 'Chaotic' }).tap();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Alignment.*Chaotic/ })).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: 'Story', exact: true }).tap();
   await expect(page.getByRole('button', { name: /^Alignment.*Chaotic/ })).toBeVisible();
 });
 
@@ -80,6 +85,7 @@ test('choosing it all yourself is never a dead end', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Ancestry.*Dwarf/ })).toBeVisible();
   await page.getByRole('button', { name: 'Choose the rest for me' }).tap();
   await expect(page.getByRole('heading', { name: 'Attacks' })).toBeVisible();
+  await page.getByRole('button', { name: 'Story', exact: true }).tap();
   await expect(page.getByRole('button', { name: /^Ancestry.*Dwarf/ })).toBeVisible();
   expect(await heroes(page)).toHaveLength(1);
 });
@@ -183,7 +189,8 @@ test('the hero stays in sight while the page scrolls', async ({ page }) => {
   await inSight(40);
   await page.getByRole('button', { name: 'Choose the rest for me' }).tap();
   await expect(page.getByRole('heading', { name: 'Attacks' })).toBeVisible();
-  await inSight(300);
+  await page.getByRole('button', { name: 'Story', exact: true }).tap();
+  await inSight(40);
   // Going back up by keyboard, the focused row is never under the bar.
   const foot = await page.evaluate(() => document.querySelector('.hero-bar')!.getBoundingClientRect().bottom);
   await last.focus();

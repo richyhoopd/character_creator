@@ -2,9 +2,9 @@
 // real server, so its messages are the real ones.
 import { vi } from 'vitest';
 import { validateContent, validateUnfinished, type Content } from '../../../shared/content';
-import { resolveCharacter, type CharacterData } from '../../../shared/engine/build';
+import { resolveCharacter, type CharacterData, type OwnedItem } from '../../../shared/engine/build';
 import { deriveSheet } from '../../../shared/engine/derive';
-import { applyChoice, firstHpWith, randomCharacter } from '../../../shared/engine/level';
+import { applyChoice, firstHpWith, levelUp, randomCharacter } from '../../../shared/engine/level';
 import type { Account, CharacterPatch, ContentEntry, ErrorBody, NewCharacter, RandomHero } from '../../../shared/protocol';
 import { lookupOver } from '../library/lookup';
 
@@ -53,7 +53,7 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
   let dice = 0;
   const rng = (sides: number) => (dice++ % sides) + 1;
 
-  const hero = (method: string, [id, part]: string[], body: object): { status: number; body?: unknown } => {
+  const hero = (method: string, [id, part, itemId]: string[], body: object): { status: number; body?: unknown } => {
     const lookup = lookupOver(all());
     const view = (who: string, status = 200) => ({
       status, body: { id: who, character: characters[who]!, sheet: deriveSheet(characters[who]!, lookup), pending: resolveCharacter(characters[who]!, lookup).pending,
@@ -85,6 +85,32 @@ export function fakeServer({ signedIn = true, content = [], mine = [], character
     }
     const now = characters[id];
     if (!now) return fail(404, 'NOT_FOUND', 'Not found');
+    if (part === 'items') {
+      const sent = body as Partial<OwnedItem>;
+      if (method !== 'POST' && !now.inventory.some((i) => i.id === itemId)) return fail(404, 'NOT_FOUND', 'Not found');
+      const inventory = method === 'POST'
+        ? [...now.inventory, { id: `item-${++made}`, contentId: '', mods: [], quantity: 1, grip: null, broken: false, stashed: false, ...sent }]
+        : now.inventory.flatMap((i) => (i.id !== itemId ? [i] : method === 'DELETE' ? [] : [{ ...i, ...sent }]));
+      characters[id] = { ...now, inventory };
+      return view(id, method === 'POST' ? 201 : 200);
+    }
+    if (part === 'xp') {
+      characters[id] = { ...now, xp: Math.max(0, now.xp + (body as { delta: number }).delta) };
+      return view(id);
+    }
+    if (part === 'coins') {
+      const by = body as { gp?: number; sp?: number; cp?: number };
+      const next = { gp: now.gp + (by.gp ?? 0), sp: now.sp + (by.sp ?? 0), cp: now.cp + (by.cp ?? 0) };
+      if (Math.min(...Object.values(next)) < 0) return fail(409, 'NOT_ENOUGH', 'There is not enough gp');
+      characters[id] = { ...now, ...next };
+      return view(id);
+    }
+    if (part === 'level-up') {
+      const { fromLevel, ...input } = body as { fromLevel: number; hpDice: number[]; newClass?: string };
+      if (fromLevel !== now.level) return fail(409, 'LEVEL_CHANGED', 'The level changed');
+      characters[id] = levelUp(now, lookup, input).character;
+      return view(id);
+    }
     if (method === 'DELETE') { delete characters[id]; return { status: 204 }; }
     if (method === 'PATCH') {
       const { random, gear, ...input } = body as CharacterPatch;

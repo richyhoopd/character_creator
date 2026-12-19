@@ -202,6 +202,7 @@ a.chip { text-decoration: none; }
 .spread-one:disabled:not([aria-pressed='true']) { opacity: 0.6; }
 /* A long list keeps its button in reach, clear of the main action. */
 .several-use { position: sticky; bottom: calc(3.75rem + var(--safe-bottom)); z-index: 1; display: grid; padding-block: var(--space-8) var(--space-16); background: var(--ledge); }
+.screen:not(:has(.screen-foot)) .several-use { bottom: 0; padding-bottom: calc(var(--space-16) + var(--safe-bottom)); }
 
 .purse .notice { padding: var(--space-8) 0 0; background: none; }
 .purse { position: sticky; top: calc(var(--head, 4rem) + var(--safe-top)); z-index: 1; padding: var(--space-12) var(--space-16); border-radius: var(--radius); background: var(--ledge); font-variant-numeric: tabular-nums; }
@@ -215,3 +216,15 @@ a.chip { text-decoration: none; }
 }
 /* The coins wait under the hero, which stays in sight too. */
 @media (max-width: 899px) { .purse { top: calc(var(--head, 4rem) + var(--safe-top) + 6.75rem); } }
+
+/* ---- The sheet of a hero ---- */
+.hero-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.hero-tabs .tab { padding: 0 var(--space-4); }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.5rem, 1fr)); gap: var(--space-4); width: 100%; min-height: var(--control); padding: var(--space-8) 0; background: var(--cave); cursor: pointer; }
+.slot { height: 1.5rem; border-radius: 4px; background: var(--line); }
+.slot-full { background: var(--bone); }
+.slot-over { background: var(--red); }
+.big-number { font: 700 var(--text-25)/1 var(--title); font-variant-numeric: tabular-nums; }
+.purse-now { display: grid; gap: var(--space-4); text-align: center; }
+.amount { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+.amount > span { flex: 1 1 6rem; }

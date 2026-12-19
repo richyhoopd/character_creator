@@ -13,6 +13,7 @@ import { SignIn } from './screens/SignIn';
 import { Button } from './ui/Button';
 import { Empty, Loading } from './ui/feedback';
 import { Create } from './screens/create/Create';
+import { LevelUp } from './screens/LevelUp';
 import { isStep } from './screens/create/Steps';
 import { Screen } from './ui/Screen';
 
@@ -38,6 +39,7 @@ function Screens() {
   }
   if (area === 'library') return <Library id={id} query={query} />;
   if (area === 'characters' && id && isStep(step)) return <Create key={`create|${id}`} id={id} step={step} only={query.has('only')} />;
+  if (area === 'characters' && id && step === 'level-up') return <LevelUp key={`level-up|${id}`} id={id} />;
   if (area === 'characters' && id) return <Hero key={id} id={id} fresh={query.has('new')} />;
   return <Characters />;
 }

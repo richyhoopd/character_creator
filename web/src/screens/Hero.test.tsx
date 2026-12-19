@@ -12,15 +12,19 @@ const open = (over: Partial<CharacterData> = {}) => {
   return server;
 };
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
+const tab = async (name: string) => fireEvent.click(await button(name));
 const sheet = () => within(screen.getByRole('dialog'));
 
 it('shows every part, and each is a button', async () => {
   open();
   for (const name of [
     'Name Ash', 'Hit points 6', /^Armor class \d+$/, 'Strength 12, +1', 'Dexterity 10, +0', 'Constitution 10, +0', 'Intelligence 10, +0',
-    'Wisdom 10, +0', 'Charisma 10, +0', /^Ancestry.*Marsh folk/, /^Class.*Torchbearer/, /^Background.*Ferry keeper/, /^Alignment.*Neutral/,
-    /^Old club.*\+1/, /^Strong/, /^Old club.*In hand/, /^Coins.*12 gp 3 sp/,
+    'Wisdom 10, +0', 'Charisma 10, +0', /^Old club.*\+1/, /^Strong/,
   ]) expect(await button(name)).toBeVisible();
+  await tab('Gear');
+  for (const name of [/^Old club.*In hand/, /^Coins.*12 gp 3 sp/]) expect(await button(name)).toBeVisible();
+  await tab('Story');
+  for (const name of [/^Ancestry.*Marsh folk/, /^Class.*Torchbearer/, /^Background.*Ferry keeper/, /^Alignment.*Neutral/]) expect(await button(name)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Another one' })).toBeNull();
 });
 
@@ -54,6 +58,7 @@ it('changes the name', async () => {
 
 it('reads about the ancestry, then changes only that', async () => {
   const server = open();
+  await tab('Story');
   fireEvent.click(await button(/^Ancestry/));
   expect(sheet().getByText('Born in the reeds.')).toBeVisible();
   fireEvent.click(sheet().getByRole('button', { name: 'Change ancestry' }));
@@ -63,6 +68,7 @@ it('reads about the ancestry, then changes only that', async () => {
 });
 
 const changeTalent = async (to: string) => {
+  await tab('Story');
   fireEvent.click(await button(/^Talent/));
   fireEvent.click(sheet().getByRole('button', { name: new RegExp(`^${to}`) }));
 };
@@ -179,6 +185,7 @@ it('finishes a hero without changing what is there', async () => {
 
 it('removes a hero only after asking', async () => {
   const server = open();
+  await tab('Story');
   fireEvent.click(await button('Remove hero'));
   expect(server.characters.ash).toBeDefined();
   fireEvent.click(sheet().getByRole('button', { name: 'Remove' }));
@@ -213,12 +220,15 @@ it('asks for a class before hit points', async () => {
 
 it('links to new abilities and other gear before the first game only', async () => {
   open();
+  await tab('Story');
   expect(await screen.findByRole('link', { name: 'Roll abilities again' })).toHaveAttribute('href', '#/characters/ash/abilities?only=1');
+  await tab('Gear');
   expect(screen.getByRole('link', { name: 'Change gear' })).toHaveAttribute('href', '#/characters/ash/gear?only=1');
   cleanup();
   open({ xp: 1 });
-  await button('Name Ash');
+  await tab('Story');
   expect(screen.queryByRole('link', { name: 'Roll abilities again' })).toBeNull();
+  await tab('Gear');
   expect(screen.queryByRole('link', { name: 'Change gear' })).toBeNull();
 });
 
@@ -235,7 +245,9 @@ it('shows a thing once when the rules list it twice, and never says "Choose 1"',
   });
   location.hash = '#/characters/ash';
   render(<App />);
+  await tab('Actions');
   expect(await screen.findAllByRole('button', { name: /^Charge/ })).toHaveLength(1);
+  await tab('Story');
   expect(screen.queryByText(/Choose 1/)).toBeNull();
   expect(screen.queryByText(/Class Talents/)).toBeNull();
   expect(server.characters.ash).toBeDefined();
@@ -243,8 +255,10 @@ it('shows a thing once when the rules list it twice, and never says "Choose 1"',
 
 it('has a picture on every row', async () => {
   open();
-  await button('Name Ash');
-  for (const name of [/^Alignment/, /^Coins/, /^Talent/]) expect((await button(name)).querySelector('.picture')).not.toBeNull();
+  await tab('Gear');
+  expect((await button(/^Coins/)).querySelector('.picture')).not.toBeNull();
+  await tab('Story');
+  for (const name of [/^Alignment/, /^Talent/]) expect((await button(name)).querySelector('.picture')).not.toBeNull();
   fireEvent.click(await button(/^Alignment/));
   for (const row of sheet().getAllByRole('button', { name: /Lawful|Neutral|Chaotic/ })) expect(row.querySelector('.picture')).not.toBeNull();
 });

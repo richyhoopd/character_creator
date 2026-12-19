@@ -15,7 +15,8 @@ export function HeroBar({ hero: { character: c, sheet, pending }, onPart }: { he
   const ancestry = originOf(c, 'ancestry', lookup);
   const charClass = originOf(c, 'class', lookup);
   const rolled = !!charClass && !pending.some((p) => p.kind === 'hp');
-  const who = [ancestry?.name, charClass?.name].filter(Boolean).join(' ');
+  // Before the first level the class only says "level 0", and the level is said anyway.
+  const who = [ancestry?.name, c.level > 0 && charClass?.name].filter(Boolean).join(' ');
   return (
     <section className="hero-bar" aria-label={c.name}>
       <div className="hero-who">
@@ -24,7 +25,7 @@ export function HeroBar({ hero: { character: c, sheet, pending }, onPart }: { he
           <button type="button" className="hero-name" aria-label={`Name ${c.name}`} onClick={() => onPart('name')}><span>{c.name}</span></button>
           <p className="quiet hero-kin">{who ? `${who}, level\u00a0${c.level}` : `Level ${c.level}`}</p>
         </div>
-        {charClass && <Picture of={charClass} size={48} />}
+        {charClass && c.level > 0 && <Picture of={charClass} size={48} />}
       </div>
       <div className="hero-numbers">
         <button type="button" className="number" aria-label={rolled ? `Hit points ${sheet.hpMax.value}` : 'Hit points, not rolled yet'} onClick={() => onPart('hp')}>
