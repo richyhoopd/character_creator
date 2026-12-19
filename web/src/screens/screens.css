@@ -45,18 +45,19 @@ a.chip { text-decoration: none; }
 /* ---- Editor ---- */
 .block { display: grid; gap: var(--space-12); padding-top: var(--space-12); scroll-margin-top: 5rem; }
 .block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
-.block-head .btn { margin-right: calc(var(--space-12) * -1); }
 .block-bad .block-head h2 { color: var(--red); }
 #block-name { scroll-margin-top: 5rem; }
-.edit-row { display: flex; align-items: center; }
+.edit-row { display: flex; align-items: center; gap: var(--space-4); }
 .edit-row .row-link { flex: 1; min-width: 0; width: auto; }
 .edit-row .row-end { display: none; }
-.edit-row .btn { margin-right: calc(var(--space-12) * -1); flex: none; }
+.edit-row .btn { flex: none; }
 .entry-field { display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); }
 .entry-field > span { flex: 1; min-width: 0; font-weight: 600; }
 .entry-field > .quiet { font-weight: 400; }
 .said { font-size: var(--text-18); font-weight: 600; min-height: 1.5em; }
-.advanced summary { display: flex; align-items: center; min-height: var(--control); cursor: pointer; color: var(--ash); font-weight: 600; gap: var(--space-4); }
+.advanced summary { display: flex; align-items: center; width: fit-content; min-height: var(--control); padding: 0 var(--space-16); border-radius: var(--radius); background: var(--ledge); cursor: pointer; font-weight: 600; gap: var(--space-8); }
+.advanced summary:active { background: var(--ledge-lit); }
+@media (hover: hover) { .advanced summary:hover { background: var(--ledge-lit); } }
 .advanced summary svg { transition: rotate var(--fast) var(--ease); }
 .advanced[open] summary svg { rotate: 180deg; }
 .advanced .stack { padding-top: var(--space-8); }

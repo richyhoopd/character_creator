@@ -9,7 +9,7 @@ export function Keypad({ onDigit, onDelete, extra }: { onDigit: (digit: string) 
       {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(digit)}
       {extra ?? <span />}
       {digit('0')}
-      <button type="button" className="key key-quiet" aria-label="Delete" onClick={onDelete}><Delete size={24} aria-hidden /></button>
+      <button type="button" className="key" aria-label="Delete" onClick={onDelete}><Delete size={24} aria-hidden /></button>
     </div>
   );
 }

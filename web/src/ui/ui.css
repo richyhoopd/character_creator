@@ -33,14 +33,11 @@ svg { flex: none; display: block; }
 .btn-danger { color: var(--red); }
 .btn-grow { flex: 1 1 0; min-width: 0; }
 .btn-icon { width: var(--control); padding: 0; }
-/* A lone icon needs no ground until it is touched. */
-.btn-quiet.btn-icon { background: transparent; }
 .btn[aria-disabled='true'] { opacity: 0.55; cursor: default; }
 /* Not yet possible: the light is off, and the words say what is missing. */
 .btn:disabled, .btn:disabled:hover { background: var(--stone); color: var(--ash); cursor: default; transform: none; }
 @media (hover: hover) {
   .btn:hover { background: var(--ledge-lit); }
-  .btn-quiet.btn-icon:hover { background: var(--ledge); }
   .btn-main:hover { background: var(--ochre-lit); }
 }
 .spin { animation: spin 900ms linear infinite; }
@@ -66,7 +63,8 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 .search .input { padding-left: 2.75rem; padding-right: 3.25rem; }
 .search .input::-webkit-search-cancel-button { display: none; }
 .search > svg { position: absolute; left: var(--space-12); top: 50%; translate: 0 -50%; color: var(--ash); pointer-events: none; }
-.search .btn { position: absolute; right: 0; top: 0; }
+/* It sits on the field, so it takes the next ground up. */
+.search .btn { position: absolute; right: 0; top: 0; background: var(--ledge-lit); }
 
 .stepper { display: grid; grid-template-columns: var(--control) minmax(3.5rem, 6rem) var(--control); gap: var(--space-8); }
 .stepper .input { text-align: center; font-weight: 600; font-size: var(--text-18); padding-inline: var(--space-4); }
@@ -152,10 +150,8 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
   position: sticky; top: 0; z-index: 2; display: grid; gap: var(--space-12); background: var(--cave);
   padding: calc(var(--space-8) + var(--safe-top)) var(--space-16) var(--space-8);
 }
-.screen-bar { display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); }
+.screen-bar { display: flex; align-items: center; gap: var(--space-12); min-height: var(--control); }
 .screen-title { flex: 1; min-width: 0; font-size: var(--text-30); overflow-wrap: anywhere; }
-.screen-bar .btn-icon:first-child { margin-left: calc(var(--space-12) * -1); }
-.screen-bar .btn-icon:last-child { margin-right: calc(var(--space-12) * -1); }
 .screen-body { flex: 1; padding: var(--space-8) var(--space-16) var(--space-32); display: grid; align-content: start; gap: var(--space-24); min-width: 0; }
 .screen-body > * { min-width: 0; }
 .screen-foot {
@@ -176,7 +172,7 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 .sheet::backdrop { background: rgb(10 7 5 / 0.7); animation: fade var(--light) var(--ease); }
 @keyframes rise { from { translate: 0 32px; opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
-.sheet-head { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-12) var(--space-4) var(--space-8) var(--space-16); }
+.sheet-head { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-12) var(--space-16) var(--space-8); }
 .sheet-head h2 { flex: 1; min-width: 0; font-size: var(--text-25); }
 .sheet-fixed { padding: 0 var(--space-16) var(--space-8); display: grid; gap: var(--space-8); }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-8) var(--space-16) var(--space-24); display: grid; align-content: start; gap: var(--space-16); scrollbar-color: var(--line) transparent; }
@@ -206,7 +202,6 @@ textarea.input { min-height: 7rem; resize: none; line-height: 1.5; field-sizing:
 .key { display: grid; place-items: center; min-height: var(--action); border: 0; border-radius: var(--radius); background: var(--ledge); font-size: var(--text-25); font-weight: 600; transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease); user-select: none; padding: 0; }
 .key:active { background: var(--ledge-lit); }
 .key[aria-pressed='true'] { background: var(--ochre); color: var(--cave); }
-.key-quiet { background: transparent; }
 @media (hover: hover) { .key:hover { background: var(--ledge-lit); } .key[aria-pressed='true']:hover { background: var(--ochre-lit); } }
 .dice { display: grid; gap: var(--space-16); }
 .dice-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-12); }

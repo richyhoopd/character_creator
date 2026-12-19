@@ -83,6 +83,25 @@ describe('No lines around or between things', () => {
   });
 });
 
+describe('A ground under every control', () => {
+  const rules = files('.css').flatMap((s) => declarations(s.text).map((d) => ({ ...d, name: s.name })));
+  const grounds = rules.filter((d) => /^background(-color)?$/.test(d.prop));
+
+  it('leaves none without one', () => {
+    // A die draws its own ground, in its own shape, behind the number.
+    expect(grounds.filter((d) => /\.btn|\.key|\.chip|\.row-link|\.input|\.number|summary/.test(d.selector) && /^(none|transparent)$/.test(d.value))
+      .map((d) => `${d.name}:${d.line}  ${d.selector}`)).toEqual([]);
+  });
+
+  it('gives Advanced a ground', () => expect(grounds.some((d) => d.selector === '.advanced summary')).toBe(true));
+
+  it('keeps the clear button apart from the search field it sits on', () => {
+    const on = (selector: string) => grounds.filter((d) => d.selector.split(/,\s*/).includes(selector)).at(-1)?.value;
+    expect(on('.search .btn')).toBeTruthy();
+    expect(on('.search .btn')).not.toBe(on('.input'));
+  });
+});
+
 describe('The check itself', () => {
   it.each([
     'a { border: 1px solid red; }', 'a { border-top: 1px solid red }', 'a { border-color: red; }', 'a { border-style: dashed; }',
