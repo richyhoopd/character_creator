@@ -8,7 +8,7 @@ import { lookupOver } from '../library/lookup';
 import { ASH, LIBRARY } from '../test/heroes';
 import { entry, fakeServer } from '../test/server';
 
-type Answer = { ok: true; step?: Step } | { ok: false; error: { code: string; message: string } };
+type Answer = { ok: true; step?: Step } | ({ ok: true } & Pick<NonNullable<SessionView['me']>, 'character' | 'sheet' | 'state'>) | { ok: false; error: { code: string; message: string } };
 type Sent = { message: string; input: Record<string, unknown> };
 
 /** The line to the table: it keeps what was sent, and `reply` says what comes back (`lost`: nothing does). */
@@ -237,4 +237,30 @@ it('says why oil cannot be lit without a lantern', async () => {
   await tell(withPack(own('t:oil'), own('t:lamp')));
   await tap(/^Oil/);
   expect(sentAs('light:toggle')).toMatchObject([{ itemId: 't:oil' }]);
+});
+
+it('shows all of my hero from my picture, only to read, and comes back to the game', async () => {
+  await sit(table());
+  await tap('See all of Ash');
+  expect(screen.getByRole('heading', { level: 2, name: 'Ash' })).toBeVisible();
+  expect(screen.getByRole('button', { name: /^Hit points \d+ of \d+$/ })).toBeVisible();
+  await tap('Gear');
+  expect(screen.queryByRole('button', { name: 'Add to gear' })).toBeNull();
+  expect(sentAs('session:look')).toHaveLength(0);
+  await tap('Back');
+  expect(await screen.findByRole('button', { name: 'See all of Ash' })).toBeVisible();
+});
+
+it('shows the hero of another person, and nothing for a person without a phone', async () => {
+  const people = [...table().participants, { id: 'p3', name: 'Tom', hasPhone: false, connected: false, status: 'up' as const }];
+  const wren = me({ character: { ...ASH, name: 'Wren' } });
+  line.reply = ({ message }) => (message === 'session:look' ? { ok: true, character: wren.character, sheet: wren.sheet, state: wren.state } : { ok: true });
+  await sit(table({ participants: people }));
+  await tap('The table');
+  expect(screen.queryByRole('button', { name: /^Tom/ })).toBeNull();
+  await tap(/^Wren/);
+  expect(await screen.findByRole('heading', { level: 2, name: 'Wren' })).toBeVisible();
+  expect(sentAs('session:look')).toMatchObject([{ participantId: 'p2' }]);
+  await tap('Back');
+  expect(await screen.findByRole('button', { name: /^Wren/ })).toBeVisible();
 });

@@ -42,15 +42,19 @@ function Group({ title, side, children }: { title: string; side?: ReactNode; chi
 }
 
 /** What a hero does, carries, casts and is. Every row opens in place. */
-export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }: {
+export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities, readOnly }: {
   hero: CharacterView; tab: Tab; onTab: (tab: Tab) => void; onOpen: (open: Open) => void;
   /** Where to buy the gear again and to roll the abilities again, while that is still possible. */
   gear?: string; abilities?: string;
+  /** Somebody looks at it from the table: what there is to know, and nothing to change. */
+  readOnly?: boolean;
 }) {
   const { lookup } = useLibrary();
   const { character: c, sheet, pending } = hero;
   const extra = extraDie(hero, lookup);
-  const wrong = unusable(c, lookup);
+  const wrong = readOnly ? [] : unusable(c, lookup);
+  const none = readOnly ? 'None' : 'Choose one';
+  const edit = (open: Open) => (readOnly ? undefined : () => setOpen(open));
   const origins = ORIGINS.map((kind) => ({ kind, entry: originOf(c, kind, lookup) }));
   const apart = new Set(['ancestry', 'class', 'background', 'spell', 'language']);
   // Without the gear: what an item is and does is read on the item.
@@ -65,19 +69,19 @@ export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }:
     <Group key="about" title="About">
       {origins.map(({ kind, entry }) => (
         <li key={kind}>
-          <Row title={kindName(kind)} note={entry?.name ?? 'Choose one'} picture={entry ?? { id: '', kind }}
-            onClick={() => setOpen({ part: entry ? 'origin' : 'pick', origin: kind })} />
+          <Row title={kindName(kind)} note={entry?.name ?? none} picture={entry ?? { id: '', kind }}
+            onClick={entry ? () => setOpen({ part: 'origin', origin: kind }) : edit({ part: 'pick', origin: kind })} />
         </li>
       ))}
-      <li><Row title="Alignment" note={c.alignment ? capital(c.alignment) : 'Choose one'}
-        picture={ALIGNMENTS.find((a) => a.value === c.alignment)?.picture ?? { id: '', kind: 'alignment', picture: SCREEN_PICTURES.neutral }} onClick={() => setOpen({ part: 'alignment' })} /></li>
+      <li><Row title="Alignment" note={c.alignment ? capital(c.alignment) : none}
+        picture={ALIGNMENTS.find((a) => a.value === c.alignment)?.picture ?? { id: '', kind: 'alignment', picture: SCREEN_PICTURES.neutral }} onClick={edit({ part: 'alignment' })} /></li>
       {sheet.languages.length > 0 && (
         <li><Row title="Speaks" picture={lookup.get(sheet.languages[0] ?? '') ?? { id: '', kind: 'language' }} note={sheet.languages.map((l) => lookup.get(l)?.name ?? plain(l)).join(', ')} onClick={() => setOpen({ part: 'languages' })} /></li>
       )}
     </Group>
   );
   const pictureOf = (p: PendingChoice) => ({ id: '', kind: p.dice?.length ? 'table' : 'talent' });
-  const choices = (pending.length > 0 || made.length > 0 || extra) && (
+  const choices = !readOnly && (pending.length > 0 || made.length > 0 || extra) && (
     <Group key="choices" title="Choices">
       {pending.map((p) => <li key={p.path}><Row title={choiceTitle(p, lookup)} note="Still to choose" picture={pictureOf(p)} onClick={() => setOpen({ part: 'choice', choice: p })} /></li>)}
       {extra && <li><Row title="Roll one more die" note="Your hero now rolls more dice for hit points" picture={pictureOf(extra)} onClick={() => setOpen({ part: 'choice', choice: extra })} /></li>}
@@ -96,7 +100,7 @@ export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }:
             return <li key={`${a.itemId}-${a.kind}-${a.hands}`}><Row title={a.name} note={hitNote(a)} picture={entry} onClick={() => setOpen({ part: 'attack', at })} /></li>;
           })}
         </Group>
-        {!sheet.attacks.length && <p>No weapon in hand. Hold one under Gear.</p>}
+        {!sheet.attacks.length && <p>{readOnly ? 'No weapon in hand.' : 'No weapon in hand. Hold one under Gear.'}</p>}
         {talents.length > 0 && (
           <Group title="Talents">
             {talents.map((t) => <li key={t.id}><Row title={t.name.replace(/^(spell effect|effect|talent):\s*/i, '')} note={describe(t, lookup, true)} picture={t} onClick={() => setOpen({ part: 'entry', id: t.id })} /></li>)}
@@ -114,14 +118,16 @@ export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }:
               const entry = lookup.get(item.contentId);
               return <li key={item.id}><Row title={entry?.name ?? 'Item'} note={wrong.includes(item) ? `${itemNote(item)} · your class cannot use it` : itemNote(item)} picture={entry} onClick={() => setOpen({ part: 'item', id: item.id })} /></li>;
             })}
-            <li><Row title="Coins" note={purse} picture={{ id: '', kind: 'gear', picture: SCREEN_PICTURES.coins }} onClick={() => setOpen({ part: 'coins' })} /></li>
+            <li><Row title="Coins" note={purse} picture={{ id: '', kind: 'gear', picture: SCREEN_PICTURES.coins }} onClick={edit({ part: 'coins' })} /></li>
           </ul>
         </section>
-        <div className="actions actions-wrap">
-          <Button icon={<CirclePlus size={20} aria-hidden />} onClick={() => setOpen({ part: 'add' })}>Add to gear</Button>
-          <Button icon={<Hammer size={20} aria-hidden />} onClick={() => setOpen({ part: 'make' })}>Make your own</Button>
-          {gear && <LinkButton href={gear}>{c.inventory.length ? 'Change gear' : 'Buy gear'}</LinkButton>}
-        </div>
+        {!readOnly && (
+          <div className="actions actions-wrap">
+            <Button icon={<CirclePlus size={20} aria-hidden />} onClick={() => setOpen({ part: 'add' })}>Add to gear</Button>
+            <Button icon={<Hammer size={20} aria-hidden />} onClick={() => setOpen({ part: 'make' })}>Make your own</Button>
+            {gear && <LinkButton href={gear}>{c.inventory.length ? 'Change gear' : 'Buy gear'}</LinkButton>}
+          </div>
+        )}
       </>
     ),
     spells: () => (
@@ -137,14 +143,16 @@ export function HeroTabs({ hero, tab, onTab, onOpen: setOpen, gear, abilities }:
     ),
     story: () => (
       <>
-        {pending.length > 0 || extra ? [choices, about] : [about, choices]}
+        {!readOnly && (pending.length > 0 || extra) ? [choices, about] : [about, choices]}
         <Group title="Experience">
-          <li><Row title={`Level ${c.level}`} note={`${c.xp} of ${xpToLevel(c.level)} XP for the next level`} picture={{ id: '', kind: 'class-ability' }} onClick={() => setOpen({ part: 'xp' })} /></li>
+          <li><Row title={`Level ${c.level}`} note={`${c.xp} of ${xpToLevel(c.level)} XP for the next level`} picture={{ id: '', kind: 'class-ability' }} onClick={edit({ part: 'xp' })} /></li>
         </Group>
-        <div className="actions actions-wrap">
-          {abilities && <LinkButton href={abilities}>Roll abilities again</LinkButton>}
-          <Button look="quiet" onClick={() => setOpen({ part: 'remove' })}>Remove hero</Button>
-        </div>
+        {!readOnly && (
+          <div className="actions actions-wrap">
+            {abilities && <LinkButton href={abilities}>Roll abilities again</LinkButton>}
+            <Button look="quiet" onClick={() => setOpen({ part: 'remove' })}>Remove hero</Button>
+          </div>
+        )}
       </>
     ),
   };

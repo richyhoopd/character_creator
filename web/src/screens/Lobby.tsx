@@ -9,6 +9,7 @@ import { TextField } from '../ui/fields';
 import { Row } from '../ui/Row';
 import { Screen } from '../ui/Screen';
 import { Notices } from './play/Notices';
+import { useLook } from './play/HeroView';
 import { EndSession, People } from './play/People';
 import { address, lastPlace } from './play/place';
 import type { Table } from './play/useTable';
@@ -102,6 +103,7 @@ export function Join({ hero, code: given = '' }: { hero?: string; code?: string 
 /** Before the game: the code to say aloud, and who is here. */
 export function Room({ view, table, host }: { view: SessionView; table: Table; host: boolean }) {
   const { say, online } = table;
+  const { look, looking } = useLook(view, table);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const start = () => {
@@ -109,6 +111,7 @@ export function Room({ view, table, host }: { view: SessionView; table: Table; h
     setProblem(null);
     say('session:start', { code: view.session.code }).catch((e: unknown) => setProblem(messageOf(e))).finally(() => setBusy(false));
   };
+  if (looking) return looking;
   return (
     <Screen title="Table" narrow back={to([])} foot={<Button look="main" grow busy={busy} disabled={!online} onClick={start}>Start the session</Button>}>
       <Notices table={table} />
@@ -117,7 +120,7 @@ export function Room({ view, table, host }: { view: SessionView; table: Table; h
         <p className="quiet">Say this code to the others</p>
         <p className="code-letters">{view.session.code}</p>
       </section>
-      <section className="stack"><h2>Who is here</h2><People view={view} table={table} /></section>
+      <section className="stack"><h2>Who is here</h2><People view={view} table={table} onLook={look} /></section>
       {host && <EndSession code={view.session.code} table={table} />}
     </Screen>
   );

@@ -119,6 +119,7 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number, c
     'session:add-person': (phone, input) => sessions.addPerson(callerOf(phone), input),
     'session:start': (phone, input) => sessions.start(callerOf(phone), input),
     'session:end': (phone, input) => sessions.end(callerOf(phone), input),
+    'session:look': (phone, input) => sessions.look(callerOf(phone), input),
     'action:start': (phone, input) => sessions.startStep(seatOf(phone), input),
     'action:advance': (phone, input) => sessions.advance(seatOf(phone), input),
     'turn:end': (phone, input) => sessions.endTurn(seatOf(phone), input),
@@ -162,6 +163,8 @@ export function attachSockets(app: FastifyInstance, db: Db, now: () => number, c
       // In this order: whoever has the answer or the new view has already heard about it.
       deliver(result.notices);
       answer({ ok: true, ...result.answer });
+      // Nothing changed. A new view would also make every phone that is looking ask again.
+      if (message === 'session:look') return;
       // A host without a seat changes a session that their own phone is not in.
       const changed = result.sessionId ?? phone.data.seat?.sessionId;
       if (changed) track(show(changed));

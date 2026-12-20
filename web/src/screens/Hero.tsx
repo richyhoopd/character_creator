@@ -7,7 +7,7 @@ import { api } from '../api';
 import { gist } from '../library/describe';
 import { forgetSaved, wasSaved } from '../library/saved';
 import { useLibrary } from '../library/store';
-import { ABILITY, either, formatDice, kindName, plain, rangeName } from '../library/words';
+import { ABILITY, either, kindName } from '../library/words';
 import { go, to } from '../route';
 import { Button, LinkButton } from '../ui/Button';
 import { ContentPicker } from '../ui/ContentPicker';
@@ -27,8 +27,8 @@ import { HeroTabs, type Open, type Tab } from './Sheet';
 import { About } from './sheet/About';
 import { CoinsSheet, XpSheet } from './sheet/Amounts';
 import { AddItem, ItemSheet } from './sheet/Item';
+import { PartSheet } from './sheet/PartSheet';
 import { inPlainWords } from './sheet/problems';
-import { SlotsSheet } from './sheet/Slots';
 import { addItem, firstGrip, gripWord, hold, lastOf } from './sheet/works';
 import { Invent } from './Invent';
 import { useHero, type Work } from './useHero';
@@ -133,7 +133,6 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
           </Sheet>
         );
       }
-      case 'ac': return <Sheet title="Armor class" onClose={close}><Parts num={sheet.ac} /></Sheet>;
       case 'alignment': return (
         <Sheet title="Alignment" onClose={close}>
           <ul className="rows">
@@ -143,7 +142,6 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
       );
       case 'coins': return <CoinsSheet hero={hero} onClose={close} onSet={set} />;
       case 'xp': return <XpSheet hero={hero} onClose={close} onSet={set} />;
-      case 'slots': return <SlotsSheet c={c} room={sheet.slots} onClose={close} />;
       case 'add': return <AddItem onClose={close} onMake={() => setOpen({ part: 'make' })} onWork={(work, got) => { set(work); setDid({ got }); }} />;
       case 'make': return (
         <Sheet title="What do you want to make?" onClose={close}>
@@ -151,11 +149,6 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
           <ul className="rows">
             {['weapon', 'armor', 'gear'].map((kind) => <li key={kind}><Row title={kindName(kind)} picture={{ id: '', kind }} onClick={() => { close(); setMaking(kind); }} /></li>)}
           </ul>
-        </Sheet>
-      );
-      case 'languages': return (
-        <Sheet title="Languages" onClose={close}>
-          <ul className="rows">{sheet.languages.map((l) => { const e = lookup.get(l); return <li key={l}><Row title={e?.name ?? plain(l)} picture={e} /></li>; })}</ul>
         </Sheet>
       );
       case 'remove': return (
@@ -190,30 +183,8 @@ export function Hero({ id, fresh }: { id: string; fresh: boolean }) {
             if (rolled) setDid({ rolled });
           }} />
       );
-      case 'entry': {
-        const entry = lookup.get(open.id);
-        return <Sheet title={entry?.name ?? 'Entry'} onClose={close}>{entry ? <About entry={entry} /> : <p>This is no longer in the library.</p>}</Sheet>;
-      }
-      case 'spell': {
-        const spell = sheet.spells[open.at];
-        const entry = lookup.get(spell?.spellId ?? '');
-        return spell && (
-          <Sheet title={entry?.name ?? 'Spell'} onClose={close}>
-            <div className="group"><h3>To cast, {ABILITY[spell.ability]}</h3><Parts num={spell.bonus} bonus /></div>
-            {entry ? <About entry={entry} /> : <p>This is no longer in the library.</p>}
-          </Sheet>
-        );
-      }
-      case 'attack': {
-        const a = sheet.attacks[open.at];
-        return a && (
-          <Sheet title={a.name} onClose={close}>
-            <div className="group"><h3>To hit</h3><Parts num={a.bonus} bonus /></div>
-            <div className="group"><h3>Damage, {formatDice(a.damage.dice)}</h3><Parts num={a.damage.bonus} bonus /></div>
-            <p>Range: {rangeName(a.range).toLowerCase()}. {a.hands === 2 ? 'Takes both hands.' : ''}</p>
-          </Sheet>
-        );
-      }
+      case 'ac': case 'slots': case 'languages': case 'entry': case 'spell': case 'attack':
+        return <PartSheet open={open} hero={hero} onClose={close} />;
       case 'item': {
         const item = c.inventory.find((i) => i.id === open.id);
         return item && <ItemSheet key={item.id} item={item} hero={hero} onClose={close} onWork={(work, stay) => set(work, stay)} onChange={() => { close(); setChanging({ content: item.contentId, item: item.id }); }} />;

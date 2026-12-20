@@ -44,6 +44,19 @@ test('two phones and somebody without one play a whole session', async ({ page: 
   await expect(ana.getByText('Read aloud')).toHaveCount(0);
   await finish(ana);
 
+  // A tap on the picture shows all of a hero, and a tap on a person shows theirs. Bram has none.
+  await ana.getByRole('button', { name: 'See all of Ana' }).tap();
+  await expect(ana.getByRole('heading', { level: 2, name: 'Ana' })).toBeVisible();
+  await ana.getByRole('button', { name: 'Back' }).tap();
+  await ana.getByRole('button', { name: 'The table', exact: true }).tap();
+  await expect(ana.getByRole('button', { name: /^Bram/ })).toHaveCount(0);
+  await ana.getByRole('button', { name: /^Ben/ }).tap();
+  await expect(ana.getByRole('heading', { level: 2, name: 'Ben' })).toBeVisible();
+  await ana.getByRole('button', { name: `Armor class ${before + 2}` }).tap();
+  await ana.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+  await ana.getByRole('button', { name: 'Back' }).tap();
+  await ana.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+
   // Bram has no phone, so Ana reads it aloud.
   await cast(ana, 'Warding Word', 'Bram');
   await expect(ana.getByText('“Tell Bram: +2 AC for 5 rounds.”')).toBeVisible();

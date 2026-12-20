@@ -1,5 +1,5 @@
 import { Users, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { ActiveEffect, SessionView } from '../../../shared/protocol';
 import { ApiError, messageOf } from '../api';
 import { useLibrary } from '../library/store';
@@ -20,6 +20,7 @@ import { Room } from './Lobby';
 import { ActionScreen, type Doing } from './play/ActionScreen';
 import { actsOf, type Act, type Me } from './play/acts';
 import { ChangeSheet, type Change } from './play/ChangeSheet';
+import { useLook } from './play/HeroView';
 import { Notices } from './play/Notices';
 import { EndSession, People } from './play/People';
 import { forgetPlace, keepPlace, type Place } from './play/place';
@@ -87,11 +88,13 @@ const Log = ({ view }: { view: SessionView }) => (
 
 /** For whoever runs the game without a hero. */
 function HostView({ view, table }: { view: SessionView; table: Table }) {
+  const { look, looking } = useLook(view, table);
+  if (looking) return looking;
   return (
     <Screen title={`Table ${view.session.code}`} back={to([])}>
       <Notices table={table} />
       <div className="play">
-        <div className="play-side"><section className="stack"><h2>People</h2><People view={view} table={table} /></section><EndSession code={view.session.code} table={table} /></div>
+        <div className="play-side"><section className="stack"><h2>People</h2><People view={view} table={table} onLook={look} /></section><EndSession code={view.session.code} table={table} /></div>
         <div className="play-main"><Log view={view} /></div>
       </div>
     </Screen>
@@ -130,6 +133,8 @@ function Game({ hero, view, me, table, host }: { hero: string; view: SessionView
   const [left, setLeft] = useState<string[]>([]);
   const [names, setNames] = useState<string[]>([]);
   const [open, setOpen] = useState<'table' | { change: Change } | null>(null);
+  // The list of people stays open behind a hero, so going back lands on it.
+  const { look, looking } = useLook(view, table);
 
   // What the server was waiting for when this phone went away. A focus check waits for the player instead: others play meanwhile.
   const pending = me.pending && ![...left, ...(me.due ?? []).map((d) => d.actionId)].includes(me.pending.actionId) ? me.pending : undefined;
@@ -150,23 +155,24 @@ function Game({ hero, view, me, table, host }: { hero: string; view: SessionView
         onClose={(id, stale) => { if (id) setLeft((all) => [...all, id]); if (stale) setLeft([]); setDoing(null); }} />
     );
   }
+  if (looking) return looking;
   const act = (a: Act) => { table.clearNews(); setDoing({ key: ++doings, act: a }); };
   return (
     <Main {...{ hero, view, me, table, act }} keepFocus={(due) => { table.clearNews(); setDoing({ key: ++doings, pending: due }); }}
-      open={{ table: () => setOpen('table'), hp: () => setOpen({ change: hp }),
+      open={{ table: () => setOpen('table'), me: () => look({ id: me.participantId, name: c.name }), hp: () => setOpen({ change: hp }),
         luck: () => setOpen({ change: { title: 'Luck', fields: [{ key: 'luck', label: 'Luck', now: state.luck }], less: 'Spend', more: 'Add', start: '1' } }),
         coins: () => setOpen({ change: { title: 'Coins', fields: [{ key: 'gp', label: 'Gold', now: c.gp }, { key: 'sp', label: 'Silver', now: c.sp }, { key: 'cp', label: 'Copper', now: c.cp }], less: 'Spend', more: 'Add' } }),
         xp: () => setOpen({ change: { title: 'Experience', fields: [{ key: 'xp', label: 'XP', now: c.xp }], less: 'Take away', more: 'Add' } }) }}
       hpMax={sheet.hpMax.value}>
-      {open === 'table' && <TableSheet view={view} table={table} host={host} onClose={() => setOpen(null)} />}
+      {open === 'table' && <TableSheet view={view} table={table} host={host} onLook={look} onClose={() => setOpen(null)} />}
       {open && open !== 'table' && <ChangeSheet change={open.change} table={table} onClose={() => setOpen(null)} />}
     </Main>
   );
 }
 
-const TableSheet = ({ view, table, host, onClose }: { view: SessionView; table: Table; host: boolean; onClose: () => void }) => (
+const TableSheet = ({ view, table, host, onLook, onClose }: { view: SessionView; table: Table; host: boolean; onLook: ComponentProps<typeof People>['onLook']; onClose: () => void }) => (
   <Sheet title={`Table ${view.session.code}`} onClose={onClose}>
-    <div className="stack"><People view={view} table={table} />{host && <EndSession code={view.session.code} table={table} />}</div>
+    <div className="stack"><People view={view} table={table} onLook={onLook} />{host && <EndSession code={view.session.code} table={table} />}</div>
   </Sheet>
 );
 
@@ -190,7 +196,7 @@ function useMinutes(on: boolean) {
 
 function Main({ hero, view, me, table, act, open, hpMax, keepFocus, children }: {
   hero: string; view: SessionView; me: Me; table: Table; act: (a: Act) => void; hpMax: number; keepFocus: (due: Due) => void; children: ReactNode;
-  open: Record<'table' | 'hp' | 'luck' | 'coins' | 'xp', () => void>;
+  open: Record<'table' | 'me' | 'hp' | 'luck' | 'coins' | 'xp', () => void>;
 }) {
   const { character: c, sheet, state } = me;
   const { lookup, name } = useLibrary();
@@ -262,7 +268,7 @@ function Main({ hero, view, me, table, act, open, hpMax, keepFocus, children }: 
       <div className="play">
         <div className="play-side">
           <section className="play-now" aria-label="You now">
-            <span className="play-face"><Picture of={ancestry} size={64} /><Picture of={charClass} size={48} /></span>
+            <button type="button" className="play-face" aria-label={`See all of ${c.name}`} onClick={open.me}><Picture of={ancestry} size={64} /><Picture of={charClass} size={48} /></button>
             <button type="button" className="number play-hp" disabled={!online} onClick={open.hp} aria-label={`HP ${state.hp} of ${hpMax}`}>
               <span className="number-value">
                 {before !== undefined && <span key={`${before}>${state.hp}`} className={`play-was ${state.hp < before ? 'number-down' : 'number-up'}`} aria-hidden>{state.hp < before ? '−' : '+'}{Math.abs(state.hp - before)}</span>}
@@ -319,6 +325,7 @@ function Main({ hero, view, me, table, act, open, hpMax, keepFocus, children }: 
 /** At zero hit points nothing else matters. The table decides how long it lasts, not the app. */
 function Fallen({ me, view, table, host }: { me: Me; view: SessionView; table: Table; host: boolean }) {
   const { say, online } = table;
+  const { look, looking } = useLook(view, table);
   const died = me.state.status === 'died';
   const [hp, setHp] = useState(1);
   const [sure, setSure] = useState(false);
@@ -331,6 +338,7 @@ function Fallen({ me, view, table, host }: { me: Me; view: SessionView; table: T
     say('self:status', { actionId: newActionId(), status, ...(status === 'up' && { hp }) })
       .catch((e: unknown) => setProblem(messageOf(e))).finally(() => setBusy(false));
   };
+  if (looking) return looking;
   return (
     <div className={died ? 'fallen fallen-died' : 'fallen'}>
       <Screen title={me.character.name} narrow top back={to([])} end={<IconButton label="The table" icon={<Users size={24} aria-hidden />} onClick={() => setOpen(true)} />}
@@ -349,7 +357,7 @@ function Fallen({ me, view, table, host }: { me: Me; view: SessionView; table: T
         {!died && !sure && <Stepper label="HP when back up" value={hp} min={1} max={me.sheet.hpMax.value} onChange={setHp} />}
         <Log view={view} />
       </Screen>
-      {open && <TableSheet view={view} table={table} host={host} onClose={() => setOpen(false)} />}
+      {open && <TableSheet view={view} table={table} host={host} onLook={look} onClose={() => setOpen(false)} />}
     </div>
   );
 }

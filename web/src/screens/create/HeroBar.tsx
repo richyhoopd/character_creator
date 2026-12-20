@@ -9,8 +9,9 @@ import { originOf } from './draft';
 
 export type BarPart = 'name' | 'hp' | 'ac' | Ability;
 
-/** Who the hero is and the numbers everyone asks for. Each one opens what it is made of. It stays in sight while the page scrolls. */
-export function HeroBar({ hero: { character: c, sheet, pending }, onPart }: { hero: CharacterView; onPart: (part: BarPart) => void }) {
+/** With `hp`, the points they have now, it is a hero in a game: to read, so the name does not open.
+ * Who the hero is and the numbers everyone asks for. Each one opens what it is made of. It stays in sight while the page scrolls. */
+export function HeroBar({ hero: { character: c, sheet, pending }, hp, onPart }: { hero: CharacterView; hp?: number; onPart: (part: BarPart) => void }) {
   const { lookup } = useLibrary();
   const ancestry = originOf(c, 'ancestry', lookup);
   const charClass = originOf(c, 'class', lookup);
@@ -22,14 +23,16 @@ export function HeroBar({ hero: { character: c, sheet, pending }, onPart }: { he
       <div className="hero-who">
         <Picture of={ancestry ?? { id: '', kind: 'ancestry' }} size={96} />
         <div className="hero-words">
-          <button type="button" className="hero-name" aria-label={`Name ${c.name}`} onClick={() => onPart('name')}><span>{c.name}</span></button>
+          {hp === undefined
+            ? <button type="button" className="hero-name" aria-label={`Name ${c.name}`} onClick={() => onPart('name')}><span>{c.name}</span></button>
+            : <h2 className="hero-name hero-name-read"><span>{c.name}</span></h2>}
           <p className="quiet hero-kin">{who ? `${who}, level\u00a0${c.level}` : `Level ${c.level}`}</p>
         </div>
         {charClass && c.level > 0 && <Picture of={charClass} size={48} />}
       </div>
       <div className="hero-numbers">
-        <button type="button" className="number" aria-label={rolled ? `Hit points ${sheet.hpMax.value}` : 'Hit points, not rolled yet'} onClick={() => onPart('hp')}>
-          <span className="number-value">{rolled ? sheet.hpMax.value : '–'}</span><span className="number-label">Hit points</span>
+        <button type="button" className="number" aria-label={hp !== undefined ? `Hit points ${hp} of ${sheet.hpMax.value}` : rolled ? `Hit points ${sheet.hpMax.value}` : 'Hit points, not rolled yet'} onClick={() => onPart('hp')}>
+          <span className="number-value">{hp !== undefined ? <>{hp}<small>/{sheet.hpMax.value}</small></> : rolled ? sheet.hpMax.value : '–'}</span><span className="number-label">Hit points</span>
         </button>
         <button type="button" className="number" aria-label={`Armor class ${sheet.ac.value}`} onClick={() => onPart('ac')}>
           <span className="number-value">{sheet.ac.value}</span><span className="number-label">Armor</span>

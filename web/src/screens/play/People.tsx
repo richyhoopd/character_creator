@@ -16,8 +16,8 @@ const where = (p: Person) => [
   p.status === 'down' && 'Down', p.status === 'died' && 'Died',
 ].filter(Boolean).join(', ');
 
-/** Who plays, and a way to add somebody who has no phone. */
-export function People({ view, table: { say, online } }: { view: SessionView; table: Table }) {
+/** Who plays, and a way to add somebody who has no phone. A person with a phone has a hero to look at. */
+export function People({ view, table: { say, online }, onLook }: { view: SessionView; table: Table; onLook: (p: Person) => void }) {
   const [name, setName] = useState('');
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -33,7 +33,7 @@ export function People({ view, table: { say, online } }: { view: SessionView; ta
         <ul className="rows">
           {view.participants.map((p) => (
             <li key={p.id}><Row title={p.id === view.me?.participantId ? `${p.name} (you)` : p.name} note={where(p)}
-              picture={personPicture(p)} /></li>
+              picture={personPicture(p)} onClick={p.hasPhone ? () => onLook(p) : undefined} /></li>
           ))}
         </ul>
       ) : <p className="quiet">Nobody yet.</p>}

@@ -424,6 +424,18 @@ export function createSessions({ db, now, isConnected }: Deps) {
 
   const hasEnded = async (sessionId: string) => (await sessionRow(db, sessionId, false)).status === 'ended';
 
+  /** Everybody at a table may read everybody's hero, as they could by asking. */
+  const look = async (caller: Caller, { code, participantId }: Input<'session:look'>) => {
+    const { sessionId } = await placeOf(caller, code);
+    const answer = await db.transaction(async (tx) => {
+      const table = await openTable(tx, sessionId, false);
+      const person = table.people.filter(isPlayer).find((p) => p.id === participantId);
+      if (!person) throw notFound('Hero');
+      return { character: person.character, sheet: sheetOf(table, person), state: person.state };
+    }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+    return { answer, notices: [] };
+  };
+
   /** What these participants see, and a host without a seat, all from the same moment. */
   const views = (sessionId: string, ids: string[]): Promise<{ host: SessionView; seated: Map<string, SessionView> }> => db.transaction(async (tx) => {
     const table = await openTable(tx, sessionId, false);
@@ -466,7 +478,7 @@ export function createSessions({ db, now, isConnected }: Deps) {
   }
 
   return {
-    create, join, addPerson, start, end, startStep, advance, endTurn, dismiss, adjust, setStatus, toggleLight, expire, seen, endForgotten, hostedBy, hasEnded, views, applyMutations,
+    create, join, addPerson, start, end, startStep, advance, endTurn, dismiss, adjust, setStatus, toggleLight, expire, seen, endForgotten, hostedBy, hasEnded, views, look, applyMutations,
     endSession,
   };
 }

@@ -835,6 +835,17 @@ describe('who may do what', () => {
     await ana.endTurn();
   });
 
+  it('shows the hero of anybody at the table to the others, and to nobody else', async () => {
+    const { code, all: [ana, ben] } = await table('Ana', 'Ben');
+    await ben.ok('self:adjust', { actionId: newId(), hp: -3 });
+    const seen = await ana.ok('session:look', { code, participantId: ben.id });
+    expect([seen.character.name, seen.sheet.hpMax.value, seen.state.hp]).toEqual(['Ben', 10, 7]);
+    expect(await ana.refused('session:look', { code, participantId: crypto.randomUUID() })).toBe('NOT_FOUND');
+    const { id } = await ana.ok('session:add-person', { code, name: 'Tom' }).then(() => ana.until((x) => x.view.participants.length === 3)).then(() => ana.view.participants.find((p) => !p.hasPhone)!);
+    expect(await ana.refused('session:look', { code, participantId: id })).toBe('NOT_FOUND');
+    expect(await (await phone('Cora')).refused('session:look', { code, participantId: ben.id })).toBe('FORBIDDEN');
+  });
+
   it('keeps a character in one session at a time', async () => {
     const { all: [ana] } = await table('Ana');
     const { code } = await ana.ok('session:create', {});

@@ -176,6 +176,8 @@ export const sessionMessages = {
   'session:add-person': which.extend({ name: personName }),
   'session:start': which,
   'session:end': which,
+  /** The hero of somebody at the same table, to read. Changes nothing. */
+  'session:look': which.extend({ participantId: uuid }),
   'action:start': z.strictObject({ actionId, request: actionRequest }),
   'action:advance': z.strictObject({ actionId, stepId: z.string().min(1).max(60), input: actionInput }),
   'turn:end': z.strictObject({ actionId }),
@@ -203,6 +205,7 @@ export type SessionAnswers = {
     : M extends 'session:join' ? { sessionId: string; participantId: string }
     : M extends 'session:add-person' ? { participantId: string }
     : M extends 'session:end' ? SessionSummary
+    : M extends 'session:look' ? { character: CharacterData; sheet: Sheet; state: SessionState }
     : M extends 'action:start' | 'action:advance' ? { step: Step }
     : M extends 'self:status' ? { hp: number }
     : object;
